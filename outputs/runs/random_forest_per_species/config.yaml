@@ -1,0 +1,59 @@
+run_name: random_forest_per_species
+data_dir: /tmp/claude-1001/-home-emma-Documents-NBN-species-forecasting/7681a634-200a-4b44-8b06-ddb5fd1d78d8/scratchpad/lfs/data
+output_dir: /home/emma/Documents/NBN-species-forecasting/outputs/runs
+species:
+- Euplagia_quadripunctaria
+- Fratercula_arctica
+- Haliaeetus_albicilla
+- Lutra_lutra
+- Pandion_haliaetus
+- Pipistrellus_pipistrellus
+- Sciurus_vulgaris
+- Triturus_cristatus
+- Vipera_berus
+train_start: 2000
+backtest_years:
+- 2021
+- 2022
+- 2023
+- 2024
+- 2025
+forecast_year: 2026
+train_regions: all
+negative_sample_rate: 1.0
+clip:
+- 0.001
+- 0.999
+seed: 42
+features:
+  groups:
+  - climate
+  - landuse
+  - terrain
+  - soil
+  - loc
+  - hist
+  - nbr
+  - region
+  - effort
+  include: []
+  exclude: []
+  params:
+    lags:
+    - 1
+    - 2
+    - 3
+    windows:
+    - 3
+    - 5
+    - 10
+    years_since_cap: 30
+model:
+  name: random_forest
+  pooled: false
+  calibration: none
+  params:
+    n_estimators: 300
+    min_samples_leaf: 20
+    max_features: 0.3
+    max_samples: 0.5
