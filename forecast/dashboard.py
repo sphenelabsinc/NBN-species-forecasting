@@ -1,0 +1,157 @@
+"""Build a single self-contained HTML dashboard (no external libraries, works offline).
+
+    python -m forecast dashboard            # all runs in outputs/runs -> outputs/dashboard.html
+
+Data is packed compactly: probabilities as integers x 10,000 aligned to each region's
+cell list, recorded cells as index lists. The page itself is forecast/dashboard_template.html.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .config import SPECIES_REGIONS
+from .data import CLIMATE, LANDUSE, TERRAIN
+from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
+
+TEMPLATE = Path(__file__).with_name("dashboard_template.html")
+ENV_MAP_VARS = CLIMATE + LANDUSE + TERRAIN   # soil: topsoil (0-5 cm) layers are added below
+P_SCALE = 10_000
+
+
+def _sig(a: np.ndarray, digits: int = 4) -> list:
+    """Round to `digits` significant figures; NaN -> None (JSON null)."""
+    out = []
+    for v in a:
+        if v is None or not np.isfinite(v):
+            out.append(None)
+        else:
+            out.append(float(f"{v:.{digits}g}"))
+    return out
+
+
+def build_payload(run_dirs, data_dir: str) -> dict:
+    runs = load_runs(run_dirs)
+    fy = max((r.cfg.get("forecast_year", 2026) for r in runs), default=2026)
+    summ = data_summary(data_dir, fy - 1)
+    ds = summ["ds"]
+    cells = ds.cells.copy()
+    cells["col"] = (cells["grid_id"] - 1) % 132
+    cells["row"] = (cells["grid_id"] - 1) // 132
+    regions = summ["regions"]
+    region_code = cells["region"].map({r: i for i, r in enumerate(regions)}).to_numpy()
+
+    # Cells of each target region, in a fixed order that all per-cell arrays follow.
+    region_cells = {r: np.flatnonzero(cells["region"].to_numpy() == r).tolist() for r in set(SPECIES_REGIONS.values())}
+    # grid_id -> position within its target region's cell list
+    region_pos = {r: pd.Series(np.arange(len(ix)), index=cells["grid_id"].to_numpy()[ix])
+                  for r, ix in region_cells.items()}
+
+    # ---- Data tab
+    occ = ds.counts > 0
+    years = summ["years"]
+    species_data = {}
+    for s, sp in enumerate(ds.species):
+        n_years = occ[s].sum(1)
+        idx = np.flatnonzero(n_years)
+        last = np.array([years[np.flatnonzero(occ[s, i])[-1]] for i in idx])
+        species_data[sp] = {
+            "records": summ["records"][sp],
+            "cells": summ["cells"][sp],
+            "map": {"idx": idx.tolist(), "nyears": n_years[idx].tolist(), "last": last.tolist()},
+            "total_records": int(ds.counts[s].sum()),
+        }
+
+    env_last = max(ds.env)
+    soil_top = [c for c in ds.soil_cols if "0_5cm" in c]
+    env_vars = ENV_MAP_VARS + soil_top
+    dynamic = CLIMATE + LANDUSE
+    env = {
+        "year": env_last,
+        "vars": env_vars,
+        "dynamic": dynamic,
+        "map": {v: _sig(ds.env[env_last][v].to_numpy(), 4) for v in env_vars},
+        # Yearly means for the dynamic variables: UK and per region.
+        "series": {
+            v: {
+                "UK": _sig(np.array([ds.env[y][v].mean() for y in sorted(ds.env)]), 4),
+                **{r: _sig(np.array([ds.env[y][v][region_code == i].mean() for y in sorted(ds.env)]), 4)
+                   for i, r in enumerate(regions)},
+            }
+            for v in dynamic
+        },
+        "years": sorted(ds.env),
+    }
+
+    # ---- Results tab
+    styles = run_styles(runs)
+    recorded = {}          # species -> year -> positions (within region_cells) recorded that year
+    out_runs = []
+    for r in runs:
+        entry = {
+            "name": r.name,
+            "model": r.cfg["model"]["name"],
+            "pooled": bool(r.cfg["model"].get("pooled", True)),
+            "baseline": r.name == BASELINE,
+            "color_slot": None,
+            "scores": [],
+            "pred": {},
+            "importance": None,
+        }
+        if r.name in styles:
+            entry["color_slot"] = list(styles).index(r.name)
+        if r.scores is not None:
+            entry["scores"] = r.scores[["species", "year", "deviance", "n_cells", "n_recorded", "mean_p", "auc"]] \
+                .replace({np.nan: None}).to_dict(orient="records")
+        frames = []
+        if r.preds is not None:
+            frames.append(r.preds)
+        if r.forecast is not None:
+            frames.append(r.forecast.assign(y=np.nan))
+        for df in frames:
+            for (sp, year), g in df.groupby(["species", "year"]):
+                reg = SPECIES_REGIONS[sp]
+                at = region_pos[reg].reindex(g["grid_id"]).to_numpy(dtype=float)
+                p = np.full(len(region_cells[reg]), np.nan)
+                ok = ~np.isnan(at)
+                p[at[ok].astype(int)] = g["p"].to_numpy()[ok]
+                entry["pred"].setdefault(sp, {})[str(int(year))] = [None if np.isnan(v) else int(round(v * P_SCALE)) for v in p]
+                if "y" in g and g["y"].notna().all():
+                    rec = sorted(at[ok & (g["y"].to_numpy() == 1)].astype(int).tolist())
+                    recorded.setdefault(sp, {})[str(int(year))] = rec
+        if r.importances is not None:
+            col = "mean" if "mean" in r.importances else r.importances.columns[0]
+            top = r.importances[col].nlargest(15)
+            grp = importance_by_group(r.importances)[::-1]
+            entry["importance"] = {"groups": [[k, float(v)] for k, v in grp.items()],
+                                   "top": [[k, float(v)] for k, v in top.items()]}
+        out_runs.append(entry)
+
+    return {
+        "forecast_year": fy,
+        "p_scale": P_SCALE,
+        "species": list(SPECIES_REGIONS),
+        "short": SHORT,
+        "target": SPECIES_REGIONS,
+        "regions": regions,
+        "cells": {"grid_id": cells["grid_id"].tolist(), "row": cells["row"].tolist(), "col": cells["col"].tolist(),
+                  "region": region_code.tolist()},
+        "region_cells": region_cells,
+        "years": years,
+        "species_data": species_data,
+        "env": env,
+        "runs": out_runs,
+        "recorded": recorded,
+    }
+
+
+def build_dashboard(run_dirs, data_dir: str, out: Path) -> Path:
+    payload = build_payload(run_dirs, data_dir)
+    blob = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
+    html = TEMPLATE.read_text().replace("/*__DATA__*/null", blob)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html)
+    return out

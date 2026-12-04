@@ -1,0 +1,101 @@
+"""CLI.
+
+    python -m forecast run --config configs/hgb_pooled.yaml [--set model.params.max_iter=500] [--publish]
+    python -m forecast list-features [--config ...]
+    python -m forecast compare outputs/runs/*
+    python -m forecast plot [runs ...] [--out outputs/figures]
+    python -m forecast dashboard [runs ...] [--out outputs/dashboard.html]
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+from .config import load_config
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m forecast")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def common(p):
+        p.add_argument("--config", "-c", action="append", default=[], help="YAML config (repeatable, merged in order)")
+        p.add_argument("--set", "-s", action="append", default=[], metavar="KEY=VALUE",
+                       help="override a config value, e.g. model.params.learning_rate=0.1")
+        p.add_argument("--data-dir", help="folder holding NBN-atlas/ and env_predictors/ (default: data/)")
+        p.add_argument("--species", nargs="+", help="species folder names (default: all nine)")
+
+    p_run = sub.add_parser("run", help="backtest + forecast")
+    common(p_run)
+    p_run.add_argument("--no-backtest", action="store_true", help="only fit the final model and forecast")
+    p_run.add_argument("--publish", action="store_true", help="copy the forecast CSVs into submission/")
+
+    p_feat = sub.add_parser("list-features", help="print the feature columns a config selects")
+    common(p_feat)
+
+    p_cmp = sub.add_parser("compare", help="compare backtest summaries of finished runs")
+    p_cmp.add_argument("runs", nargs="+", help="run folders, e.g. outputs/runs/*")
+
+    p_plot = sub.add_parser("plot", help="save PNG figures for finished runs")
+    p_plot.add_argument("runs", nargs="*", help="run folders (default: every folder in outputs/runs)")
+    p_plot.add_argument("--out", default="outputs/figures")
+    p_plot.add_argument("--map-years", nargs="*", type=int, default=[2025], help="backtest years to map")
+    p_plot.add_argument("--no-data", action="store_true", help="skip the data overview figure")
+    p_plot.add_argument("--data-dir")
+
+    p_dash = sub.add_parser("dashboard", help="write a self-contained HTML dashboard of data + runs")
+    p_dash.add_argument("runs", nargs="*", help="run folders (default: every folder in outputs/runs)")
+    p_dash.add_argument("--out", default="outputs/dashboard.html")
+    p_dash.add_argument("--data-dir")
+
+    args = ap.parse_args(argv)
+
+    if args.cmd in ("plot", "dashboard"):
+        from .config import REPO_ROOT
+        cfg = load_config(data_dir=args.data_dir)
+        runs = args.runs or sorted(str(p) for p in (REPO_ROOT / "outputs" / "runs").glob("*") if p.is_dir())
+        out = Path(args.out)
+        if args.cmd == "plot":
+            from .report import load_runs, make_figures
+            paths = make_figures(load_runs(runs), cfg["data_dir"], out, args.map_years, not args.no_data)
+            print(f"Wrote {len(paths)} figures to {out}")
+        else:
+            from .dashboard import build_dashboard
+            path = build_dashboard(runs, cfg["data_dir"], out)
+            print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB)")
+        return
+
+    if args.cmd == "compare":
+        table = {}
+        for r in args.runs:
+            f = Path(r) / "backtest_summary.csv"
+            if f.exists():
+                table[Path(r).name] = pd.read_csv(f, index_col=0)["deviance"]
+        df = pd.DataFrame(table)
+        with pd.option_context("display.float_format", "{:.1f}".format, "display.width", 200):
+            print("Mean backtest deviance per species (lower is better)\n")
+            print(df.to_string())
+        return
+
+    cfg = load_config(args.config, args.set, args.data_dir, args.species)
+
+    if args.cmd == "list-features":
+        from .features import Precomputed, build_panel, select_columns
+        from .data import load_dataset
+        ds = load_dataset(cfg["data_dir"], last_label_year=cfg["forecast_year"] - 1)
+        pc = Precomputed(ds, cap=cfg["features"]["params"]["years_since_cap"])
+        f = cfg["features"]
+        X, _, _ = build_panel(pc, cfg["species"][:1], [cfg["forecast_year"]], f["groups"], f["params"])
+        cols = select_columns(X.columns, f.get("include") or [], f.get("exclude") or [])
+        print("\n".join(cols))
+        print(f"\n{len(cols)} features")
+        return
+
+    from .pipeline import run
+    run(cfg, backtest=not args.no_backtest, publish=args.publish)
+
+
+if __name__ == "__main__":
+    main()

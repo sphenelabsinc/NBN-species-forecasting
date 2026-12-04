@@ -1,0 +1,35 @@
+# Defaults for every run. Other configs only need to list what they change;
+# they are deep-merged on top of this file, then `--set key.path=value` overrides.
+
+run_name: default
+data_dir: data              # or set NBN_DATA_DIR / pass --data-dir
+output_dir: outputs/runs
+species: all                # or a list of folder names, e.g. [Lutra_lutra, Vipera_berus]
+
+train_start: 2000           # first label year used for training
+backtest_years: [2021, 2022, 2023, 2024, 2025]   # each is predicted from data up to the year before
+forecast_year: 2026
+train_regions: all          # all | target (only each species' target region) | exclude_target
+negative_sample_rate: 1.0   # <1 subsamples absence rows (they are re-weighted by 1/rate)
+clip: [0.001, 0.999]        # probabilities are clipped to this range before scoring/writing
+seed: 42
+
+features:
+  # Groups to build (see `python -m forecast list-features`):
+  #   climate, landuse, terrain, soil, loc      environment / location
+  #   hist, nbr, region                         the species' own past records
+  #   effort                                    recording effort (all 9 species pooled)
+  #   species                                   one-hot species id (for pooled models)
+  groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort, species]
+  include: []               # glob patterns; if non-empty, keep only matching columns
+  exclude: []               # glob patterns to drop, e.g. ["soil__*15_30cm*"]
+  params:
+    lags: [1, 2, 3]         # hist__occ_lag{k}: recorded in year t-k
+    windows: [3, 5, 10]     # trailing windows (years) for fractions / counts
+    years_since_cap: 30     # cap for hist__years_since_last (also used for "never")
+
+model:
+  name: hgb                 # see forecast/models.py: prevalence | logistic | hgb | random_forest | lightgbm
+  pooled: true              # true: one model across all species; false: one model per species
+  calibration: none         # none | sigmoid | isotonic (sklearn CalibratedClassifierCV, cv=3)
+  params: {}                # passed to the model constructor
