@@ -16,6 +16,12 @@ from .features import Precomputed, build_panel, select_columns
 from .models import make_model
 
 
+# Columns of backtest_predictions.csv / forecast_<year>.csv, before y and p. cell_id is the
+# 5 km grid_id or the 10 km cell_10km, as `resolution` says; region is the cell's (majority)
+# region; target_inside marks cells that are also targets under the "inside" border rule.
+PRED_COLUMNS = ["species", "resolution", "cell_id", "region", "lon", "lat", "year", "target_inside"]
+
+
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -74,7 +80,7 @@ def fit_predict(cfg, X, y, meta, last_train_year: int, predict_year: int, import
         if importances is not None and imp is not None:
             importances.append((sp or "pooled", pd.Series(imp, index=X.columns)))
         p = np.clip(model.predict(X[te], meta[te]), *cfg["clip"])
-        out.append(meta.loc[te, ["species", "grid_id", "region", "lon", "lat", "year"]].assign(y=y[te], p=p))
+        out.append(meta.loc[te, PRED_COLUMNS].assign(y=y[te], p=p))
     return pd.concat(out, ignore_index=True)
 
 
@@ -85,7 +91,7 @@ def write_submission(forecast: pd.DataFrame, out_dir: Path, year: int) -> list[P
     for sp, g in forecast.groupby("species", observed=True):
         region = g["region"].iloc[0]
         df = pd.DataFrame({
-            "grid_id": g["grid_id"].to_numpy(),
+            "grid_id": g["cell_id"].to_numpy(),
             "Region": region,
             "Longitude..WGS84.": g["lon"].to_numpy(),
             "Latitude..WGS84.": g["lat"].to_numpy(),

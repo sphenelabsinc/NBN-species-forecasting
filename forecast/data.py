@@ -69,7 +69,8 @@ def data_options(cfg: dict | None = None) -> dict:
 
 @dataclass
 class Dataset:
-    cells: pd.DataFrame                 # index 0..C-1: cell_id, region, lon, lat, row, col (+ grid_id at 5 km)
+    cells: pd.DataFrame                 # index 0..C-1: cell_id, region, lon, lat, row, col
+                                        # (+ grid_id at 5 km, grid_ids_5km at 10 km)
     env: dict[int, pd.DataFrame]        # file year -> predictors (clean names), rows aligned to cells
     soil_cols: list[str]
     species: list[str]                  # all nine, in SPECIES_REGIONS order
@@ -79,6 +80,7 @@ class Dataset:
     neighbours: sparse.csr_matrix       # C x C, 1 where cells are 8-neighbours
     resolution: int                     # 5 or 10 (km)
     target_mask: dict[str, np.ndarray]  # species -> bool[C], cells scored for its target region
+    target_mask_inside: dict[str, np.ndarray]  # the same under the "inside" border rule (= target_mask at 5 km)
 
     @property
     def n_years(self) -> int:
@@ -152,8 +154,11 @@ def _read_grids(data_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     return out[0], out[1]
 
 
-def _cells_10km(cells_10km: pd.DataFrame, keep_ids) -> pd.DataFrame:
+def _cells_10km(cells_10km: pd.DataFrame, lookup: pd.DataFrame, keep_ids) -> pd.DataFrame:
     c = cells_10km[cells_10km["cell_10km"].isin(keep_ids)].sort_values("cell_10km")
+    # Every gpkg 5 km cell in each 10 km cell, so others can map our 10 km ids to their grid.
+    children = (lookup.sort_values("grid_id").groupby("cell_10km")["grid_id"]
+                .agg(lambda g: ";".join(map(str, g))))
     return pd.DataFrame({
         "cell_id": c["cell_10km"].to_numpy(),
         "region": c["majority_region"].to_numpy(),
@@ -161,6 +166,7 @@ def _cells_10km(cells_10km: pd.DataFrame, keep_ids) -> pd.DataFrame:
         "lat": c["latitude"].to_numpy(),
         "row": c["iy_10km"].to_numpy(),
         "col": c["ix_10km"].to_numpy(),
+        "grid_ids_5km": children.reindex(c["cell_10km"]).to_numpy(),
     })
 
 
@@ -251,14 +257,16 @@ def load_dataset(data_dir: str | Path, last_label_year: int, resolution: int = 5
         if child_cell.isna().any():
             raise ValueError("Some 5 km cells with environment data are missing from grid_5km_to_10km.csv")
         child_cell = child_cell.astype(int).to_numpy()
-        cells = _cells_10km(cells_10km, np.unique(child_cell))
+        cells = _cells_10km(cells_10km, lookup, np.unique(child_cell))
         env = _aggregate_env_10km(env, child_cell, cells["cell_id"].to_numpy())
+        ids = cells["cell_id"].to_numpy()
         rule = options["grid_10km"]["border_rule"]
-        target_mask = {sp: _target_mask_10km(cells_10km, cells["cell_id"].to_numpy(), SPECIES_REGIONS[sp], rule)
-                       for sp in species}
+        target_mask = {sp: _target_mask_10km(cells_10km, ids, SPECIES_REGIONS[sp], rule) for sp in species}
+        target_mask_inside = {sp: _target_mask_10km(cells_10km, ids, SPECIES_REGIONS[sp], "inside") for sp in species}
         ncol = GRID_NCOL_10KM
     else:
         target_mask = {sp: (cells["region"] == SPECIES_REGIONS[sp]).to_numpy() for sp in species}
+        target_mask_inside = target_mask
         ncol = GRID_NCOL
 
     cell_index = pd.Index(cells["cell_id"].values)
@@ -281,6 +289,7 @@ def load_dataset(data_dir: str | Path, last_label_year: int, resolution: int = 5
         neighbours=_neighbours(cells["cell_id"].to_numpy(), ncol),
         resolution=resolution,
         target_mask=target_mask,
+        target_mask_inside=target_mask_inside,
     )
 
 
@@ -291,9 +300,9 @@ def load_cells(data_dir: str | Path, resolution: int = 5) -> pd.DataFrame:
     """
     data_dir = Path(data_dir)
     if resolution == 10:
-        _, cells_10km = _read_grids(data_dir)
+        lookup, cells_10km = _read_grids(data_dir)
         keep = cells_10km.loc[cells_10km["n_cells_5km_with_region"] > 0, "cell_10km"]
-        return _cells_10km(cells_10km, keep)
+        return _cells_10km(cells_10km, lookup, keep)
     if resolution != 5:
         raise ValueError(f"resolution must be 5 or 10 km, not {resolution}")
     env_dir = data_dir / "env_predictors" / "gridded"

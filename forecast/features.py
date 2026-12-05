@@ -181,7 +181,6 @@ def build_panel(pc: Precomputed, species: list[str], years: list[int], groups: l
     blocks, ys, metas = [], [], []
     for sp in species:
         s = ds.species.index(sp)
-        target = ds.target_region[sp]
         for t in years:
             cols: dict[str, np.ndarray] = {}
             for g in groups:
@@ -191,12 +190,14 @@ def build_panel(pc: Precomputed, species: list[str], years: list[int], groups: l
             ys.append(pc.occ[s, :, i].astype(np.int8) if i < ds.n_years else np.full(n, -1, np.int8))
             metas.append(pd.DataFrame({
                 "species": sp,
-                "grid_id": ds.cells["grid_id"].values,
+                "resolution": ds.resolution,
+                "cell_id": ds.cells["cell_id"].values,
                 "region": ds.cells["region"].values,
                 "lon": ds.cells["lon"].values,
                 "lat": ds.cells["lat"].values,
                 "year": t,
-                "is_target": (ds.cells["region"].values == target),
+                "is_target": ds.target_mask[sp],
+                "target_inside": ds.target_mask_inside[sp],
             }))
     X = pd.concat(blocks, ignore_index=True)
     meta = pd.concat(metas, ignore_index=True)
