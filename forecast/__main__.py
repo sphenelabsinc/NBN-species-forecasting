@@ -82,9 +82,11 @@ def main(argv=None):
     cfg = load_config(args.config, args.set, args.data_dir, args.species)
 
     if args.cmd == "list-features":
+        from .config import SPECIES_RESOLUTION_KM
         from .features import Precomputed, build_panel, select_columns
-        from .data import load_dataset
-        ds = load_dataset(cfg["data_dir"], last_label_year=cfg["forecast_year"] - 1)
+        from .data import data_options, load_dataset
+        ds = load_dataset(cfg["data_dir"], last_label_year=cfg["forecast_year"] - 1,
+                          resolution=SPECIES_RESOLUTION_KM[cfg["species"][0]], options=data_options(cfg))
         pc = Precomputed(ds, cap=cfg["features"]["params"]["years_since_cap"])
         f = cfg["features"]
         X, _, _ = build_panel(pc, cfg["species"][:1], [cfg["forecast_year"]], f["groups"], f["params"])
