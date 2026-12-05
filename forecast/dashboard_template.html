@@ -46,7 +46,6 @@ h1 { font-size: 20px; margin: 0 0 2px; font-weight: 650; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2); font: inherit; font-weight: 600; padding: 8px 12px; cursor: pointer; }
 .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--s1); }
-.tabs button .step { color: var(--muted); font-weight: 500; margin-right: 4px; font-variant-numeric: tabular-nums; }
 .subtabs { display: flex; gap: 6px; margin: 12px 0 0; }
 .subtabs button { font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); background: none; border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .subtabs button[aria-selected="true"] { color: var(--text); background: var(--wash); border-color: var(--axis); }
@@ -160,6 +159,8 @@ td.sel { box-shadow: inset 0 0 0 2px var(--s1); border-radius: 4px; }
 td .skill { display: block; font-size: 11px; color: var(--text-2); }
 td.best { font-weight: 700; background: color-mix(in srgb, var(--good) 16%, transparent); }
 td.best::before { content: "✓ "; color: var(--good); }
+#backbtn { position: fixed; left: 20px; bottom: 20px; z-index: 60; font: inherit; font-size: 13px; font-weight: 650; color: #fff; background: var(--s1); border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.22); }
+#backbtn:hover { filter: brightness(1.08); }
 .chip { display: inline-block; font: inherit; font-size: 12px; font-weight: 600; color: var(--s1); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; cursor: pointer; text-decoration: none; }
 .chip:hover { background: var(--wash); text-decoration: none; }
 .chip.on { background: var(--wash); border-color: var(--s1); }
@@ -214,9 +215,9 @@ a:hover { text-decoration: underline; }
 .paper h3 { font-size: 13px; margin: 14px 0 6px; }
 .paper ol { margin: 0; padding-left: 20px; font-size: 13px; }
 .paper ol li { margin: 0 0 10px; }
-.paper .tag { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; margin-left: 6px; }
-.paper .usedin { font-size: 12px; color: var(--text-2); margin-top: 3px; }
-.paper .usedin a { margin-right: 10px; }
+.paper .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--s7); background: color-mix(in srgb, var(--s7) 13%, transparent); border: 1px solid color-mix(in srgb, var(--s7) 35%, transparent); text-transform: uppercase; letter-spacing: 0.05em; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
+.paper .usedin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.paper .usedin .lbl { font-size: 12px; font-weight: 700; color: var(--text); }
 .paper ul.feat { margin: 0; padding-left: 20px; font-size: 13px; }
 /* pipeline */
 .pipe svg { display: block; width: 100%; height: auto; }
@@ -242,15 +243,16 @@ a:hover { text-decoration: underline; }
 </head>
 <body>
 <div id="errors" role="alert"></div>
+<button type="button" id="backbtn" hidden></button>
 <header>
   <h1>NBN Forecast Explorer</h1>
   <p class="sub" id="subtitle"></p>
   <nav class="tabs" role="tablist" aria-label="Modelling steps">
-    <button role="tab" data-tab="pipeline"><span class="step">0</span>Pipeline</button>
-    <button role="tab" data-tab="data"><span class="step">1</span>Data</button>
-    <button role="tab" data-tab="predictors"><span class="step">2</span>Predictors</button>
-    <button role="tab" data-tab="scoring"><span class="step">3</span>Scoring</button>
-    <button role="tab" data-tab="results"><span class="step">4</span>Results</button>
+    <button role="tab" data-tab="pipeline">Pipeline</button>
+    <button role="tab" data-tab="data">Data</button>
+    <button role="tab" data-tab="predictors">Predictors</button>
+    <button role="tab" data-tab="scoring">Scoring</button>
+    <button role="tab" data-tab="results">Results</button>
     <button role="tab" data-tab="literature">Literature</button>
   </nav>
   <div class="subtabs" role="tablist" aria-label="Data views">
@@ -1090,7 +1092,7 @@ function renderLitCards(root) {
         el("p", { className: "cmp", textContent: `→ ${p.compare}` }));
       const links = el("div", { className: "links" });
       const toLit = el("a", { href: `#literature/${e.id}`, textContent: "Literature summary" });
-      toLit.addEventListener("click", (ev) => { ev.preventDefault(); go({ tab: "literature" }, { lit: e.id }); });
+      toLit.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: e.id }, toLit); });
       links.appendChild(toLit);
       const doi = (e.links || [])[0];
       if (doi) links.appendChild(el("a", { href: doi.url, target: "_blank", rel: "noopener", textContent: `Original (${doi.label}) ↗` }));
@@ -1670,7 +1672,7 @@ function renderPredictors() {
   const boxes = [];
   for (const [e, f] of rows) {
     const src = el("a", { href: `#literature/${e.id}`, textContent: e.short });
-    src.addEventListener("click", (ev) => { ev.preventDefault(); go({ tab: "literature" }, { lit: e.id }); });
+    src.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: e.id }, src); });
     const near = el("div", { className: "near" }, el("span", { className: "near-h", textContent: "Closest we have" }));
     for (const c of f.closest || []) {
       let chip = null;
@@ -1680,7 +1682,7 @@ function renderPredictors() {
       } else if (c.fig && FIGS[c.fig]) {
         const fig = FIGS[c.fig];
         chip = el("a", { href: `#${fig.tab}${fig.sub ? `/${fig.sub}` : ""}`, className: "chip", textContent: `${c.label || c.fig} →`, title: fig.label });
-        chip.addEventListener("click", (ev) => { ev.preventDefault(); const u = { tab: fig.tab }; if (fig.sub) u.sub = fig.sub; go(u, { fig: c.fig }); });
+        chip.addEventListener("click", (ev) => { ev.preventDefault(); const u = { tab: fig.tab }; if (fig.sub) u.sub = fig.sub; jump(u, { fig: c.fig }, chip); });
       }
       near.appendChild(el("div", { className: "near-row" }, chip, c.note ? el("span", { className: "near-note", textContent: c.note }) : null));
     }
@@ -1888,16 +1890,16 @@ function paperBody(e) {
   const ol = el("ol");
   for (const p of e.points) {
     if (state.litTopic !== "all" && p.topic !== state.litTopic) continue;
-    const used = el("div", { className: "usedin", textContent: "Used in: " });
+    const used = el("div", { className: "usedin" }, el("span", { className: "lbl", textContent: "Used in" }));
     for (const f of p.figures) {
       const fig = FIGS[f]; if (!fig) continue;
-      const a = el("a", { href: `#${fig.tab}${fig.sub ? `/${fig.sub}` : ""}`, textContent: fig.label });
+      const a = el("a", { href: `#${fig.tab}${fig.sub ? `/${fig.sub}` : ""}`, className: "chip", textContent: `${fig.label} →` });
       a.addEventListener("click", (ev) => {
         ev.preventDefault();
         const upd = { tab: fig.tab }; if (fig.sub) upd.sub = fig.sub;
         if (e.species && e.species.length && !e.species.includes(state.species)) upd.species = e.species[0];
         if (p.env && f.startsWith("sp-")) upd.env = p.env;
-        go(upd, { fig: f });
+        jump(upd, { fig: f }, a);
       });
       used.appendChild(a);
     }
@@ -1915,7 +1917,7 @@ function paperBody(e) {
       ul.appendChild(li);
     }
     const a = el("a", { href: "#predictors", textContent: "Open in Predictors →" });
-    a.addEventListener("click", (ev) => { ev.preventDefault(); const u = { tab: "predictors" }; if (e.species && e.species.length && !e.species.includes(state.species)) u.species = e.species[0]; go(u, { fig: "pred-candidates" }); });
+    a.addEventListener("click", (ev) => { ev.preventDefault(); const u = { tab: "predictors" }; if (e.species && e.species.length && !e.species.includes(state.species)) u.species = e.species[0]; jump(u, { fig: "pred-candidates" }, a); });
     body.append(ul, el("div", { className: "links" }, a));
   }
   return body;
@@ -2049,6 +2051,23 @@ function hashOf(opts) {
   if (opts && opts.lit) return `#literature/${opts.lit}`;
   return state.tab === "data" ? `#data/${state.sub}` : `#${state.tab}`;
 }
+// Links that jump to another tab remember where they came from, and a floating button goes back there.
+let backTo = null;
+const placeName = (b) => b.tab === "data" ? `Data › ${b.sub === "bias" ? "Data & bias" : "Species profile"}` : TAB_NAMES[b.tab];
+function jump(update, opts, from) {
+  const card = from && from.closest(".card[id]");
+  backTo = { tab: state.tab, sub: state.sub, species: state.species, y: scrollY, card: card ? card.id : null };
+  if (update.species) { setSpecies(update.species); delete update.species; }
+  go(update, opts);
+  const b = $("#backbtn"); b.textContent = `← Back to ${placeName(backTo)}`; b.hidden = false;
+}
+function goBack() {
+  const b = backTo; if (!b) return;
+  backTo = null; $("#backbtn").hidden = true;
+  if (b.species !== state.species) setSpecies(b.species);
+  go({ tab: b.tab, sub: b.sub });
+  requestAnimationFrame(() => { scrollTo({ top: b.y }); const c = b.card && document.getElementById(b.card); if (c) flash(c); });
+}
 function flash(node) { node.classList.remove("flash"); void node.offsetWidth; node.classList.add("flash"); }
 // Change state and render. opts.fig: scroll to and flash a figure; opts.lit: open a paper.
 function go(update, opts, replace) {
@@ -2136,7 +2155,8 @@ function render(opts) {
   $("#cap").addEventListener("input", (e) => { const caps = (B.cap && B.cap.caps) || []; state.cap = +e.target.value >= caps.length ? null : caps[+e.target.value]; render(); });
 
   syncFilters();
-  for (const b of $$(".tabs button")) b.addEventListener("click", () => go({ tab: b.dataset.tab }));
+  for (const b of $$(".tabs button")) b.addEventListener("click", () => { backTo = null; $("#backbtn").hidden = true; go({ tab: b.dataset.tab }); });
+  $("#backbtn").addEventListener("click", goBack);
   for (const b of $$(".subtabs button")) b.addEventListener("click", () => go({ sub: b.dataset.sub }));
   $("#f-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
   $("#f-res").addEventListener("change", (e) => { state.res = e.target.value; render(); });
