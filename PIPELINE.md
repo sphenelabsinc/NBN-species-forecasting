@@ -48,10 +48,22 @@ The PNG figures:
 | `importance_<run>.png` | Feature importances, for tree models that save them |
 | `data_target_cells_by_year.png` | Occupied target-region cells per year |
 
-The dashboard has two tabs:
+The dashboard's tabs follow the modelling steps, left to right:
 
-- **Data:** per-species tiles, cells and records per year, a UK map shaded by the last year recorded, and an environment layer map with UK and region trends.
-- **Results:** a table of deviance by species and run (click a cell to inspect it), a skill dot plot, skill by year, a forecast or backtest map that can switch to per-cell deviance, a calibration chart and feature importances.
+- **Pipeline:** a flow diagram of the 5 km and 10 km paths. Click a step for details and the current run's settings.
+- **Data › Species profile:** for one species:
+  - three linked maps of the same size: records, an environment layer, and the two overlaid;
+  - a year range with presets and a play button;
+  - environment in recorded against other cells, with an AUC;
+  - cells recorded per year, records by month, and UK records per year.
+  A 5 km / 10 km switch merges each 2 × 2 block of 5 km cells for display.
+- **Predictors:** the latest environment layers with UK and region trends, plus candidate features from the literature.
+- **Results:**
+  - a table of deviance by species and run (click a cell to inspect it);
+  - a skill dot plot and skill by year;
+  - a forecast or backtest map that can switch to per-cell deviance;
+  - a calibration chart and feature importances.
+- **Literature:** a summary of each paper in `forecast/literature.yaml`. Each point links to the figures it relates to, and those figures link back.
 
 Skill comparisons need a `prevalence` run. The dashboard needs no internet connection and has no dependencies; rebuild it after new runs.
 

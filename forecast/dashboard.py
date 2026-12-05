@@ -15,11 +15,15 @@ import pandas as pd
 
 from .config import SPECIES_REGIONS
 from .data import CLIMATE, LANDUSE, TERRAIN
+from .eda_data import cell_years, env_nodes, load_literature, monthly_counts, run_settings
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
 ENV_MAP_VARS = CLIMATE + LANDUSE + TERRAIN   # soil: topsoil (0-5 cm) layers are added below
 P_SCALE = 10_000
+# Modelled and validated at 10 km. Their 10 km data and predictions come from the pipeline-10km
+# branch; until it is merged, the dashboard shows them from the organisers' 5 km processed files.
+PENDING_10KM = ["Pandion_haliaetus", "Vipera_berus"]
 
 
 def _sig(a: np.ndarray, digits: int = 4) -> list:
@@ -100,6 +104,7 @@ def build_payload(run_dirs, data_dir: str) -> dict:
             "scores": [],
             "pred": {},
             "importance": None,
+            "settings": run_settings(r.cfg),
         }
         if r.name in styles:
             entry["color_slot"] = list(styles).index(r.name)
@@ -145,13 +150,21 @@ def build_payload(run_dirs, data_dir: str) -> dict:
         "env": env,
         "runs": out_runs,
         "recorded": recorded,
+        "profile": {
+            "cy": cell_years(ds),
+            "env": env_nodes(ds, env_vars, dynamic),
+            "months": monthly_counts(data_dir, ds.species, years[0], years[-1]),
+        },
+        "region_sizes": {r: int((cells["region"] == r).sum()) for r in regions},
+        "pending_10km": PENDING_10KM,
+        "literature": load_literature(),
     }
 
 
 def build_dashboard(run_dirs, data_dir: str, out: Path) -> Path:
     payload = build_payload(run_dirs, data_dir)
     blob = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
-    html = TEMPLATE.read_text().replace("/*__DATA__*/null", blob)
+    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html)
+    out.write_text(html, encoding="utf-8")
     return out
