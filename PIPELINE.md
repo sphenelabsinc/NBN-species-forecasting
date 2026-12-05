@@ -53,17 +53,25 @@ The dashboard's tabs follow the modelling steps, left to right:
 - **Pipeline:** a flow diagram of the 5 km and 10 km paths. Click a step for details and the current run's settings.
 - **Data › Species profile:** for one species:
   - three linked maps of the same size: records, an environment layer, and the two overlaid;
-  - a year range with presets and a play button;
+  - a year range on one slider with two handles, a single-year picker and a play button;
   - environment in recorded against other cells, with an AUC;
   - cells recorded per year, records by month, and UK records per year.
   A 5 km / 10 km switch merges each 2 × 2 block of 5 km cells for display.
-- **Predictors:** the latest environment layers with UK and region trends, plus candidate features from the literature.
+- **Data › Data & bias:** a table comparing all nine species, then for one species:
+  - the filtering funnel from the raw NBN download to the processed files;
+  - coordinate precision by year, with a choice of uncertainty limit;
+  - hotspots, and what a records-per-cell cap would remove (from `data/sampling_bias/`);
+  - occupied cells against an effort proxy (cells where the other species were recorded);
+  - records by dataset and year.
+- **Predictors:** the latest environment layers with UK and region trends.
+  - The map can show 10 km cells (the mean of each 2 × 2 block) and overlay one year's records.
+  - Candidate features from the literature list the closest existing layer; click it to show that layer.
 - **Results:**
   - a table of deviance by species and run (click a cell to inspect it);
   - a skill dot plot and skill by year;
   - a forecast or backtest map that can switch to per-cell deviance;
   - a calibration chart and feature importances.
-- **Literature:** a summary of each paper in `forecast/literature.yaml`. Each point links to the figures it relates to, and those figures link back.
+- **Literature:** an index of the papers in `forecast/literature.yaml`, with search, filters and sorting. Each paper opens to a summary. Each point links to the figures it relates to, and those figures link back.
 
 Skill comparisons need a `prevalence` run. The dashboard needs no internet connection and has no dependencies; rebuild it after new runs.
 

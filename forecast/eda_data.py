@@ -6,6 +6,9 @@ processed species files, and does not change how the pipeline models or scores.
 - cell_years: which cells were recorded in which years, for the year-range maps.
 - env_nodes: environment layers every 5 years, quantised to one byte per cell.
 - monthly_counts: records per year and month, for the seasonality chart.
+- raw_summary: filtering funnel, coordinate precision and datasets, from the raw downloads.
+- cap_effects: hotspots and the records-per-cell cap, from data/sampling_bias/.
+- effort_series: occupied cells against the other species' cells (an effort proxy).
 - load_literature: forecast/literature.yaml, the literature notes shown next to figures.
 - run_settings: the config values the Pipeline tab shows for each run.
 
@@ -78,6 +81,176 @@ def monthly_counts(data_dir: str | Path, species: list[str], year0: int, year1: 
         np.add.at(grid, (df.loc[has, "Year"].astype(int).to_numpy() - year0,
                          df.loc[has, "Month"].astype(int).to_numpy() - 1), 1)
         out[sp] = {"y0": year0, "n": grid.tolist(), "no_month": int((~has).sum())}
+    return out
+
+
+# ------------------------------------------------------------------ Data & bias
+
+RAW_COLS = {
+    "Year": "year", "Identification verification status": "verif", "Dataset ID": "ds_id",
+    "Dataset name": "ds_name", "Occurrence ID": "occ", "Latitude (WGS84)": "lat",
+    "Longitude (WGS84)": "lon", "Coordinate Uncertainty (m)": "unc",
+}
+ACCEPTED = {"Accepted", "Accepted - considered correct", "Accepted - correct"}
+V2_MAX_UNC = 7072      # v2 rule: up to a 10 km square (half-diagonal 7071 m)
+OLD_MAX_UNC = 5000     # the organisers' processed files
+# Coordinate precision bins (upper edges, m), matching OSGR grid-reference sizes:
+# 1-10 m refs, 100 m, 1 km (707 m), 2 km tetrad (1414 m), 10 km square (7071 m).
+PREC_EDGES = [10, 100, 1000, 2000, 5000, V2_MAX_UNC]
+PREC_LABELS = ["≤ 10 m", "≤ 100 m", "≤ 1 km", "≤ 2 km (tetrad)", "≤ 5 km", "10 km square", "> 10 km", "Missing"]
+TOP_DATASETS = 8
+
+
+def _species_dir(data_dir, sp) -> Path:
+    return Path(data_dir) / "NBN-atlas" / "species" / sp
+
+
+def _rows(path: Path) -> int | None:
+    return len(pd.read_csv(path, usecols=["Year"])) if path.exists() else None
+
+
+def _prec_bin(unc: pd.Series) -> np.ndarray:
+    b = np.searchsorted(PREC_EDGES, unc.to_numpy(dtype=float), side="left")
+    b[unc.isna().to_numpy()] = len(PREC_LABELS) - 1
+    return b
+
+
+def raw_summary(data_dir: str | Path, species: list[str], year0: int, year1: int) -> dict:
+    """Per species, from the raw NBN download: the filtering funnel, coordinate precision by year,
+    and records by dataset and year.
+
+    Precision and datasets use the records left after the year, verification, duplicate and
+    coordinate steps, so they show what the uncertainty filter then removes. Years stop at year1
+    (2025); the raw count is the whole download, as a reference.
+    """
+    out = {"prec_labels": PREC_LABELS, "y0": year0, "species": {}}
+    for sp in species:
+        d = _species_dir(data_dir, sp)
+        raws = sorted(d.glob("records-*.csv"))
+        if not raws:
+            continue
+        df = pd.read_csv(raws[-1], usecols=list(RAW_COLS), low_memory=False).rename(columns=RAW_COLS)
+        steps = [["Raw download (all years)", len(df)]]
+        df = df[df["year"].between(year0, year1)]
+        steps.append([f"Year {year0}–{year1}", len(df)])
+        df = df[df["verif"].isin(ACCEPTED)]
+        steps.append(["Verified identification", len(df)])
+        df = df.drop_duplicates(["ds_id", "occ"])
+        steps.append(["Unique (dataset, occurrence ID)", len(df)])
+        df = df.dropna(subset=["lat", "lon"])
+        steps.append(["Has coordinates", len(df)])
+        steps.append([f"Uncertainty ≤ {V2_MAX_UNC:,} m (v2 rule)", int((df["unc"] <= V2_MAX_UNC).sum())])
+        steps.append([f"Uncertainty ≤ {OLD_MAX_UNC:,} m (organisers' rule)", int((df["unc"] <= OLD_MAX_UNC).sum())])
+        files = [["Organisers' processed file", _rows(d / f"{sp.lower()}_processed.csv")],
+                 ["v2 file, 5 km grid", _rows(d / f"{sp.lower()}_processed_5km_v2.csv")],
+                 ["v2 file, 10 km grid", _rows(d / f"{sp.lower()}_processed_10km_v2.csv")]]
+
+        years = df["year"].astype(int).to_numpy() - year0
+        n_years = year1 - year0 + 1
+        prec = np.zeros((n_years, len(PREC_LABELS)), dtype=int)
+        np.add.at(prec, (years, _prec_bin(df["unc"])), 1)
+
+        names = df.groupby("ds_id")["ds_name"].first()
+        totals = df["ds_id"].value_counts()
+        top = list(totals.index[:TOP_DATASETS])
+        key = np.where(df["ds_id"].isin(top), df["ds_id"], "__other__")
+        by_year = pd.crosstab(key, years).reindex(columns=range(n_years), fill_value=0)
+        kept_old = (df["unc"] <= OLD_MAX_UNC).groupby(key).mean()
+        ds_rows = []
+        for k in top + (["__other__"] if len(totals) > len(top) else []):
+            ys = np.flatnonzero(by_year.loc[k].to_numpy())
+            ds_rows.append({
+                "id": None if k == "__other__" else k,
+                "name": f"Other {len(totals) - len(top)} datasets" if k == "__other__" else str(names[k]),
+                "n": by_year.loc[k].astype(int).tolist(),
+                "total": int(by_year.loc[k].sum()),
+                "first": int(year0 + ys[0]), "last": int(year0 + ys[-1]),
+                "kept_old": float(round(kept_old[k], 4)),
+            })
+        out["species"][sp] = {"steps": steps, "files": files, "prec": prec.tolist(),
+                              "datasets": ds_rows, "n_datasets": int(len(totals))}
+    return out
+
+
+def _p_year_lost(n_cell: np.ndarray, n_year: np.ndarray, cap: int) -> np.ndarray:
+    """P(a pooled draw of `cap` of a cell's records keeps none from this year).
+    Same formula as code/sampling_bias_v2.py."""
+    from scipy.special import gammaln
+    n_cell, n_year = n_cell.astype(float), n_year.astype(float)
+    rest = n_cell - n_year
+    p = np.zeros_like(n_cell)
+    ok = (n_cell > cap) & (rest >= cap)
+    a, b = rest[ok], n_cell[ok]
+    p[ok] = np.exp(gammaln(a + 1) - gammaln(a - cap + 1) - gammaln(b + 1) + gammaln(b - cap + 1))
+    return p
+
+
+CAPS = [10, 20, 50, 100, 200, 500, 1000]
+
+
+def cap_effects(data_dir: str | Path, year0: int, year1: int, caps=CAPS) -> dict | None:
+    """Hotspots and the records-per-cell cap, from data/sampling_bias/cell_year_counts.csv.
+
+    Per species: a concentration (Lorenz) curve of records over cells, and for each cap the
+    expected records kept and recorded cell-years lost per year under the pooled cap
+    (the organisers' old `slice_head(n = cap)` per cell). A per cell-year cap never loses a
+    recorded cell-year, so it needs no figures.
+    """
+    path = Path(data_dir) / "sampling_bias" / "cell_year_counts.csv"
+    if not path.exists():
+        return None
+    cy = pd.read_csv(path)
+    cy = cy[cy["Year"].between(year0, year1)]
+    n_years = year1 - year0 + 1
+    out = {"caps": caps, "y0": year0, "species": {}}
+    for sp, g in cy.groupby("species"):
+        per_cell = g.groupby("cell_id")["records"].sum().sort_values(ascending=False).to_numpy()
+        cum = np.concatenate([[0], np.cumsum(per_cell)]) / per_cell.sum()
+        pick = np.unique(np.round(np.linspace(0, len(per_cell), 101)).astype(int))
+        n_cell = g.groupby("cell_id")["records"].transform("sum").to_numpy()
+        n = g["records"].to_numpy()
+        yi = g["Year"].to_numpy() - year0
+        recorded = np.bincount(yi, minlength=n_years)
+        by_cap = {}
+        for cap in caps:
+            lost = _p_year_lost(n_cell, n, cap)
+            kept = (n * np.minimum(n_cell, cap) / n_cell).sum()
+            by_cap[str(cap)] = {
+                "kept": float(round(kept / n.sum(), 4)),
+                "lost": float(round(lost.sum(), 1)),
+                "lost_year": [float(round(v, 2)) for v in np.bincount(yi, weights=lost, minlength=n_years)],
+                "cells_over": int((per_cell > cap).sum()),
+            }
+        k1 = max(1, int(np.ceil(len(per_cell) * 0.01)))
+        out["species"][sp] = {
+            "resolution": g["resolution"].iat[0],
+            "records": int(n.sum()), "cells": int(len(per_cell)), "cell_years": int(len(g)),
+            "top1": float(round(per_cell[:k1].sum() / per_cell.sum(), 4)), "top1_cells": k1,
+            "median": float(np.median(per_cell)), "max": int(per_cell[0]),
+            "lorenz": [[float(round(i / len(per_cell), 4)), float(round(cum[i], 4))] for i in pick],
+            "recorded_year": recorded.astype(int).tolist(),
+            "caps": by_cap,
+        }
+    return out
+
+
+def effort_series(ds, target: dict[str, str]) -> dict:
+    """Per species and year: cells with a record of the species, and cells with a record of any
+    of the other species (the recording-effort proxy), in the target region and across the UK.
+    Reads the Dataset the pipeline uses, so it follows whatever load_dataset() loads."""
+    occ = ds.counts > 0                                   # [S, C, Y]
+    regions = ds.cells["region"].to_numpy()
+    out = {}
+    for s, sp in enumerate(ds.species):
+        others = np.delete(occ, s, axis=0).any(0)         # [C, Y]
+        entry = {}
+        for scope, mask in (("target", regions == target[sp]), ("uk", np.ones(len(regions), bool))):
+            entry[scope] = {
+                "species": occ[s][mask].sum(0).astype(int).tolist(),
+                "effort": others[mask].sum(0).astype(int).tolist(),
+                "both": (occ[s] & others)[mask].sum(0).astype(int).tolist(),
+            }
+        out[sp] = entry
     return out
 
 

@@ -15,7 +15,8 @@ import pandas as pd
 
 from .config import SPECIES_REGIONS
 from .data import CLIMATE, LANDUSE, TERRAIN
-from .eda_data import cell_years, env_nodes, load_literature, monthly_counts, run_settings
+from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, load_literature, monthly_counts,
+                       raw_summary, run_settings)
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
@@ -154,6 +155,11 @@ def build_payload(run_dirs, data_dir: str) -> dict:
             "cy": cell_years(ds),
             "env": env_nodes(ds, env_vars, dynamic),
             "months": monthly_counts(data_dir, ds.species, years[0], years[-1]),
+        },
+        "bias": {
+            "raw": raw_summary(data_dir, ds.species, years[0], years[-1]),
+            "cap": cap_effects(data_dir, years[0], years[-1]),
+            "effort": effort_series(ds, SPECIES_REGIONS),
         },
         "region_sizes": {r: int((cells["region"] == r).sum()) for r in regions},
         "pending_10km": PENDING_10KM,

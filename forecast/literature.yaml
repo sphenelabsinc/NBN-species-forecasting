@@ -3,10 +3,13 @@
 # Each point appears next to the figures it lists, and in the Literature tab.
 # Figure ids (see FIGS in dashboard_template.html):
 #   sp-records-map, sp-env-map, sp-overlay, sp-env-dist, sp-cells-year, sp-season, sp-uk-records
-#   bias-effort, pred-candidates, pipeline
+#   bias-overview, bias-funnel, bias-precision, bias-hotspots, bias-effort, bias-datasets
+#   pred-candidates, scoring, pipeline
 # `env` (optional) names the environment layer a point is about; the card offers to switch to it.
 # relevance: direct (same region, scale or data) | indirect (other region, scale or data)
 # topic: phenology | bias | climate | habitat | features | methods
+# features[].closest (optional): existing data that measures something similar.
+#   layer: an environment layer (the Predictors map switches to it), or fig + label: a figure to open.
 
 - id: stephenson2025
   short: Stephenson et al. 2025
@@ -77,7 +80,8 @@
         postage stamps.
       compare: >-
         Read spikes in cells recorded per year with care: they can come from attention, not population change.
-      figures: [sp-cells-year]
+        Records by dataset shows whether a spike comes from one survey or many recorders.
+      figures: [sp-cells-year, bias-datasets]
     - id: climate-only-weak
       topic: climate
       title: Climate alone separates presences weakly
@@ -118,9 +122,21 @@
     - name: effort_reference_species
       rationale: Records of a widespread, well-recorded reference species per cell and year, relative to its expected abundance.
       status: needs_data
+      closest:
+        - fig: bias-effort
+          label: effort feature group
+          note: The pipeline's effort features count records of the nine target species, not of a reference species.
     - name: flight_period_climate
       rationale: July–September mean and CV of daily maximum temperature, and total and CV of rainfall.
       status: needs_data (monthly climate)
+      closest:
+        - layer: tasmax
+          note: Annual mean, not July–September.
+        - layer: rainfall
+          note: Annual total, not July–September.
     - name: night_light
       rationale: Night-time light intensity (e.g. VIIRS), square-root transformed.
       status: needs_data
+      closest:
+        - layer: anthrop_lu
+          note: Share of anthropogenic land use; also measures urbanisation.
