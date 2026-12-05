@@ -13,18 +13,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import SPECIES_REGIONS
-from .data import CLIMATE, LANDUSE, TERRAIN
+from .config import SPECIES_REGIONS, SPECIES_RESOLUTION_KM
+from .data import CLIMATE, LANDUSE, TERRAIN, data_options
 from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, load_literature, monthly_counts,
-                       raw_summary, run_settings)
+                       raw_summary, record_views, run_settings)
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
 ENV_MAP_VARS = CLIMATE + LANDUSE + TERRAIN   # soil: topsoil (0-5 cm) layers are added below
 P_SCALE = 10_000
-# Modelled and validated at 10 km. Their 10 km data and predictions come from the pipeline-10km
-# branch; until it is merged, the dashboard shows them from the organisers' 5 km processed files.
-PENDING_10KM = ["Pandion_haliaetus", "Vipera_berus"]
+# Modelled, scored and submitted on 10 km cells (issue SPHERE-PPL/NBN-species-forecasting#2).
+TEN_KM = [sp for sp, km in SPECIES_RESOLUTION_KM.items() if km == 10]
 
 
 def _sig(a: np.ndarray, digits: int = 4) -> list:
@@ -56,6 +55,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
                   for r, ix in region_cells.items()}
 
     # ---- Data tab
+    # The 10 km species' own record files (the v2 10 km files), as the run config names them.
+    ten_km_files = {sp: ((data_options()["species_files"] or {}).get(sp) or {}).get("10km") for sp in TEN_KM}
     occ = ds.counts > 0
     years = summ["years"]
     species_data = {}
@@ -154,7 +155,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
         "profile": {
             "cy": cell_years(ds),
             "env": env_nodes(ds, env_vars, dynamic),
-            "months": monthly_counts(data_dir, ds.species, years[0], years[-1]),
+            "months": monthly_counts(data_dir, ds.species, years[0], years[-1], files=ten_km_files),
+            "views": record_views(data_dir, fy - 1, ds, TEN_KM),
         },
         "bias": {
             "raw": raw_summary(data_dir, ds.species, years[0], years[-1]),
@@ -162,7 +164,7 @@ def build_payload(run_dirs, data_dir: str) -> dict:
             "effort": effort_series(ds, SPECIES_REGIONS),
         },
         "region_sizes": {r: int((cells["region"] == r).sum()) for r in regions},
-        "pending_10km": PENDING_10KM,
+        "ten_km": TEN_KM,
         "literature": load_literature(),
     }
 

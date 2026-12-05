@@ -93,7 +93,12 @@ The dashboard's tabs follow the modelling steps, left to right:
   - a year range on one slider with two handles, a single-year picker and a play button;
   - environment in recorded against other cells, with an AUC;
   - cells recorded per year, records by month, and UK records per year.
-  A 5 km / 10 km switch merges each 2 × 2 block of 5 km cells for display.
+
+  Resolution:
+  - For the seven 5 km species, 10 km merges each 2 × 2 block of 5 km cells for display.
+  - Osprey and Adder open at 10 km: their 10 km records, and the target cells the run scores.
+  - At 5 km, a Precision choice keeps only records placed within 5 km (the default), or shows all records with a warning that most are only placed to 10 km.
+  - Both come from `data.load_dataset()`.
 - **Data › Data & bias:** a table comparing all nine species, then for one species:
   - the filtering funnel from the raw NBN download to the processed files;
   - coordinate precision by year, with a choice of uncertainty limit;
@@ -101,7 +106,7 @@ The dashboard's tabs follow the modelling steps, left to right:
   - occupied cells against an effort proxy (cells where the other species were recorded);
   - records by dataset and year.
 - **Predictors:** the latest environment layers with UK and region trends.
-  - The map can show 10 km cells (the mean of each 2 × 2 block) and overlay one year's records.
+  - The map can show 10 km cells, combined as `data.py` does (the mean, or the maximum for `elevation_range`), and overlay one year's records.
   - Candidate features from the literature list the closest existing layer; click it to show that layer.
 - **Results:**
   - a table of deviance by species and run (click a cell to inspect it);

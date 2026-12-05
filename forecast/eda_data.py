@@ -4,6 +4,7 @@ Everything here is display data. It reads the Dataset built by `data.load_datase
 processed species files, and does not change how the pipeline models or scores.
 
 - cell_years: which cells were recorded in which years, for the year-range maps.
+- record_views: the 10 km species at 10 km and with every record at 5 km.
 - env_nodes: environment layers every 5 years, quantised to one byte per cell.
 - monthly_counts: records per year and month, for the seasonality chart.
 - raw_summary: filtering funnel, coordinate precision and datasets, from the raw downloads.
@@ -37,6 +38,55 @@ def cell_years(ds) -> dict:
     return out
 
 
+def _record_view(ds, s: int, keys: np.ndarray, target: np.ndarray) -> dict:
+    """One species' records in `ds` for the profile page. `keys` is the map key of each cell:
+    the 5 km cell index, or the 10 km block index (cell_10km - 1). `target` marks the target cells."""
+    occ = ds.counts[s] > 0                                 # [C, Y]
+    cells, years = np.nonzero(occ)
+    ever = occ.any(1)
+    return {
+        "cy": {"c": keys[cells].astype(int).tolist(), "y": years.astype(int).tolist()},
+        "total_records": int(ds.counts[s].sum()),
+        "uk_records": ds.counts[s].sum(0).astype(int).tolist(),
+        "target_cells": occ[target].sum(0).astype(int).tolist(),
+        "ever_cells": int(ever.sum()),
+        "ever_target": int((ever & target).sum()),
+        "n_target": int(target.sum()),
+    }
+
+
+def record_views(data_dir: str | Path, last_year: int, ds5, species: list[str]) -> dict:
+    """The other ways to view the 10 km species' records, both loaded by `data.load_dataset()`:
+
+    - "10": the contest 10 km grid (the v2 10 km files); target cells follow the run's border rule.
+    - "5all": 5 km cells with every record, including those only placed to a 10 km square
+      (`max_uncertainty_5km: null`). The default 5 km view keeps records within 5 km.
+
+    10 km keys are block indices, cell_10km - 1, which the page draws as 2 x 2 cells of 5 km.
+    """
+    from .data import data_options, load_dataset
+    if not species:
+        return {}
+    opts = data_options()
+    ds10 = load_dataset(data_dir, last_year, resolution=10, options=opts)
+    ds_all = load_dataset(data_dir, last_year, resolution=5, options={**opts, "max_uncertainty_5km": None})
+    if not (ds_all.cells["grid_id"].to_numpy() == ds5.cells["grid_id"].to_numpy()).all() or ds10.year0 != ds5.year0:
+        raise ValueError("The 10 km and all-records datasets do not line up with the 5 km dataset")
+    blocks = ds10.cells["cell_id"].to_numpy() - 1
+    idx5 = np.arange(len(ds_all.cells))
+    regions5 = ds_all.cells["region"].to_numpy()
+    out = {}
+    for sp in species:
+        mask10 = ds10.target_mask[sp]
+        out[sp] = {
+            "10": _record_view(ds10, ds10.species.index(sp), blocks, mask10)
+                  | {"target_blocks": blocks[mask10].astype(int).tolist(), "n_cells": int(len(ds10.cells)),
+                     "border_rule": opts["grid_10km"]["border_rule"]},
+            "5all": _record_view(ds_all, ds_all.species.index(sp), idx5, regions5 == ds_all.target_region[sp]),
+        }
+    return out
+
+
 def env_nodes(ds, variables: list[str], dynamic: list[str]) -> dict:
     """Environment layers for the map: dynamic variables every few years, static ones once.
 
@@ -65,15 +115,18 @@ def env_nodes(ds, variables: list[str], dynamic: list[str]) -> dict:
     return out
 
 
-def monthly_counts(data_dir: str | Path, species: list[str], year0: int, year1: int) -> dict:
+def monthly_counts(data_dir: str | Path, species: list[str], year0: int, year1: int,
+                   files: dict[str, str] | None = None) -> dict:
     """Per species: records per (year, month) from the processed files, years year0..year1.
 
+    `files` names another file per species (e.g. the v2 10 km file the run reads).
     Returns {"y0": year0, "n": [[12 counts] per year], "no_month": count}. Records without a month
     are counted separately, so the chart can say how many it leaves out.
     """
     out = {}
     for sp in species:
-        path = Path(data_dir) / "NBN-atlas" / "species" / sp / f"{sp.lower()}_processed.csv"
+        name = (files or {}).get(sp) or f"{sp.lower()}_processed.csv"
+        path = Path(data_dir) / "NBN-atlas" / "species" / sp / name
         df = pd.read_csv(path, usecols=["Year", "Month"])
         df = df[df["Year"].between(year0, year1)]
         has = df["Month"].between(1, 12)

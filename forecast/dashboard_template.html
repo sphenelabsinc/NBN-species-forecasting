@@ -129,6 +129,7 @@ label.inl select { min-width: 0; }
 .tile .l { color: var(--text-2); font-size: 12px; }
 .banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 10px 14px; font-size: 13px; margin: 0 0 16px; }
 .banner strong { color: inherit; }
+.banner.info { background: var(--wash); color: var(--text); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-2); margin: 0 0 6px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend svg { overflow: visible; }
@@ -264,6 +265,10 @@ a:hover { text-decoration: underline; }
     <option value="5">5 km</option>
     <option value="10">10 km</option>
   </select></label>
+  <label data-tabs="data predictors" id="lab-prec" title="Osprey and Adder at 5 km: which records to keep">Precision <select id="f-prec">
+    <option value="precise">Precise only (≤ 5 km)</option>
+    <option value="all">All records</option>
+  </select></label>
   <label data-tabs="results">Run <select id="f-run"></select></label>
   <label data-tabs="results">Year <select id="f-year"></select></label>
   <label data-tabs="results">Map shows <select id="f-view">
@@ -303,7 +308,7 @@ a:hover { text-decoration: underline; }
   <section id="tab-data" hidden>
 
     <div id="sub-profile">
-      <div class="banner" id="pending" hidden></div>
+      <div class="banner" id="res-note" hidden></div>
       <div class="tiles" id="tiles"></div>
 
       <div class="pwrap">
@@ -603,6 +608,8 @@ function niceTicks(lo, hi, n) {
 const fmtN = (v) => v == null || Number.isNaN(v) ? "–" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-GB") : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(2);
 const fmtTick = (v) => Number.isInteger(v) ? v.toLocaleString("en-GB") : String(+v.toFixed(4));
 const fmtPct = (v) => v == null ? "–" : `${(v * 100).toFixed(0)}%`;
+// Keeps small shares and shares near 100% readable (0.05%, 99.9%).
+const fmtPctFine = (v) => v == null ? "–" : v > 0 && v < 0.01 ? `${(v * 100).toFixed(2)}%` : v > 0.99 && v < 1 ? `${(v * 100).toFixed(1)}%` : fmtPct(v);
 const fmtP = (v) => v == null ? "–" : v < 0.01 ? v.toFixed(4) : v.toFixed(3);
 const fmtInt = (v) => Math.round(v).toLocaleString("en-GB");
 
@@ -958,7 +965,7 @@ function quantile(arr, q) { const a = arr.filter((v) => v != null && !Number.isN
 // ------------------------------------------------------------------ state + derived data
 const YEARS = D.years, Y0 = YEARS[0], Y1 = YEARS[YEARS.length - 1];
 const state = {
-  tab: "data", sub: "profile", species: D.species[0], res: "5",
+  tab: "data", sub: "profile", species: D.species[0], res: "5", prec: "precise",
   run: null, year: String(D.forecast_year), view: "p", dots: true,
   from: Math.max(Y0, Y1 - 9), to: Y1, recMode: "any", extent: "uk",
   env: "tasmax", envYear: "auto", ovStyle: "dots", ovAlpha: 0.7, predEnv: "tasmax",
@@ -972,7 +979,24 @@ const modelRuns = runs.filter((r) => !r.baseline);
 const runColor = (r) => r.color_slot == null ? css("--text-2") : css(`--s${(r.color_slot % 8) + 1}`);
 const runShape = (r) => r.color_slot == null ? "circle" : SHAPES[r.color_slot % SHAPES.length];
 const regionOf = (sp) => D.target[sp];
-const isPending = (sp) => (D.pending_10km || []).includes(sp);
+// Osprey and Adder: modelled, scored and submitted on the contest's 10 km cells.
+const isTen = (sp) => (D.ten_km || []).includes(sp);
+const VIEWS = D.profile.views || {};
+// Which records a view uses. "base": the 5 km records the pipeline reads (for the 10 km species, those
+// placed within 5 km). "10": the 10 km records. "5all": every record at 5 km, even those only placed to 10 km.
+function recSource(sp, res) {
+  if (!isTen(sp) || !VIEWS[sp]) return "base";
+  if (res === "10") return "10";
+  return state.prec === "all" ? "5all" : "base";
+}
+const cyOf = (sp, src) => src === "base" ? D.profile.cy[sp] : VIEWS[sp][src].cy;
+// Real 10 km cells (keys are 10 km blocks), not a display merge of 5 km cells.
+const realTen = (sp, res) => recSource(sp, res) === "10";
+// Switching to or from a 10 km species moves the maps to that species' contest grid.
+function setSpecies(sp) {
+  if (isTen(sp) !== isTen(state.species)) state.res = state.predGrid = isTen(sp) ? "10" : "5";
+  state.species = sp;
+}
 const LIT = D.literature || [];
 
 function devMean(run, sp) { const s = run.scores.filter((x) => x.species === sp); return s.length ? mean(s.map((x) => x.deviance)) : null; }
@@ -982,21 +1006,22 @@ const backtestYears = [...new Set(runs.flatMap((r) => r.scores.map((s) => s.year
 function predFor(run, sp, year) { const a = run.pred[sp] && run.pred[sp][year]; return a ? a.map((v) => v == null ? null : v / D.p_scale) : null; }
 function recordedFor(sp, year) { return (D.recorded[sp] && D.recorded[sp][year]) || null; }
 
-// Records per cell: cell index -> sorted years with a record.
+// Records per cell: cell key -> sorted years with a record. Keys are 5 km cell indices, or 10 km blocks for "10".
 const yearsByCell = {};
-function cellYears(sp) {
-  if (!yearsByCell[sp]) {
-    const m = new Map(), cy = D.profile.cy[sp];
-    cy.c.forEach((c, k) => { if (!m.has(c)) m.set(c, []); m.get(c).push(Y0 + cy.y[k]); });
-    yearsByCell[sp] = m;
+function cellYears(sp, res) {
+  const src = recSource(sp, res), k = `${sp}|${src}`;
+  if (!yearsByCell[k]) {
+    const m = new Map(), cy = cyOf(sp, src);
+    cy.c.forEach((c, j) => { if (!m.has(c)) m.set(c, []); m.get(c).push(Y0 + cy.y[j]); });
+    yearsByCell[k] = m;
   }
-  return yearsByCell[sp];
+  return yearsByCell[k];
 }
 // Records in the selected years, per 5 km cell or per 10 km block: { key -> {n, last, years:Set} }.
 function recordsInRange(sp, res, from, to) {
-  const out = new Map();
-  for (const [c, ys] of cellYears(sp)) {
-    const key = res === "10" ? blockOf(c) : c;
+  const out = new Map(), real = realTen(sp, res);
+  for (const [c, ys] of cellYears(sp, res)) {
+    const key = res === "10" && !real ? blockOf(c) : c;
     for (const y of ys) {
       if (y < from || y > to) continue;
       let e = out.get(key); if (!e) { e = { years: new Set() }; out.set(key, e); }
@@ -1108,7 +1133,7 @@ function syncYears() {
   $("#yr-lo").style.visibility = !vert && pf * (len - 16) < 30 ? "hidden" : "visible";
   $("#yr-hi").style.visibility = !vert && (1 - pt) * (len - 16) < 30 ? "hidden" : "visible";
   // Ticks mark the years with records; the other years cannot be chosen.
-  const yd = dataYears(state.species), key = `${state.species}|${vert}`;
+  const yd = dataYears(state.species), key = `${state.species}|${recSource(state.species, state.res)}|${vert}`;
   if ($("#yr-ticks").dataset.key !== key) {
     $("#yr-ticks").dataset.key = key;
     $("#yr-ticks").replaceChildren(...yd.map((y) => { const i = el("i"); i.style[vert ? "top" : "left"] = `${(y - Y0) / n * 100}%`; return i; }));
@@ -1121,8 +1146,9 @@ function syncYears() {
 // Years with at least one record of the species (any cell).
 const dataYearsCache = {};
 function dataYears(sp) {
-  if (!dataYearsCache[sp]) dataYearsCache[sp] = [...new Set(D.profile.cy[sp].y)].sort((a, b) => a - b).map((k) => Y0 + k);
-  return dataYearsCache[sp];
+  const src = recSource(sp, state.res), k = `${sp}|${src}`;
+  if (!dataYearsCache[k]) dataYearsCache[k] = [...new Set(cyOf(sp, src).y)].sort((a, b) => a - b).map((j) => Y0 + j);
+  return dataYearsCache[k];
 }
 // Nearest year with records, searching down (dir -1) or up (+1) first.
 function snapYear(sp, y, dir) {
@@ -1136,6 +1162,35 @@ function snapRange(sp) {
   let f = snapYear(sp, state.from, +1), t = snapYear(sp, state.to, -1);
   if (f > t) f = t = snapYear(sp, state.to, -1);
   state.from = f; state.to = t;
+}
+// 10 km value of each block over the given 5 km cells, combined as data.py does: elevation_range
+// takes the maximum, every other layer the mean. Returns Map(block -> value), skipping missing values.
+const aggWord = (v) => v === "elevation_range" ? "maximum" : "mean";
+function blockAgg(cells, valueOf, v) {
+  const acc = new Map(), useMax = v === "elevation_range";
+  for (const i of cells) {
+    const x = valueOf(i); if (x == null || Number.isNaN(x)) continue;
+    const b = blockOf(i), e = acc.get(b);
+    if (!e) acc.set(b, [x, 1]); else { e[0] = useMax ? Math.max(e[0], x) : e[0] + x; e[1]++; }
+  }
+  const out = new Map();
+  for (const [b, [t, n]] of acc) out.set(b, useMax ? t : t / n);
+  return out;
+}
+// Banner above the profile: how the 10 km species' records are shown.
+function resNote(sp, src) {
+  const nb = $("#res-note");
+  nb.hidden = !isTen(sp) || !VIEWS[sp];
+  if (nb.hidden) return;
+  const vw = VIEWS[sp], name = D.short[sp], precise = D.species_data[sp].total_records, any = vw["5all"].total_records;
+  nb.classList.toggle("info", src === "10");
+  const set = (strong, rest) => nb.replaceChildren(el("strong", { textContent: strong }), document.createTextNode(" " + rest));
+  if (src === "10") set(`${name} is modelled, scored and submitted on the contest's 10 km cells.`,
+    `Records: the v2 10 km file (${fmtInt(vw["10"].total_records)}). The outline is the ${fmtInt(vw["10"].n_target)} ${D.target[sp]} 10 km cells the run scores (${vw["10"].border_rule} rule).`);
+  else if (src === "base") set(`At 5 km only records placed within 5 km are kept: ${fmtInt(precise)} of ${fmtInt(any)} (${fmtPctFine(precise / any)}).`,
+    `Most ${name} records are only placed to a 10 km square. Choose Resolution 10 km to see them all, or Precision "All records".`);
+  else set(`All records: ${fmtPctFine(1 - precise / any)} of these ${fmtInt(any)} records are placed less precisely than 5 km, almost all to a 10 km square.`,
+    "Their 5 km cell is a guess (false precision): read the map for where the species is, not for which 5 km cell. The model uses 10 km cells.");
 }
 const linked = [];   // the three linked maps: { cv, top, g }
 let hoverInfo = null;
@@ -1162,26 +1217,20 @@ function wireLinked(cv, g, top) {
 
 function renderProfile() {
   const sp = state.species, reg = regionOf(sp), sd = D.species_data[sp], ten = state.res === "10";
-  const pending = isPending(sp);
   snapRange(sp);
-  // Resolution: Osprey and Adder get their 10 km view from pipeline-10km.
-  $("#f-res").querySelector('option[value="10"]').disabled = pending;
-  if (pending && ten) { state.res = "5"; $("#f-res").value = "5"; return renderProfile(); }
-  const pb = $("#pending");
-  pb.hidden = !pending;
-  if (pending) {
-    pb.replaceChildren(el("strong", { textContent: `${D.short[sp]} is modelled and validated at 10 km. ` }),
-      document.createTextNode(`Its 10 km records (v2 files) and the 10 km view arrive with the pipeline-10km branch. Until then this page shows the organisers' 5 km processed file, which keeps only ${fmtInt(sd.total_records)} records for this species, because it dropped records blurred to a 10 km square.`));
-  }
+  const src = recSource(sp, state.res), real = src === "10", vw = src === "base" ? null : VIEWS[sp][src];
+  resNote(sp, src);
 
-  // Tiles (5 km, all years)
+  // Tiles (all years)
   const regIdx = D.regions.indexOf(reg), last = Y1;
   const everTarget = sd.map.idx.filter((i) => C.region[i] === regIdx).length;
+  const cellUnit = real ? "10 km cells" : "5 km cells";
+  const recLabel = src === "10" ? "records in the v2 10 km file" : src === "5all" ? "records at 5 km, any precision" : isTen(sp) ? "records placed within 5 km" : "processed records";
   const tiles = [
-    [fmtInt(sd.total_records), `processed records (UK, ${Y0}–${Y1})`],
-    [fmtInt(sd.map.idx.length), "UK 5 km cells ever recorded"],
-    [fmtInt(everTarget), `${reg} cells ever recorded (of ${fmtInt(D.region_cells[reg].length)})`],
-    [String(sd.cells[reg][YEARS.length - 1]), `${reg} cells recorded in ${last}`],
+    [fmtInt(vw ? vw.total_records : sd.total_records), `${recLabel} (UK, ${Y0}–${Y1})`],
+    [fmtInt(vw ? vw.ever_cells : sd.map.idx.length), `UK ${cellUnit} ever recorded`],
+    [fmtInt(vw ? vw.ever_target : everTarget), `${reg} ${cellUnit} ever recorded (of ${fmtInt(vw ? vw.n_target : D.region_cells[reg].length)}${real ? ` scored, ${vw.border_rule} rule` : ""})`],
+    [String(vw ? vw.target_cells[YEARS.length - 1] : sd.cells[reg][YEARS.length - 1]), `${reg} ${cellUnit} recorded in ${last}`],
   ];
   $("#tiles").replaceChildren(...tiles.map(([v, l]) => el("div", { className: "tile" }, el("div", { className: "v", textContent: v }), el("div", { className: "l", textContent: l }))));
 
@@ -1197,9 +1246,10 @@ function renderProfile() {
   $("#env-year").disabled = ev.static;
 
   // Shared geometry: all three maps use the same extent and cell size.
-  const target = new Set(D.region_cells[reg]);
+  // At 10 km the target is the 10 km cells the run scores, drawn as their 5 km cells.
   const all = Array.from({ length: NCELL }, (_, i) => i);
-  const extent = state.extent === "target" ? D.region_cells[reg] : all;
+  const target = real ? (() => { const tb = new Set(vw.target_blocks); return new Set(all.filter((i) => tb.has(blockOf(i)))); })() : new Set(D.region_cells[reg]);
+  const extent = state.extent === "target" ? [...target] : all;
   const width = Math.min(...["#m-rec", "#m-env", "#m-ov"].map((s) => $(s).clientWidth || 360));
   // Fit the maps in the window: each card's heading and controls take about 120 px above the canvas, the legend below.
   const fitH = Math.max(300, Math.min(state.extent === "target" ? 420 : 560, innerHeight - 230));
@@ -1279,13 +1329,18 @@ function renderProfile() {
   const bar = el("span", { className: "bar", style: "width:70px" }); bar.style.background = rampCss("seq");
   $("#r-ov").append(el("span", { className: "item", style: "margin-left:8px" }, bar, el("span", { textContent: envLabel(v).replace(/ \(.*\)$/, "") })));
 
-  // Recorded vs other cells (always on 5 km cells)
-  const recCells = recordsInRange(sp, "5", state.from, state.to);
+  // Recorded vs other cells: 5 km cells, or real 10 km cells (their 5 km values combined as data.py does).
   const pos = [], neg = [];
-  for (const i of extent) { const x = vals[i]; if (Number.isNaN(x)) continue; (recCells.has(i) ? pos : neg).push(x); }
+  if (real) {
+    const agg = blockAgg(extent, (i) => vals[i], v);
+    for (const [b, x] of agg) (rec.has(b) ? pos : neg).push(x);
+  } else {
+    const recCells = recordsInRange(sp, "5", state.from, state.to);
+    for (const i of extent) { const x = vals[i]; if (Number.isNaN(x)) continue; (recCells.has(i) ? pos : neg).push(x); }
+  }
   const where = state.extent === "target" ? reg : "UK";
   $("#t-dist").textContent = `${envLabel(v)}: recorded vs other cells`;
-  $("#n-dist").textContent = `${where} 5 km cells; records ${rangeTxt}; environment ${ey || "static"}. AUC = chance that a recorded cell has a higher value than an unrecorded one (0.5 = no difference). Screening only: survey effort and range limits shape it too.`;
+  $("#n-dist").textContent = `${where} ${real ? `10 km cells (${aggWord(v)} of their 5 km cells)` : "5 km cells"}; records ${rangeTxt}; environment ${ey || "static"}. AUC = chance that a recorded cell has a higher value than an unrecorded one (0.5 = no difference). Screening only: survey effort and range limits shape it too.`;
   if (pos.length < 3) {
     $("#s-dist").replaceChildren(); $("#l-dist").replaceChildren();
     empty($("#c-dist"), `Fewer than 3 recorded cells in ${where} for ${rangeTxt}.`);
@@ -1307,13 +1362,17 @@ function renderProfile() {
 
   // Cells recorded per year in the target region (5 km cells, or 10 km cells holding a target-region record)
   let perYear;
-  if (ten) {
+  if (vw) perYear = vw.target_cells;
+  else if (ten) {
     const sets = YEARS.map(() => new Set());
-    for (const [c, ys] of cellYears(sp)) if (target.has(c)) for (const y of ys) sets[y - Y0].add(blockOf(c));
+    for (const [c, ys] of cellYears(sp, state.res)) if (target.has(c)) for (const y of ys) sets[y - Y0].add(blockOf(c));
     perYear = sets.map((s) => s.size);
   } else perYear = sd.cells[reg];
   $("#t-cells").textContent = `${D.short[sp]}: ${reg} ${ten ? "10 km cells" : "cells"} with a record, per year`;
-  $("#n-cells").textContent = ten ? `10 km cells holding at least one recorded ${reg} 5 km cell (display only; the 10 km border rule comes with pipeline-10km). Bright bars = selected years.` : `Distinct 5 km cells with at least one processed record. Bright bars = selected years.`;
+  $("#n-cells").textContent = (real ? `The ${reg} 10 km cells the run scores (${vw.border_rule} rule) with at least one record: the contest's target.`
+    : ten ? `10 km cells holding at least one recorded ${reg} 5 km cell. Display only: this species is scored on 5 km cells.`
+    : src === "5all" ? "Distinct 5 km cells with at least one record, of any precision."
+    : "Distinct 5 km cells with at least one processed record.") + " Bright bars = selected years.";
   barChart($("#c-cells"), YEARS, perYear, { unit: `${reg} ${ten ? "10 km cells" : "cells"} recorded`, fill: css("--rec4"), active: (i) => YEARS[i] >= state.from && YEARS[i] <= state.to });
 
   // Records by month, selected years
@@ -1321,12 +1380,13 @@ function renderProfile() {
   mo.n.forEach((row, k) => { const y = mo.y0 + k; if (y >= state.from && y <= state.to) row.forEach((c, j) => counts[j] += c); });
   const tot = counts.reduce((a, b) => a + b, 0);
   $("#t-season").textContent = `${D.short[sp]}: records by month, ${rangeTxt}`;
-  $("#n-season").textContent = `Share of UK processed records with a known month (${fmtInt(tot)} records${mo.no_month ? `; ${fmtInt(mo.no_month)} records in ${Y0}–${Y1} have no month` : ""}).`;
+  $("#n-season").textContent = `Share of UK processed records with a known month (${fmtInt(tot)} records${mo.no_month ? `; ${fmtInt(mo.no_month)} records in ${Y0}–${Y1} have no month` : ""}).` +
+    (isTen(sp) ? " Months come from the v2 10 km file (every record) at both resolutions." : "");
   if (!tot) empty($("#c-season"), `No dated records in ${rangeTxt}.`);
   else barChart($("#c-season"), MONTHS, counts.map((c) => c / tot), { fill: css("--rec4"), fmt: (x) => `${Math.round(x * 100)}%`, height: 200,
     tipRows: (i) => [{ value: fmtPct(counts[i] / tot), label: "of records", color: css("--rec4") }, { value: fmtInt(counts[i]), label: "records" }] });
 
-  const uk = YEARS.map((_, i) => Object.values(sd.records).reduce((s, a) => s + a[i], 0));
+  const uk = vw ? vw.uk_records : YEARS.map((_, i) => Object.values(sd.records).reduce((s, a) => s + a[i], 0));
   barChart($("#c-records"), YEARS, uk, { unit: "UK records", fill: css("--rec4"), active: (i) => YEARS[i] >= state.from && YEARS[i] <= state.to });
 }
 
@@ -1367,8 +1427,8 @@ function effortStats(sp, scope, from) {
   const i0 = Math.max(0, from - Y0), s = e.species.slice(i0), f = e.effort.slice(i0), b = e.both.slice(i0);
   return { xs: YEARS.slice(i0), s, f, b, rho: spearman(s, f), rhoD: spearman(diff(s), diff(f)) };
 }
-// The file the pipeline reads today, for every species (Osprey and Adder switch to v2 with the 10 km pipeline).
-const PIPELINE_FILE = "Organisers' processed file";
+// The record file the run models from: the organisers' file at 5 km, the v2 10 km file for the 10 km species.
+const pipelineFile = (sp) => isTen(sp) ? "v2 file, 10 km grid" : "Organisers' processed file";
 
 function renderBiasOverview() {
   const rows = D.species.map((sp) => {
@@ -1376,7 +1436,8 @@ function renderBiasOverview() {
     const clean = r ? r.steps[4][1] : null, old = r ? r.steps[6][1] : null;
     const blurred = r ? r.prec.reduce((a, row) => a + row[5], 0) : null;
     const cap = c && (state.cap == null ? { lost: 0 } : c.caps[String(state.cap)]);
-    return { sp, clean, keptOld: clean ? old / clean : null, file: r ? r.files[0][1] : null, blurred: clean ? blurred / clean : null,
+    const fr = r && r.files.find(([l]) => l === pipelineFile(sp));
+    return { sp, clean, keptOld: clean ? old / clean : null, file: fr ? fr[1] : null, blurred: clean ? blurred / clean : null,
       top1: c ? c.top1 : null, lost: cap ? cap.lost / c.cell_years : null, rhoD: e ? e.rhoD : null };
   });
   const cols = [
@@ -1384,7 +1445,7 @@ function renderBiasOverview() {
     ["Clean records", "Records 1970–2025 after the year, verification, duplicate and coordinate steps"],
     ["Blurred to 10 km", "Share of clean records whose uncertainty is a 10 km square (7,071 m)"],
     ["Kept at ≤ 5 km", "Share of clean records that pass the organisers' 5,000 m uncertainty rule"],
-    ["Organisers' file", "Rows in the organisers' processed file, which the pipeline reads"],
+    ["File the run reads", "Rows in the record file the run models from: the organisers' processed file, or the v2 10 km file for Osprey and Adder"],
     ["Busiest 1% of cells", "Share of all records in the busiest 1% of cells"],
     [state.cap == null ? "Cell-years lost, no cap" : `Cell-years lost, cap ${state.cap}`, "Expected share of recorded cell-years lost under a pooled records-per-cell cap"],
     [`Effort ρ (changes, ${state.effFrom}–${Y1})`, "Spearman correlation of year-to-year changes: species cells against other-species cells, target region"],
@@ -1402,7 +1463,7 @@ function renderBiasOverview() {
       el("td", { textContent: r.lost == null ? "–" : `${(r.lost * 100).toFixed(1)}%` }),
       el("td", { textContent: fmtRho(r.rhoD) }));
     for (const td of tr.children) { td.classList.add("cell"); if (r.sp === state.species) td.classList.add("sel-row"); }
-    tr.addEventListener("click", () => { state.species = r.sp; syncFilters(); render(); });
+    tr.addEventListener("click", () => { setSpecies(r.sp); syncFilters(); render(); });
     t.appendChild(tr);
   }
   $("#t-bias").replaceChildren(t);
@@ -1412,9 +1473,8 @@ function renderFunnel(sp) {
   const r = B.raw && B.raw.species[sp];
   $("#t-funnel").textContent = `Filtering funnel: ${D.short[sp]}`;
   if (!r) { $("#n-funnel").textContent = ""; empty($("#c-funnel"), "No raw download for this species"); return; }
-  const pend = isPending(sp);
   $("#n-funnel").textContent = `Records left after each step of the raw NBN download. The two uncertainty rules are alternatives; the last rows are the processed files. ` +
-    (pend ? "The pipeline reads the organisers' file for now; once the 10 km pipeline is merged it reads the v2 files." : "The pipeline reads the organisers' file.");
+    (isTen(sp) ? "The run models from the v2 10 km file; its effort features also use the v2 5 km file, keeping records within 5 km." : "The run reads the organisers' file.");
   const rows = [...r.steps.map(([l, n], i) => ({ l, n, kind: i >= 5 ? "rule" : "step" })),
     ...r.files.filter(([, n]) => n != null).map(([l, n]) => ({ l, n, kind: "file" }))];
   const base = r.steps[1][1], hi = Math.max(...rows.map((x) => x.n));
@@ -1423,7 +1483,7 @@ function renderFunnel(sp) {
   rows.forEach((x, i) => {
     const yy = f.m.t + i * rowH, w = Math.max(1, x.n / hi * f.iw), rr = Math.min(4, w);
     if (i && rows[i - 1].kind !== x.kind) sv("line", { x1: 8, x2: f.W - 8, y1: yy, y2: yy, stroke: css("--grid") }, f.svg);
-    const reads = x.kind === "file" && x.l === PIPELINE_FILE;
+    const reads = x.kind === "file" && x.l === pipelineFile(sp);
     txt(f.svg, f.m.l - 8, yy + rowH / 2 + 4, x.l, { "text-anchor": "end", fill: css("--text"), "font-size": 11.5, "font-weight": reads ? 650 : 400 });
     sv("path", { d: `M${f.m.l},${yy + 4}h${w - rr}q${rr},0 ${rr},${rr}v${rowH - 8 - 2 * rr}q0,${rr} ${-rr},${rr}h${-(w - rr)}Z`, fill: color[x.kind] }, f.svg);
     txt(f.svg, f.m.l + w + 6, yy + rowH / 2 + 4, `${fmtInt(x.n)}${i ? ` · ${fmtPct(x.n / base)}` : ""}${reads ? "  ← pipeline" : ""}`, { fill: css("--text-2") });
@@ -1532,29 +1592,29 @@ function renderBias() {
   renderDatasets(sp);
 }
 
+// Which records the Predictors overlay shows, for the 10 km species.
+function predRecNote(sp) {
+  if (!state.predRec || !isTen(sp) || !VIEWS[sp]) return "";
+  const src = recSource(sp, state.predGrid);
+  return src === "10" ? "; records from the v2 10 km file" : src === "5all" ? "; records of any precision (most only placed to 10 km)" : "; only records placed within 5 km";
+}
 function renderPredictors() {
   const sp = state.species, reg = regionOf(sp), v = state.predEnv, vals = D.env.map[v];
-  const pending = isPending(sp);
-  if (pending && state.predGrid === "10") state.predGrid = "5";
-  const ten = state.predGrid === "10";
+  const ten = state.predGrid === "10", real = ten && realTen(sp, "10");
   fillSelect($("#p-env-layer"), D.env.vars.map((x) => [x, envLabel(x)]), v);
   segButtons($("#p-grid"), [["5", "5 km"], ["10", "10 km"]], state.predGrid, (g) => { state.predGrid = g; });
-  if (pending) { const b = $("#p-grid").children[1]; b.disabled = true; b.title = "Osprey and Adder at 10 km come with the 10 km pipeline"; }
   $("#p-rec").checked = state.predRec;
   fillSelect($("#p-rec-year"), YEARS.slice().reverse().map((y) => [String(y), String(y)]), String(state.predRecYear));
   $("#p-rec-year").disabled = !state.predRec;
   $("#t-penv").textContent = `${envLabel(v)}, ${D.env.year}${ten ? " · 10 km" : ""}`;
 
-  // Values per 5 km cell, or the mean of each 10 km block (display only).
-  const valueAt = (() => {
-    if (!ten) return (i) => vals[i];
-    const sum = new Map();
-    vals.forEach((x, i) => { if (x == null) return; const b = blockOf(i), e = sum.get(b) || [0, 0]; e[0] += x; e[1] += 1; sum.set(b, e); });
-    return (i) => { const e = sum.get(blockOf(i)); return e ? e[0] / e[1] : null; };
-  })();
-  const shown = Array.from({ length: NCELL }, (_, i) => valueAt(i));
+  // Values per 5 km cell, or per 10 km cell combined as data.py does (mean; elevation_range: maximum).
+  const all = Array.from({ length: NCELL }, (_, i) => i);
+  const agg = ten ? blockAgg(all, (i) => vals[i], v) : null;
+  const shown = ten ? all.map((i) => agg.has(blockOf(i)) ? agg.get(blockOf(i)) : null) : all.map((i) => vals[i]);
   const lo = quantile(shown, 0.01), hi = quantile(shown, 0.99);
-  const all = Array.from({ length: NCELL }, (_, i) => i), target = new Set(D.region_cells[reg]);
+  // The target: the 10 km cells the run scores for a 10 km species, else the region's 5 km cells.
+  const target = real ? (() => { const tb = new Set(VIEWS[sp]["10"].target_blocks); return new Set(all.filter((i) => tb.has(blockOf(i)))); })() : new Set(D.region_cells[reg]);
   const elm = $("#m-penv"), g = geometry(all, Math.max(260, elm.clientWidth || 500), 460);
   const { cv, ctx } = canvases(elm, g);
   const colorAt = (i) => shown[i] == null ? css("--context") : rampColor((shown[i] - lo) / (hi - lo || 1));
@@ -1576,24 +1636,24 @@ function renderPredictors() {
   cv.addEventListener("pointermove", (ev) => {
     const i = cellFromEvent(cv, g, ev); if (i == null) { hideTip(); return; }
     const key = ten ? blockOf(i) : i;
-    const rows = [{ value: fmtN(shown[i]), label: envLabel(v) + (ten ? " (mean of 5 km cells)" : ""), color: css("--seq4") }];
+    const rows = [{ value: fmtN(shown[i]), label: envLabel(v) + (ten ? ` (${aggWord(v)} of 5 km cells)` : ""), color: css("--seq4") }];
     if (state.predRec) rows.push({ value: rec.has(key) ? "yes" : "no", label: `${D.short[sp]} recorded in ${yr}`, color: css("--rec4") });
     showTip(ev, ten ? `10 km cell ${key + 1} · ${D.regions[C.region[i]]}` : `Cell ${C.grid_id[i]} · ${D.regions[C.region[i]]}`, rows);
   });
   cv.addEventListener("pointerleave", hideTip);
-  const extra = [legendItem("outline", null, `${reg} (target)`)];
+  const extra = [legendItem("outline", null, real ? `${reg} (${fmtInt(VIEWS[sp]["10"].n_target)} scored 10 km cells)` : `${reg} (target)`)];
   if (state.predRec) extra.push(legendItem("ring", css("--rec4"), `${D.short[sp]} recorded in ${yr} (${fmtInt(rec.size)} ${ten ? "10 km cells" : "cells"})`));
   rampLegend($("#r-penv"), lo, hi, fmtN, "seq", extra);
 
   const series = D.env.series[v];
   if (series) {
-    $("#n-penv").textContent = `Map: the ${D.env.year} layer, the one the ${D.forecast_year} forecast uses${ten ? "; 10 km cells show the mean of their 5 km cells" : ""}. Lines: yearly mean for the UK and the ${reg} target region.`;
+    $("#n-penv").textContent = `Map: the ${D.env.year} layer, the one the ${D.forecast_year} forecast uses${ten ? `; 10 km cells show the ${aggWord(v)} of their 5 km cells` : ""}${predRecNote(sp)}. Lines: yearly mean for the UK and the ${reg} target region.`;
     legend($("#l-penv"), [{ name: "UK", color: css("--s1"), shape: "circle", line: true }, { name: reg, color: css("--s2"), shape: "square", line: true }]);
     lineChart($("#c-penv"), D.env.years, [
       { name: "UK", values: series.UK, color: css("--s1"), shape: "circle" },
       { name: reg, values: series[reg], color: css("--s2"), shape: "square" }], { height: 200 });
   } else {
-    $("#n-penv").textContent = `Static layer: the same in every year${ten ? "; 10 km cells show the mean of their 5 km cells" : ""}.`;
+    $("#n-penv").textContent = `Static layer: the same in every year${ten ? `; 10 km cells show the ${aggWord(v)} of their 5 km cells` : ""}${predRecNote(sp)}.`;
     $("#l-penv").replaceChildren(); $("#c-penv").replaceChildren();
   }
   // Candidate features from the literature, for this species
@@ -1630,12 +1690,13 @@ function renderPredictors() {
 
 // ------------------------------------------------------------------ 0 Pipeline
 const PIPE = (() => {
-  const sizes = D.region_sizes || {}, five = D.species.filter((s) => !isPending(s)), ten = D.species.filter(isPending);
+  const sizes = D.region_sizes || {}, five = D.species.filter((s) => !isTen(s)), ten = D.species.filter(isTen);
+  const v10 = ten.length && VIEWS[ten[0]] ? VIEWS[ten[0]]["10"] : null;
   const names = (l) => l.map((s) => D.short[s]).join(", ");
   return {
     lanes: [
       { id: "5", label: `5 km · ${five.length} species`, color: "--s1" },
-      { id: "10", label: `10 km · ${names(ten)} · in progress (pipeline-10km)`, color: "--s7", pending: true },
+      { id: "10", label: `10 km · ${names(ten)}`, color: "--s7" },
     ],
     nodes: [
       { id: "download", col: 0, lane: null, title: "NBN Atlas", sub: "downloads, 9 species", tab: ["data", "profile"],
@@ -1658,11 +1719,11 @@ const PIPE = (() => {
         text: ["One CSV per species in the contest template: one row per target-region 5 km cell (grid_id)."] },
       { id: "proc10", col: 1, lane: "10", title: "v2 files", sub: "data-processing", tab: ["data", "bias"],
         text: ["Rebuilt from the raw downloads: verified, 1970–2025, coordinate uncertainty ≤ 7,072 m (records blurred to a 10 km square are kept), no cap, duplicates dropped on dataset + occurrence ID."] },
-      { id: "grid10", col: 2, lane: "10", title: "10 km grid", sub: "2,695 cells", tab: ["data", "profile"],
-        text: ["Contest 10 km grid from the corner of uk_grid_5km.gpkg: each cell holds 2 × 2 cells of 5 km. It is not the OSGR 10 km grid.",
-          "Which border cells count (touching or fully inside the target region) is still open with the organisers."] },
+      { id: "grid10", col: 2, lane: "10", title: "10 km grid", sub: v10 ? `${fmtInt(v10.n_cells)} cells` : "2 × 2 of 5 km", tab: ["data", "profile"],
+        text: [`Contest 10 km grid from the corner of uk_grid_5km.gpkg: each cell holds 2 × 2 cells of 5 km. It is not the OSGR 10 km grid.${v10 ? ` ${fmtInt(v10.n_cells)} cells have environment data.` : ""}`,
+          `Border cells: the run scores the 10 km cells ${v10 && v10.border_rule === "inside" ? "fully inside" : "touching"} the target region (grid_10km.border_rule: ${v10 ? v10.border_rule : "touching"})${ten.map((s) => VIEWS[s] ? `; ${D.target[s]} ${fmtInt(VIEWS[s]["10"].n_target)}` : "").join("")}. The organisers have not said which rule they use.`] },
       { id: "feat10", col: 3, lane: "10", title: "Features", sub: "env = mean of 5 km", tab: ["predictors"],
-        text: ["Environment averaged over each 10 km cell's 5 km children; history and neighbours on the 10 km grid. Built on the pipeline-10km branch."] },
+        text: ["Environment: the mean of each 10 km cell's 5 km children (elevation_range: the maximum). History, neighbours and effort on the 10 km grid."] },
       { id: "model10", col: 4, lane: "10", title: "Model", sub: "separate 10 km model", tab: ["results"],
         text: ["Osprey and Adder get their own 10 km model, separate from the 5 km species."] },
       { id: "back10", col: 5, lane: "10", title: "Backtest", sub: "2021–2025", tab: ["scoring"],
@@ -1876,7 +1937,7 @@ function renderResults() {
       if (ordered[k].name === run.name && s === sp) td.classList.add("sel");
       td.append(document.createTextNode(fmtN(d)));
       if (!ordered[k].baseline && base != null) td.appendChild(el("span", { className: "skill", textContent: `${fmtPct(skill(d, base))} vs baseline` }));
-      td.addEventListener("click", () => { state.run = ordered[k].name; state.species = s; syncFilters(); render(); });
+      td.addEventListener("click", () => { state.run = ordered[k].name; setSpecies(s); syncFilters(); render(); });
       if (d != null) meanRow[k].push(d);
     });
   }
@@ -1894,7 +1955,7 @@ function renderResults() {
     legend($("#l-skill"), legendItems);
     dotPlot($("#c-skill"), D.species.map((s) => ({ key: s, label: D.short[s] })),
       modelRuns.map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r), values: D.species.map((s) => skill(devMean(r, s), devMean(baseRun, s))) })),
-      { fmt: fmtPct, zero: true, onClick: (s, row) => { state.run = s.name; state.species = row.key; syncFilters(); render(); } });
+      { fmt: fmtPct, zero: true, onClick: (s, row) => { state.run = s.name; setSpecies(row.key); syncFilters(); render(); } });
   } else empty($("#c-skill"), "Add a prevalence run (configs/prevalence.yaml) to compare skill.");
 
   $("#t-year").textContent = `${D.short[sp]}: ${baseRun ? "skill vs baseline" : "deviance"} by backtest year`;
@@ -1963,8 +2024,9 @@ function fillSelect(sel, opts, value) {
   if (value != null && opts.some(([v]) => v === value)) sel.value = value;
 }
 function syncFilters() {
-  fillSelect($("#f-species"), D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})${isPending(s) ? " · 10 km pending" : ""}`]), state.species);
+  fillSelect($("#f-species"), D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})${isTen(s) ? " · 10 km" : ""}`]), state.species);
   $("#f-res").value = state.res;
+  $("#f-prec").value = state.prec;
   fillSelect($("#f-run"), runs.map((r) => [r.name, r.name + (r.baseline ? " (baseline)" : "")]), state.run);
   fillSelect($("#f-year"), [...backtestYears.map((y) => [String(y), `${y} (backtest)`]), [String(D.forecast_year), `${D.forecast_year} (forecast)`]], state.year);
   $("#f-view").value = state.view;
@@ -2002,6 +2064,9 @@ function render(opts) {
   $(".filters").hidden = state.tab === "pipeline";
   $(".subtabs").hidden = state.tab !== "data";
   $("#f-res").closest("label").hidden = state.tab !== "data" || state.sub === "bias";
+  // Precision only matters for the 10 km species on 5 km cells.
+  const sp5 = isTen(state.species) && VIEWS[state.species];
+  $("#lab-prec").hidden = !(sp5 && ((state.tab === "data" && state.sub === "profile" && state.res === "5") || (state.tab === "predictors" && state.predGrid === "5" && state.predRec)));
   hideTip();
   if (state.tab === "pipeline") renderPipeline();
   else if (state.tab === "data") { if (state.sub === "profile") renderProfile(); else renderBias(); }
@@ -2060,8 +2125,9 @@ function render(opts) {
   syncFilters();
   for (const b of $$(".tabs button")) b.addEventListener("click", () => go({ tab: b.dataset.tab }));
   for (const b of $$(".subtabs button")) b.addEventListener("click", () => go({ sub: b.dataset.sub }));
-  $("#f-species").addEventListener("change", (e) => { state.species = e.target.value; render(); });
+  $("#f-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
   $("#f-res").addEventListener("change", (e) => { state.res = e.target.value; render(); });
+  $("#f-prec").addEventListener("change", (e) => { state.prec = e.target.value; render(); });
   $("#f-run").addEventListener("change", (e) => { state.run = e.target.value; render(); });
   $("#f-year").addEventListener("change", (e) => { state.year = e.target.value; render(); });
   $("#f-view").addEventListener("change", (e) => { state.view = e.target.value; render(); });
