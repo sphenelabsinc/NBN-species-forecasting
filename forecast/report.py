@@ -56,6 +56,19 @@ def _read(path: Path, **kw):
     return pd.read_csv(path, **kw) if path.exists() else None
 
 
+def _read_5km_preds(path: Path):
+    """Predictions as the maps and dashboard still expect them: 5 km rows keyed by grid_id.
+
+    Transitional: runs now write `resolution` and `cell_id`, and the 10 km rows (Osprey,
+    Adder) cannot be drawn on the 5 km maps yet, so they are left out here. Old runs that
+    only have grid_id are read as they are. Remove once the maps handle 10 km cells.
+    """
+    df = _read(path)
+    if df is None or "cell_id" not in df.columns:
+        return df
+    return df[df["resolution"] == 5].assign(grid_id=lambda d: d["cell_id"]).reset_index(drop=True)
+
+
 def load_runs(paths) -> list[Run]:
     runs = []
     for p in map(Path, paths):
@@ -68,8 +81,8 @@ def load_runs(paths) -> list[Run]:
         runs.append(Run(
             name=p.name, path=p, cfg=cfg, created=cfg_file.stat().st_mtime,
             scores=_read(p / "backtest_scores.csv"),
-            preds=_read(p / "backtest_predictions.csv"),
-            forecast=_read(p / f"forecast_{fy}.csv"),
+            preds=_read_5km_preds(p / "backtest_predictions.csv"),
+            forecast=_read_5km_preds(p / f"forecast_{fy}.csv"),
             importances=_read(p / "feature_importances.csv", index_col=0),
         ))
     # Oldest first: a run keeps its colour slot when newer runs are added.

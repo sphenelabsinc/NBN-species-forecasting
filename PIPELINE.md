@@ -1,6 +1,8 @@
 # Forecast pipeline
 
-Records + env grids → features for every (species, 5 km cell, year) → model → rolling backtest → 2026 forecast → submission CSVs.
+Records + env grids → features for every (species, cell, year) → model → rolling backtest → 2026 forecast → submission CSVs.
+
+Each species is modelled on its contest grid: 5 km cells, or 10 km cells for Osprey and Adder (see [5 km and 10 km species](#5-km-and-10-km-species)).
 
 ## Setup
 
@@ -25,8 +27,43 @@ Each run writes to `outputs/runs/<run_name>/`:
 - `config.yaml`: the resolved config
 - `features.txt`: the features used
 - `backtest_scores.csv`, `backtest_summary.csv`, `backtest_predictions.csv`
+- `backtest_scores_inside.csv`: 10 km species scored under the `inside` border rule (written when the run uses `touching`)
 - `forecast_2026.csv`
-- `submission/`: one CSV per species, in the contest template format
+- `feature_importances.csv`: for tree models; pooled models are named `pooled_5km` and `pooled_10km`
+- `submission/`: one CSV per species, in the contest template format (10 km species: one row per 10 km cell)
+
+Predictions have the columns `species, resolution, cell_id, region, lon, lat, year, target_inside, y, p`:
+
+- `cell_id` is the 5 km `grid_id`, or `cell_10km` when `resolution` is 10.
+- `region` is the cell's region (for 10 km cells, the region of most of its 5 km cells).
+- `target_inside` marks cells that are targets under the `inside` border rule too; it is always true at 5 km.
+
+## 5 km and 10 km species
+
+The organisers model and validate *Pandion haliaetus* (Osprey, Scotland) and *Vipera berus* (Adder, South East) at 10 km, because most of their records are only placed to a 10 km square (GitHub issue #2). The other seven species stay at 5 km. `SPECIES_RESOLUTION_KM` in `forecast/config.py` sets this.
+
+**The 10 km grid.** The organisers asked for 10 km cells built from the contest grid, not the British National Grid: each is a 2 × 2 block of `uk_grid_5km.gpkg` cells, counted from the gpkg's south-west corner. `data/grids/` holds the lookup tables, and `docs/data_processing_v2.md` explains how they are built.
+
+- `cell_10km` is our own id (the organisers have published none). The submission also lists each cell's 5 km children in `grid_ids_5km`.
+- A 10 km cell is used when at least one of its 5 km children has environment data: 2,674 cells.
+- Environment is the mean over those children; `elevation_range` takes the maximum, since a range cannot be averaged.
+- `region` is the region of most children. Neighbours are the 8 surrounding 10 km cells.
+
+**Records.** Osprey and Adder read the v2 files (`species_files` in the config), which keep records blurred to 10 km and have no 100-record cap. Effort features pool all nine species at both resolutions:
+
+- at 10 km, the other species' 5 km records are summed into their 10 km cells;
+- at 5 km, the v2 Osprey and Adder files are filtered to `max_uncertainty_5km` (5,000 m), so blurred records do not add false 5 km precision.
+
+**Models.** Each resolution gets its own feature panel and models. With `model.pooled: true`, the seven 5 km species share one model and Osprey and Adder share another.
+
+**Two open questions**, both set in `grid_10km` in the config:
+
+| Option | Default | Choices |
+|---|---|---|
+| `border_rule` | `touching` | Which 10 km cells are scored and submitted. `touching`: any 5 km child in the target region (South East 227, Scotland 907). `inside`: every child that has a region is in it (189, 899). `touching` is the superset, so the submission covers both |
+| `include_off_grid` | `false` | Whether records inside a 10 km cell but in no 5 km cell count. The organisers' R script joins records to 5 km cells first, which drops them. Including them raises recorded target cell-years for 2021–2025 from 308 to 324 (Adder) and from 864 to 929 (Osprey) |
+
+**Maps.** `plot` and `dashboard` only draw the 5 km species for now. Their scores still appear in the tables and skill charts.
 
 ## Figures and dashboard
 
@@ -59,6 +96,8 @@ Skill comparisons need a `prevalence` run. The dashboard needs no internet conne
 
 For each backtest year T (default 2021–2025), the model trains on label years from `train_start` to T-1. It then predicts **every cell in the species' target region** for year T. A cell counts as 1 if the species was recorded there that year, and 0 otherwise. The score is binomial deviance summed over those cells. The headline number is the mean over years per species, then the equal-weight mean across the nine species, which is what the contest uses.
 
+Osprey and Adder are scored on 10 km cells, chosen by `grid_10km.border_rule`. Their deviance is summed over far fewer cells than at 5 km, so it cannot be compared with older 5 km runs of those species. The run also prints the 10 km scores under the other border rule.
+
 Features for year t only use data up to t-1, and environment comes from `gridden_env_{t-1}.csv`.
 
 ## Swapping models
@@ -81,7 +120,7 @@ Feature groups live in `forecast/features.py`, and each column is named `<group>
 | `hist` | The species' own record in the cell: lags, window fractions and counts, years since the last record |
 | `nbr` | Share of the 8 neighbouring cells with records |
 | `region` | Species prevalence in the cell's region and across the UK last year(s) |
-| `effort` | Records of all nine species in and around the cell (a recording-effort proxy) |
+| `effort` | Records of all nine species in and around the cell (a recording-effort proxy), at the panel's resolution |
 | `species` | One-hot species id, for pooled models |
 
 Choose groups with `features.groups`, then filter columns with globs in `features.include` and `features.exclude`. Window lengths and lags are set in `features.params`. To add a feature, return another column from a group function, or register a new group with `@feature_group("name")`.
@@ -93,6 +132,7 @@ Any value can be overridden from the command line:
 ```bash
 python -m forecast run -c configs/hgb_pooled.yaml -s run_name=hgb_lr01 -s model.params.learning_rate=0.1 \
     -s 'features.exclude=["soil__*"]' --species Lutra_lutra Vipera_berus
+python -m forecast run -c configs/hgb_pooled.yaml -s run_name=hgb_inside -s grid_10km.border_rule=inside
 ```
 
 All options and their defaults are in `configs/default.yaml`.
