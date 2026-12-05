@@ -1,0 +1,142 @@
+# Literature notes shown in the dashboard.
+#
+# Each point appears next to the figures it lists, and in the Literature tab.
+# Figure ids (see FIGS in dashboard_template.html):
+#   sp-records-map, sp-env-map, sp-overlay, sp-env-dist, sp-cells-year, sp-season, sp-uk-records
+#   bias-overview, bias-funnel, bias-precision, bias-hotspots, bias-effort, bias-datasets
+#   pred-candidates, scoring, pipeline
+# `env` (optional) names the environment layer a point is about; the card offers to switch to it.
+# relevance: direct (same region, scale or data) | indirect (other region, scale or data)
+# topic: phenology | bias | climate | habitat | features | methods
+# features[].closest (optional): existing data that measures something similar.
+#   layer: an environment layer (the Predictors map switches to it), or fig + label: a figure to open.
+
+- id: stephenson2025
+  short: Stephenson et al. 2025
+  authors: Stephenson, N., Pettorelli, N. & Early, R.
+  year: 2025
+  title: Occupancy of Urban Habitats by the Jersey Tiger Moth Is Revealed by Social Media Data but Not Traditional Monitoring
+  journal: Ecology and Evolution 15(3), e71086
+  doi: 10.1002/ece3.71086
+  links:
+    - {label: DOI, url: "https://doi.org/10.1002/ece3.71086"}
+    - {label: Open access (Europe PMC), url: "https://europepmc.org/article/PMC/PMC11904309"}
+  species: [Euplagia_quadripunctaria]
+  relevance: indirect
+  relevance_note: 12 European countries at 2.5′ resolution, 2000–2018; not a South East England study.
+  scope: >-
+    Jersey tiger moth records from GBIF (2,891), iNaturalist (1,057), Flickr (106) and Instagram (134)
+    across 12 European countries including the UK, 2000–2018.
+  methods: >-
+    BIOCLIM habitat-suitability models from 2000–2009 GBIF records, projected to 2010–2018.
+    Night-time light as the urbanisation measure. Binomial GLMMs per data source (2016–2018)
+    with recorder effort, habitat suitability and their interaction.
+  limitations: >-
+    One species. Recorder effort comes from a blackbird proxy, which may not reflect moth recording.
+    GLMM coefficients are only in the supplement. No expansion rate, colonisation dates or
+    temperature thresholds are reported.
+  read_note: >-
+    Main text read in full via Europe PMC (Wiley blocks automated reading).
+    Supplementary tables S2–S4 were not read.
+  points:
+    - id: flight-period
+      topic: phenology
+      title: Adults fly July–September
+      text: >-
+        95% of non-larval GBIF sightings in the study area fell in July–September, so the authors
+        kept only July–September social-media records.
+      compare: >-
+        Check the monthly distribution. If NBN records also peak in July–September, most 2026 records
+        will be made late in the year and may reach NBN with a lag.
+      figures: [sp-season]
+    - id: urban-under-recorded
+      topic: bias
+      title: Traditional monitoring under-records urban areas
+      text: >-
+        Most post-2009 GBIF records fell in more rural areas. Instagram records came from significantly
+        more urban places (night light, Tukey difference 1.82, p < 0.001). The authors conclude that
+        GBIF's low predicted occurrence in urban areas is "not necessarily trustworthy", and that
+        iNaturalist also under-records urban zones.
+      compare: >-
+        With the anthropogenic land use layer, does the recorded-cell distribution shift towards urban
+        cells or away from them? UK garden moth trapping could reverse the pattern the paper found.
+      figures: [sp-env-dist, sp-overlay]
+      env: anthrop_lu
+    - id: effort-drives-records
+      topic: bias
+      title: Records follow recorder effort
+      text: >-
+        GBIF records were mostly where recorder effort was high, a "very strong" effect. iNaturalist
+        and Flickr records were also associated with high effort.
+      compare: >-
+        Compare with how closely each species' occupied cells per year follow the all-species effort proxy.
+      figures: [bias-effort]
+    - id: novelty-bias
+      topic: bias
+      title: Novelty and media spikes inflate records
+      text: >-
+        Records may be inflated when a range-shifting species first arrives ("novelty bias"). GBIF
+        records rose in 2012–2013, which the authors link to the moth appearing on Channel Islands
+        postage stamps.
+      compare: >-
+        Read spikes in cells recorded per year with care: they can come from attention, not population change.
+        Records by dataset shows whether a spike comes from one survey or many recorders.
+      figures: [sp-cells-year, bias-datasets]
+    - id: climate-only-weak
+      topic: climate
+      title: Climate alone separates presences weakly
+      text: >-
+        A climate-only BIOCLIM model (flight-period mean and CV of maximum temperature, total and CV of
+        precipitation) reached a mean AUC of 0.649 ± 0.043 and a Boyce index of 0.523 ± 0.441.
+      compare: >-
+        Compare with the single-variable AUCs here. Flight-period (July–September) climate summaries are a
+        candidate feature; our grids are annual, so monthly climate data would be needed.
+      figures: [sp-env-dist, pred-candidates]
+    - id: climate-analogue
+      topic: climate
+      title: Recent records stay within the historical climate range
+      text: >-
+        All post-2009 records lie within climate conditions analogous to the historical (2000–2009) range.
+      compare: >-
+        Compare the recorded-cell distribution for an early year range with a recent one: recent cells
+        should sit inside the earlier climate range.
+      figures: [sp-env-dist]
+    - id: effort-reference-species
+      topic: features
+      title: Measure effort with a well-recorded reference species
+      text: >-
+        Recorder effort was measured as blackbird records per cell divided by its known breeding abundance.
+        The authors recommend one or more widespread, well-recorded species as a first step, and
+        Frescalo in the longer term.
+      compare: >-
+        Our effort features pool the nine target species only. A reference species downloaded from NBN
+        would be a cleaner effort covariate.
+      figures: [pred-candidates, bias-effort]
+    - id: night-light
+      topic: features
+      title: Night-time light as an urbanisation measure
+      text: Night-time light (square-root transformed) served as the urbanisation measure.
+      compare: A candidate predictor alongside, or instead of, anthrop_lu.
+      figures: [pred-candidates]
+  features:
+    - name: effort_reference_species
+      rationale: Records of a widespread, well-recorded reference species per cell and year, relative to its expected abundance.
+      status: needs_data
+      closest:
+        - fig: bias-effort
+          label: effort feature group
+          note: The pipeline's effort features count records of the nine target species, not of a reference species.
+    - name: flight_period_climate
+      rationale: July–September mean and CV of daily maximum temperature, and total and CV of rainfall.
+      status: needs_data (monthly climate)
+      closest:
+        - layer: tasmax
+          note: Annual mean, not July–September.
+        - layer: rainfall
+          note: Annual total, not July–September.
+    - name: night_light
+      rationale: Night-time light intensity (e.g. VIIRS), square-root transformed.
+      status: needs_data
+      closest:
+        - layer: anthrop_lu
+          note: Share of anthropogenic land use; also measures urbanisation.

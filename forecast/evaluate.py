@@ -1,4 +1,9 @@
-"""Scoring: binomial deviance over all target-region cells, as the contest specifies."""
+"""Scoring: binomial deviance over all target-region cells, as the contest specifies.
+
+Each species is scored at its own resolution (5 km, or 10 km for Osprey and Adder), so a
+10 km species sums its deviance over far fewer cells. The cross-species mean still weights
+every species equally, as the contest asks.
+"""
 from __future__ import annotations
 
 import numpy as np
@@ -12,13 +17,14 @@ def binomial_deviance(y: np.ndarray, p: np.ndarray, eps: float = 1e-15) -> float
 
 
 def score_predictions(pred: pd.DataFrame) -> pd.DataFrame:
-    """pred has species, year, y, p (one row per target cell) -> one row per species-year."""
+    """pred has species, year, y, p (+ resolution), one row per target cell -> one row per species-year."""
     rows = []
     for (sp, year), g in pred.groupby(["species", "year"], observed=True):
         y, p = g["y"].to_numpy(), g["p"].to_numpy()
         rows.append({
             "species": sp,
             "year": year,
+            "resolution": int(g["resolution"].iloc[0]) if "resolution" in g else 5,
             "deviance": binomial_deviance(y, p),
             "n_cells": len(g),
             "n_recorded": int(y.sum()),

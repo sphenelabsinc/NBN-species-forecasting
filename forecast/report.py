@@ -56,6 +56,17 @@ def _read(path: Path, **kw):
     return pd.read_csv(path, **kw) if path.exists() else None
 
 
+def _read_preds(path: Path):
+    """Predictions keyed by `resolution` and `cell_id` (the 5 km grid_id or the 10 km cell_10km).
+
+    Runs from before the 10 km species only have grid_id; their rows are 5 km cells.
+    """
+    df = _read(path)
+    if df is not None and "cell_id" not in df.columns:
+        df = df.rename(columns={"grid_id": "cell_id"}).assign(resolution=5)
+    return df
+
+
 def load_runs(paths) -> list[Run]:
     runs = []
     for p in map(Path, paths):
@@ -68,8 +79,8 @@ def load_runs(paths) -> list[Run]:
         runs.append(Run(
             name=p.name, path=p, cfg=cfg, created=cfg_file.stat().st_mtime,
             scores=_read(p / "backtest_scores.csv"),
-            preds=_read(p / "backtest_predictions.csv"),
-            forecast=_read(p / f"forecast_{fy}.csv"),
+            preds=_read_preds(p / "backtest_predictions.csv"),
+            forecast=_read_preds(p / f"forecast_{fy}.csv"),
             importances=_read(p / "feature_importances.csv", index_col=0),
         ))
     # Oldest first: a run keeps its colour slot when newer runs are added.
@@ -230,26 +241,29 @@ def fig_calibration(run: Run, out: Path):
 
 
 def _grid_image(cells: pd.DataFrame, values: pd.Series) -> np.ndarray:
-    """2D array (rows north-up) over the bounding box of `cells`, NaN outside."""
+    """2D array (rows north-up) over the bounding box of `cells`, NaN outside. `values` is indexed by cell_id."""
     img = np.full((cells["row"].max() + 1, cells["col"].max() + 1), np.nan)
-    v = values.reindex(cells["grid_id"]).to_numpy()
+    v = values.reindex(cells["cell_id"]).to_numpy()
     img[cells["row"].to_numpy(), cells["col"].to_numpy()] = v
     return img
 
 
-def _map_panel(ax, cells, region, values: pd.Series, vmax, recorded=None, title=""):
-    """Draw one region: context cells in grey, target cells by value, recorded cells as dots."""
-    reg = cells[cells["region"] == region]
+def _map_panel(ax, cells, target_ids, values: pd.Series, vmax, recorded=None, title=""):
+    """Draw the target cells by value on grey context cells, recorded cells as dots.
+
+    `cells` is the 5 km or the 10 km grid (load_cells); ids are its cell_id values.
+    """
+    reg = cells[cells["cell_id"].isin(target_ids)]
     r0, r1 = reg["row"].min() - 2, reg["row"].max() + 3
     c0, c1 = reg["col"].min() - 2, reg["col"].max() + 3
     ctx = cells[(cells["row"].between(r0, r1 - 1)) & (cells["col"].between(c0, c1 - 1))]
-    land = _grid_image(cells, pd.Series(1.0, index=cells["grid_id"]))[r0:r1, c0:c1]
+    land = _grid_image(cells, pd.Series(1.0, index=cells["cell_id"]))[r0:r1, c0:c1]
     from matplotlib.colors import ListedColormap
     ax.imshow(land, origin="lower", cmap=ListedColormap([CONTEXT]), interpolation="nearest")
     img = _grid_image(cells, values)[r0:r1, c0:c1]
     im = ax.imshow(img, origin="lower", cmap=_cmap(), vmin=0, vmax=vmax, interpolation="nearest")
     if recorded is not None and len(recorded):
-        rc = ctx.set_index("grid_id").reindex(recorded).dropna()
+        rc = ctx.set_index("cell_id").reindex(recorded).dropna()
         ax.scatter(rc["col"] - c0, rc["row"] - r0, s=5, color=INK, linewidth=0, zorder=3)
     ax.set_xticks([])
     ax.set_yticks([])
@@ -260,8 +274,11 @@ def _map_panel(ax, cells, region, values: pd.Series, vmax, recorded=None, title=
     return im
 
 
-def fig_maps(run: Run, cells: pd.DataFrame, out: Path, year: int | None = None):
-    """Forecast map (year=None) or a backtest year with that year's recorded cells as dots."""
+def fig_maps(run: Run, cells: dict[int, pd.DataFrame], out: Path, year: int | None = None):
+    """Forecast map (year=None) or a backtest year with that year's recorded cells as dots.
+
+    `cells` maps a resolution (5, 10) to its grid; each species is drawn on the cells it is scored on.
+    """
     import matplotlib.pyplot as plt
     if year is None:
         df, label = run.forecast, f"{run.cfg.get('forecast_year', 2026)} forecast"
@@ -275,13 +292,14 @@ def fig_maps(run: Run, cells: pd.DataFrame, out: Path, year: int | None = None):
     fig, axes = plt.subplots(3, 3, figsize=(11, 10))
     for ax, sp in zip(axes.flat, species):
         g = df[df["species"] == sp]
-        vals = g.set_index("grid_id")["p"]
+        res = int(g["resolution"].iloc[0])
+        vals = g.set_index("cell_id")["p"]
         vmax = max(float(vals.quantile(0.99)), 0.01)
-        rec = g.loc[g["y"] == 1, "grid_id"].to_numpy() if year is not None else None
-        title = f"{SHORT.get(sp, sp)}\nmean p {vals.mean():.3f}"
+        rec = g.loc[g["y"] == 1, "cell_id"].to_numpy() if year is not None else None
+        title = f"{SHORT.get(sp, sp)} ({res} km)\nmean p {vals.mean():.3f}"
         if rec is not None:
             title += f" · {len(rec)} recorded"
-        im = _map_panel(ax, cells, g["region"].iloc[0], vals, vmax, rec, title)
+        im = _map_panel(ax, cells[res], vals.index, vals, vmax, rec, title)
         cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
         cb.outline.set_visible(False)
         cb.ax.tick_params(labelsize=7, colors=INK_2)
@@ -370,7 +388,7 @@ def make_figures(runs: list[Run], data_dir: str, out: Path, map_years=(2025,), w
     out.mkdir(parents=True, exist_ok=True)
     styles = run_styles(runs)
     paths = [fig_skill(runs, styles, out), fig_skill_by_year(runs, styles, out)]
-    cells = load_cells(data_dir)
+    cells = {5: load_cells(data_dir, 5), 10: load_cells(data_dir, 10)}
     for r in runs:
         paths += [fig_calibration(r, out), fig_maps(r, cells, out), fig_importance(r, out)]
         paths += [fig_maps(r, cells, out, year=y) for y in map_years]

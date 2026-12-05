@@ -13,13 +13,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import SPECIES_REGIONS
-from .data import CLIMATE, LANDUSE, TERRAIN
+from .config import SPECIES_REGIONS, SPECIES_RESOLUTION_KM
+from .data import CLIMATE, LANDUSE, TERRAIN, data_options
+from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, load_literature, monthly_counts,
+                       raw_summary, record_views, run_settings)
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
 ENV_MAP_VARS = CLIMATE + LANDUSE + TERRAIN   # soil: topsoil (0-5 cm) layers are added below
 P_SCALE = 10_000
+# Modelled, scored and submitted on 10 km cells (issue SPHERE-PPL/NBN-species-forecasting#2).
+TEN_KM = [sp for sp, km in SPECIES_RESOLUTION_KM.items() if km == 10]
 
 
 def _sig(a: np.ndarray, digits: int = 4) -> list:
@@ -49,8 +53,21 @@ def build_payload(run_dirs, data_dir: str) -> dict:
     # grid_id -> position within its target region's cell list
     region_pos = {r: pd.Series(np.arange(len(ix)), index=cells["grid_id"].to_numpy()[ix])
                   for r, ix in region_cells.items()}
+    # 10 km species: the scored 10 km cells (block index = cell_10km - 1), from data.load_dataset.
+    views = record_views(data_dir, fy - 1, ds, TEN_KM)
+    target10 = {sp: views[sp]["10"]["target_blocks"] for sp in TEN_KM}
+
+    def cell_list(sp):
+        """Per-cell arrays of a species follow this order: cell_id -> position, and the cell count."""
+        if sp in target10:
+            b = np.asarray(target10[sp])
+            return pd.Series(np.arange(len(b)), index=b + 1), len(b)
+        reg = SPECIES_REGIONS[sp]
+        return region_pos[reg], len(region_cells[reg])
 
     # ---- Data tab
+    # The 10 km species' own record files (the v2 10 km files), as the run config names them.
+    ten_km_files = {sp: ((data_options()["species_files"] or {}).get(sp) or {}).get("10km") for sp in TEN_KM}
     occ = ds.counts > 0
     years = summ["years"]
     species_data = {}
@@ -88,7 +105,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
 
     # ---- Results tab
     styles = run_styles(runs)
-    recorded = {}          # species -> year -> positions (within region_cells) recorded that year
+    recorded = {}          # species -> year -> positions (within the species' cell list) recorded that year
+    skipped = set()        # (run, species) with no predictions at the species' contest resolution
     out_runs = []
     for r in runs:
         entry = {
@@ -100,6 +118,7 @@ def build_payload(run_dirs, data_dir: str) -> dict:
             "scores": [],
             "pred": {},
             "importance": None,
+            "settings": run_settings(r.cfg),
         }
         if r.name in styles:
             entry["color_slot"] = list(styles).index(r.name)
@@ -113,9 +132,14 @@ def build_payload(run_dirs, data_dir: str) -> dict:
             frames.append(r.forecast.assign(y=np.nan))
         for df in frames:
             for (sp, year), g in df.groupby(["species", "year"]):
-                reg = SPECIES_REGIONS[sp]
-                at = region_pos[reg].reindex(g["grid_id"]).to_numpy(dtype=float)
-                p = np.full(len(region_cells[reg]), np.nan)
+                want = SPECIES_RESOLUTION_KM[sp]
+                g = g[g["resolution"] == want]
+                if g.empty:
+                    skipped.add((r.name, sp))
+                    continue
+                pos, n = cell_list(sp)
+                at = pos.reindex(g["cell_id"]).to_numpy(dtype=float)
+                p = np.full(n, np.nan)
                 ok = ~np.isnan(at)
                 p[at[ok].astype(int)] = g["p"].to_numpy()[ok]
                 entry["pred"].setdefault(sp, {})[str(int(year))] = [None if np.isnan(v) else int(round(v * P_SCALE)) for v in p]
@@ -129,6 +153,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
             entry["importance"] = {"groups": [[k, float(v)] for k, v in grp.items()],
                                    "top": [[k, float(v)] for k, v in top.items()]}
         out_runs.append(entry)
+    for name, sp in sorted(skipped):
+        print(f"Note: {name} has no {SPECIES_RESOLUTION_KM[sp]} km predictions for {sp}; Results leaves them out.")
 
     return {
         "forecast_year": fy,
@@ -145,13 +171,27 @@ def build_payload(run_dirs, data_dir: str) -> dict:
         "env": env,
         "runs": out_runs,
         "recorded": recorded,
+        "profile": {
+            "cy": cell_years(ds),
+            "env": env_nodes(ds, env_vars, dynamic),
+            "months": monthly_counts(data_dir, ds.species, years[0], years[-1], files=ten_km_files),
+            "views": views,
+        },
+        "bias": {
+            "raw": raw_summary(data_dir, ds.species, years[0], years[-1]),
+            "cap": cap_effects(data_dir, years[0], years[-1]),
+            "effort": effort_series(ds, SPECIES_REGIONS),
+        },
+        "region_sizes": {r: int((cells["region"] == r).sum()) for r in regions},
+        "ten_km": TEN_KM,
+        "literature": load_literature(),
     }
 
 
 def build_dashboard(run_dirs, data_dir: str, out: Path) -> Path:
     payload = build_payload(run_dirs, data_dir)
     blob = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
-    html = TEMPLATE.read_text().replace("/*__DATA__*/null", blob)
+    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html)
+    out.write_text(html, encoding="utf-8")
     return out

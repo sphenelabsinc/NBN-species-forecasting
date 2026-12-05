@@ -23,6 +23,14 @@ SPECIES_REGIONS = {
     "Vipera_berus": "South East",
 }
 
+# Contest resolution of each species. Issue #2: Pandion haliaetus and Vipera berus are
+# modelled, validated and submitted on 10 km cells made of 2 x 2 contest 5 km cells.
+SPECIES_RESOLUTION_KM = {sp: 5 for sp in SPECIES_REGIONS} | {
+    "Pandion_haliaetus": 10,
+    "Vipera_berus": 10,
+}
+BORDER_RULES = ("touching", "inside")
+
 
 def deep_merge(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
@@ -67,6 +75,12 @@ def load_config(paths=(), sets=(), data_dir: str | None = None, species=None) ->
     unknown = [s for s in cfg["species"] if s not in SPECIES_REGIONS]
     if unknown:
         raise ValueError(f"Unknown species {unknown}; choose from {list(SPECIES_REGIONS)}")
+    rule = cfg["grid_10km"]["border_rule"]
+    if rule not in BORDER_RULES:
+        raise ValueError(f"grid_10km.border_rule must be one of {BORDER_RULES}, not {rule!r}")
+    unknown = [s for s in cfg["species_files"] if s not in SPECIES_REGIONS]
+    if unknown:
+        raise ValueError(f"species_files names unknown species {unknown}")
 
     # Resolve relative paths against the repo root so runs work from any cwd.
     for key in ("data_dir", "output_dir"):

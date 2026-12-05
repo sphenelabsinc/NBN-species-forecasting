@@ -11,8 +11,10 @@
   --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.05);
   --context: #ecebe6; --context-2: #d6d5cd;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  /* environment: blue ramp; records: orange ramp (second sequential context takes the next hue) */
   --seq0: #cde2fb; --seq1: #9ec5f4; --seq2: #6da7ec; --seq3: #3987e5; --seq4: #256abf; --seq5: #184f95; --seq6: #0d366b;
-  --good: #006300; --bad: #d03b3b;
+  --rec0: #fde4d5; --rec1: #fbc6a6; --rec2: #f7a578; --rec3: #f0844b; --rec4: #d4632a; --rec5: #a6491a; --rec6: #74320f;
+  --good: #006300; --bad: #d03b3b; --warn-bg: #fdf3dc; --warn-ink: #6b4a00;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -22,7 +24,8 @@
     --context: #262624; --context-2: #3a3a36;
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
     --seq0: #0d366b; --seq1: #184f95; --seq2: #256abf; --seq3: #3987e5; --seq4: #6da7ec; --seq5: #9ec5f4; --seq6: #cde2fb;
-    --good: #0ca30c; --bad: #e66767;
+    --rec0: #5a260b; --rec1: #7d3510; --rec2: #a6491a; --rec3: #d4632a; --rec4: #f0844b; --rec5: #f7a578; --rec6: #fbc6a6;
+    --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2e10; --warn-ink: #f2d18a;
   }
 }
 :root[data-theme="dark"] {
@@ -32,38 +35,118 @@
   --context: #262624; --context-2: #3a3a36;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
   --seq0: #0d366b; --seq1: #184f95; --seq2: #256abf; --seq3: #3987e5; --seq4: #6da7ec; --seq5: #9ec5f4; --seq6: #cde2fb;
-  --good: #0ca30c; --bad: #e66767;
+  --rec0: #5a260b; --rec1: #7d3510; --rec2: #a6491a; --rec3: #d4632a; --rec4: #f0844b; --rec5: #f7a578; --rec6: #fbc6a6;
+  --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2e10; --warn-ink: #f2d18a;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-header { padding: 20px 24px 0; max-width: 1280px; margin: 0 auto; }
+header { padding: 20px 24px 0; max-width: 1360px; margin: 0 auto; }
 h1 { font-size: 20px; margin: 0 0 2px; font-weight: 650; }
 .sub { color: var(--text-2); margin: 0 0 14px; font-size: 13px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-2); font: inherit; font-weight: 600; padding: 8px 12px; cursor: pointer; }
 .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--s1); }
-.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; padding: 14px 24px; max-width: 1280px; margin: 0 auto; }
-.filters label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); }
+.subtabs { display: flex; gap: 6px; margin: 12px 0 0; }
+.subtabs button { font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); background: none; border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.subtabs button[aria-selected="true"] { color: var(--text); background: var(--wash); border-color: var(--axis); }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; padding: 14px 24px; max-width: 1360px; margin: 0 auto; }
+.filters label, .ctl label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); }
 .filters label.inline { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
 select { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-width: 150px; }
-main { max-width: 1280px; margin: 0 auto; padding: 0 24px 40px; }
+select:disabled { opacity: 0.55; }
+input[type=search] { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; width: 200px; }
+main { max-width: 1360px; margin: 0 auto; padding: 0 24px 40px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; margin-bottom: 16px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 12px; min-width: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 1000px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 12px; min-width: 0; scroll-margin-top: 16px; }
 .card h2 { font-size: 14px; margin: 0 0 2px; font-weight: 650; }
 .card .note { color: var(--text-2); font-size: 12px; margin: 0 0 10px; }
+.card.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--s1); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; margin: 6px 0 10px; min-height: 48px; }
+.ctl select { min-width: 0; max-width: 100%; }
+.ctlbar { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 12.5px; color: var(--text-2); background: var(--surface); border: 0; padding: 5px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--text); font-weight: 600; }
+.seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn { font: inherit; font-size: 12.5px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.btn:hover { background: var(--wash); }
+.range { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+.range input[type=range] { width: 150px; accent-color: var(--s2); }
+.range strong { color: var(--text); font-variant-numeric: tabular-nums; min-width: 82px; display: inline-block; }
+/* one track, two handles: two range inputs stacked, only their thumbs take the pointer */
+.yr { position: relative; width: 360px; height: 46px; }
+.yr-track { position: absolute; left: 8px; right: 8px; top: 21px; height: 4px; border-radius: 2px; background: var(--context-2); }
+.yr-fill { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--s2); }
+.yr input[type=range] { position: absolute; left: 0; top: 14px; width: 100%; height: 18px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.yr input[type=range]::-webkit-slider-runnable-track { background: none; height: 18px; }
+.yr input[type=range]::-moz-range-track { background: none; }
+.yr input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; background: var(--surface); border: 2px solid var(--s2); cursor: grab; }
+.yr input[type=range]::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--s2); cursor: grab; }
+.yr input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--wash), 0 0 0 4px var(--s2); }
+.yr-bub { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yr-end { position: absolute; top: 32px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* vertical: oldest year at the top, like a timeline read downwards */
+.yr.v { width: 100%; height: 320px; margin: 16px 0 18px; }
+.yr.v .yr-track { left: 17px; right: auto; top: 8px; bottom: 8px; width: 4px; height: auto; }
+.yr.v .yr-fill { left: 0; width: 100%; }
+.yr.v input[type=range] { left: 10px; top: 0; width: 18px; height: 100%; writing-mode: vertical-lr; }
+.yr.v input[type=range]::-webkit-slider-runnable-track { width: 18px; height: 100%; }
+.yr.v input[type=range]::-webkit-slider-thumb { margin-top: 0; margin-left: 1px; }
+.yr.v .yr-bub { left: 34px; transform: translateY(-50%); }
+.yr.v .yr-end { left: 9px; }
+.yr.v #yr-lo { top: -16px; }
+.yr.v #yr-hi { top: auto; bottom: -17px; }
+/* ticks: years with records */
+.yr-ticks { position: absolute; left: 8px; right: 8px; top: 27px; height: 4px; pointer-events: none; }
+.yr-ticks i { position: absolute; width: 1px; height: 4px; background: var(--muted); }
+.yr.v .yr-ticks { left: 6px; right: auto; top: 8px; bottom: 8px; width: 6px; height: auto; }
+.yr.v .yr-ticks i { width: 5px; height: 1px; }
+.pwrap { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+.pwrap .grid3 { margin-bottom: 0; }
+.rail { position: sticky; top: 10px; display: flex; flex-direction: column; gap: 12px; }
+.rail label.col { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); }
+.rail select { min-width: 0; width: 100%; }
+.rail .btns { display: flex; flex-direction: column; gap: 6px; }
+.rail .seg { display: flex; }
+.rail .seg button { flex: 1; padding: 5px 4px; }
+@media (max-width: 1000px) {
+  .pwrap { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .rail h2 { margin: 0; }
+  .rail .btns { flex-direction: row; }
+  .rail .seg { display: inline-flex; }
+}
+label.inl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+label.inl select { min-width: 0; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
 .tile .v { font-size: 24px; font-weight: 650; }
 .tile .l { color: var(--text-2); font-size: 12px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 10px 14px; font-size: 13px; margin: 0 0 16px; }
+.banner strong { color: inherit; }
+.banner.info { background: var(--wash); color: var(--text); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-2); margin: 0 0 6px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend svg { overflow: visible; }
-.ramp { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-2); margin-top: 6px; flex-wrap: wrap; }
-.ramp .bar { width: 140px; height: 8px; border-radius: 4px; }
+.ramp { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-2); margin-top: 8px; flex-wrap: wrap; min-height: 18px; }
+.ramp .bar { width: 120px; height: 8px; border-radius: 4px; }
+.ramp .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -2px; }
+.ramp .ring { width: 10px; height: 10px; border-radius: 50%; display: inline-block; vertical-align: -1px; box-shadow: 0 0 0 1.5px var(--surface); }
+.ramp .outline { width: 14px; height: 10px; border: 1.5px solid var(--text-2); border-radius: 2px; display: inline-block; vertical-align: -1px; }
+.ramp .item { display: inline-flex; align-items: center; gap: 5px; }
 .ramp .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); display: inline-block; }
+.stat { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); margin: 0 0 8px; }
+.stat strong { color: var(--text); font-size: 18px; font-weight: 650; margin-right: 4px; font-variant-numeric: tabular-nums; }
 .chart { width: 100%; }
 .chart svg { display: block; width: 100%; height: auto; }
-.mapwrap { width: 100%; overflow: hidden; }
+.mapwrap { width: 100%; overflow: hidden; display: flex; justify-content: center; }
+.mapstack { position: relative; }
+.mapstack canvas { display: block; }
+.mapstack canvas + canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
 canvas { display: block; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .tablewrap { overflow-x: auto; }
@@ -74,55 +157,366 @@ td.cell { cursor: pointer; }
 td.cell:hover { background: var(--wash); }
 td.sel { box-shadow: inset 0 0 0 2px var(--s1); border-radius: 4px; }
 td .skill { display: block; font-size: 11px; color: var(--text-2); }
-td.best { font-weight: 700; }
+td.best { font-weight: 700; background: color-mix(in srgb, var(--good) 16%, transparent); }
 td.best::before { content: "✓ "; color: var(--good); }
+#backbtn { position: fixed; left: 20px; bottom: 20px; z-index: 60; font: inherit; font-size: 13px; font-weight: 650; color: #fff; background: var(--s1); border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.22); }
+#backbtn:hover { filter: brightness(1.08); }
+.chip { display: inline-block; font: inherit; font-size: 12px; font-weight: 600; color: var(--s1); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; cursor: pointer; text-decoration: none; }
+.chip:hover { background: var(--wash); text-decoration: none; }
+.chip.on { background: var(--wash); border-color: var(--s1); }
+.cand { border-top: 1px solid var(--border); padding: 10px 0; }
+.cand:first-child { border-top: 0; padding-top: 0; }
+.cand-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cand-h code { font-size: 13px; font-weight: 600; }
+.cand-src { margin-left: auto; font-size: 12.5px; }
+.cand p { margin: 4px 0 6px; font-size: 13px; color: var(--text); }
+.near { display: grid; gap: 4px; }
+.near-h { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.near-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.near-note { font-size: 12px; color: var(--text-2); }
+td.sel-row { background: var(--wash); font-weight: 600; }
+td.lowkeep { color: var(--bad); font-weight: 600; }
 tr.mean td { font-weight: 650; border-top: 2px solid var(--axis); }
 .empty { color: var(--text-2); font-size: 13px; padding: 24px 0; text-align: center; }
-#tip { position: fixed; pointer-events: none; display: none; z-index: 10; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 280px; }
+.planned { color: var(--text-2); font-size: 13px; margin: 0; padding-left: 18px; }
+.planned li { margin: 3px 0; }
+/* literature cards next to figures */
+.lit:empty { display: none; }
+.lit { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.lit details { border-left: 3px solid var(--s7); background: var(--wash); border-radius: 0 6px 6px 0; padding: 6px 10px; font-size: 12.5px; }
+.lit summary { cursor: pointer; color: var(--text); list-style: none; }
+.lit summary::-webkit-details-marker { display: none; }
+.lit summary::before { content: "▸ "; color: var(--muted); }
+.lit details[open] summary::before { content: "▾ "; }
+.lit summary .who { color: var(--text-2); }
+.lit p { margin: 6px 0 0; color: var(--text-2); }
+.lit p.cmp { color: var(--text); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; }
+a { color: var(--s1); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.links button { font: inherit; font-size: 12.5px; color: var(--s1); background: none; border: 0; padding: 0; cursor: pointer; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; margin-left: 4px; vertical-align: 1px; }
+.badge.direct { color: var(--good); border-color: currentColor; }
+/* literature tab */
+.paper h2 { font-size: 15px; margin: 0 0 4px; line-height: 1.35; }
+.paper .head { cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+.paper .head .caret { color: var(--muted); width: 12px; flex: none; padding-top: 1px; }
+.paper .head:hover h2 { color: var(--s1); }
+.paper .body { margin-left: 22px; }
+.paper .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 4px; }
+#lit-index tr.row { cursor: pointer; }
+#lit-index tr.row:hover td { background: var(--wash); }
+#lit-index tr.row.open td:first-child { box-shadow: inset 3px 0 0 var(--s7); }
+#lit-index td.t { white-space: normal; text-align: left; min-width: 260px; }
+.paper .cite { color: var(--text-2); font-size: 13px; margin: 0 0 6px; }
+.paper dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 13px; margin: 12px 0; }
+.paper dt { color: var(--text-2); }
+.paper dd { margin: 0; }
+.paper h3 { font-size: 13px; margin: 14px 0 6px; }
+.paper ol { margin: 0; padding-left: 20px; font-size: 13px; }
+.paper ol li { margin: 0 0 10px; }
+.paper .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--s7); background: color-mix(in srgb, var(--s7) 13%, transparent); border: 1px solid color-mix(in srgb, var(--s7) 35%, transparent); text-transform: uppercase; letter-spacing: 0.05em; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
+.paper .usedin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.paper .usedin .lbl { font-size: 12px; font-weight: 700; color: var(--text); }
+.paper ul.feat { margin: 0; padding-left: 20px; font-size: 13px; }
+/* pipeline */
+.pipe svg { display: block; width: 100%; height: auto; }
+.pipe .node { cursor: pointer; }
+.pipe .node:hover rect { stroke: var(--text-2); }
+.pipe .node:focus { outline: none; }
+.pipe .node:focus-visible rect { stroke: var(--s1); stroke-width: 2.5; }
+.detail h3 { font-size: 14px; margin: 0 0 6px; }
+.detail p { margin: 0 0 8px; font-size: 13px; color: var(--text-2); }
+.detail dl { display: grid; grid-template-columns: 150px 1fr; gap: 3px 12px; font-size: 12.5px; margin: 8px 0; }
+.detail dt { color: var(--text-2); }
+.detail dd { margin: 0; font-variant-numeric: tabular-nums; }
+#tip { position: fixed; pointer-events: none; display: none; z-index: 10; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 300px; }
 .tip-title { color: var(--text-2); margin-bottom: 4px; }
 .tip-row { display: flex; align-items: center; gap: 6px; }
 .tip-key { width: 12px; height: 2px; border-radius: 1px; flex: none; }
 .tip-row strong { font-variant-numeric: tabular-nums; }
 .tip-row span:last-child { color: var(--text-2); }
+#errors { display: none; background: var(--bad); color: #fff; padding: 8px 24px; font-size: 13px; white-space: pre-wrap; }
 [hidden] { display: none !important; }
 @media (max-width: 600px) { header, .filters, main { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>
+<div id="errors" role="alert"></div>
+<button type="button" id="backbtn" hidden></button>
 <header>
   <h1>NBN Forecast Explorer</h1>
   <p class="sub" id="subtitle"></p>
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tab-btn-data" aria-selected="true" data-tab="data">Data</button>
-    <button role="tab" id="tab-btn-results" aria-selected="false" data-tab="results">Results</button>
+  <nav class="tabs" role="tablist" aria-label="Modelling steps">
+    <button role="tab" data-tab="pipeline">Pipeline</button>
+    <button role="tab" data-tab="data">Data</button>
+    <button role="tab" data-tab="predictors">Predictors</button>
+    <button role="tab" data-tab="scoring">Scoring</button>
+    <button role="tab" data-tab="results">Results</button>
+    <button role="tab" data-tab="literature">Literature</button>
+  </nav>
+  <div class="subtabs" role="tablist" aria-label="Data views">
+    <button role="tab" data-sub="profile">Species profile</button>
+    <button role="tab" data-sub="bias">Data &amp; bias</button>
   </div>
 </header>
 
 <div class="filters">
-  <label>Species <select id="f-species"></select></label>
-  <label data-tab-only="data">Environment layer <select id="f-env"></select></label>
-  <label data-tab-only="results">Run <select id="f-run"></select></label>
-  <label data-tab-only="results">Year <select id="f-year"></select></label>
-  <label data-tab-only="results">Map shows <select id="f-view">
+  <label data-tabs="data predictors scoring results">Species <select id="f-species"></select></label>
+  <label data-tabs="data">Resolution <select id="f-res">
+    <option value="5">5 km</option>
+    <option value="10">10 km</option>
+  </select></label>
+  <label data-tabs="data predictors" id="lab-prec" title="Osprey and Adder at 5 km: which records to keep">Precision <select id="f-prec">
+    <option value="precise">Precise only (≤ 5 km)</option>
+    <option value="all">All records</option>
+  </select></label>
+  <label data-tabs="results">Run <select id="f-run"></select></label>
+  <label data-tabs="results">Year <select id="f-year"></select></label>
+  <label data-tabs="results">Map shows <select id="f-view">
     <option value="p">Predicted probability</option>
     <option value="dev">Per-cell deviance (backtest years)</option>
   </select></label>
-  <label class="inline" data-tab-only="results"><input type="checkbox" id="f-dots" checked> Recorded cells</label>
+  <label class="inline" data-tabs="results"><input type="checkbox" id="f-dots" checked> Recorded cells</label>
+  <label data-tabs="literature">Species <select id="f-lit-species"></select></label>
+  <label data-tabs="literature">Topic <select id="f-lit-topic"></select></label>
+  <label data-tabs="literature">Relevance <select id="f-lit-rel">
+    <option value="all">All</option>
+    <option value="direct">Direct</option>
+    <option value="indirect">Indirect</option>
+  </select></label>
+  <label data-tabs="literature">Search <input type="search" id="f-lit-q" placeholder="Title, author, point…"></label>
+  <label data-tabs="literature">Sort <select id="f-lit-sort">
+    <option value="year">Newest first</option>
+    <option value="species">Species</option>
+    <option value="relevance">Direct first</option>
+    <option value="points">Most points</option>
+  </select></label>
 </div>
 
 <main>
-  <section id="tab-data">
-    <div class="tiles" id="tiles"></div>
-    <div class="grid">
-      <div class="card"><h2 id="t-cells"></h2><p class="note">Distinct 5 km cells with at least one processed record in each year.</p><div class="chart" id="c-cells"></div></div>
-      <div class="card"><h2>UK records per year</h2><p class="note">All regions. Spikes usually mean a large survey, not a real change.</p><div class="chart" id="c-records"></div></div>
+  <!-- ============================================================ 0 Pipeline -->
+  <section id="tab-pipeline" hidden>
+    <div class="card pipe" id="fig-pipeline">
+      <h2>How the forecast is made</h2>
+      <p class="note">Left to right: records become cells, cells get features, a model is backtested and then forecasts 2026. Osprey and Adder take the 10 km path. Click a step for details.</p>
+      <div id="pipe-svg"></div>
+      <div class="lit" data-fig="pipeline"></div>
     </div>
-    <div class="grid">
-      <div class="card"><h2>Where it has been recorded</h2><p class="note">Shade = last year with a record. Grey = never recorded; darker grey = the target region.</p><div class="mapwrap" id="m-species"></div><div class="ramp" id="r-species"></div></div>
-      <div class="card"><h2 id="t-env"></h2><p class="note" id="n-env"></p><div class="mapwrap" id="m-env"></div><div class="ramp" id="r-env"></div><div class="legend" id="l-env" style="margin-top:12px"></div><div class="chart" id="c-env"></div></div>
+    <div class="card detail" id="pipe-detail" style="margin-top:16px"></div>
+  </section>
+
+  <!-- ============================================================ 1 Data -->
+  <section id="tab-data" hidden>
+
+    <div id="sub-profile">
+      <div class="banner" id="res-note" hidden></div>
+      <div class="tiles" id="tiles"></div>
+
+      <div class="pwrap">
+        <aside class="card rail" aria-label="Years and view">
+          <h2>Years</h2>
+          <div class="yr v">
+            <div class="yr-track"><div class="yr-fill" id="yr-fill"></div></div>
+            <div class="yr-ticks" id="yr-ticks" aria-hidden="true"></div>
+            <input type="range" id="y-from" aria-label="First year">
+            <input type="range" id="y-to" aria-label="Last year">
+            <span class="yr-bub" id="yb-from"></span><span class="yr-bub" id="yb-to"></span>
+            <span class="yr-end" id="yr-lo"></span><span class="yr-end" id="yr-hi"></span>
+          </div>
+          <label class="col">Single year <select id="y-single"></select></label>
+          <div class="btns">
+            <button class="btn" id="y-all">All years</button>
+            <button class="btn" id="y-play">▶ Play</button>
+          </div>
+          <label class="col">View <span class="seg" id="v-extent"></span></label>
+        </aside>
+      <div class="grid3">
+        <div class="card" id="fig-sp-records-map">
+          <h2>① Records</h2>
+          <div class="ctl"><label>Show <select id="rec-mode">
+            <option value="any">Recorded in the selected years</option>
+            <option value="count">Years with a record</option>
+            <option value="last">Last year recorded</option>
+          </select></label></div>
+          <div class="mapwrap" id="m-rec"></div>
+          <div class="ramp" id="r-rec"></div>
+          <div class="lit" data-fig="sp-records-map"></div>
+        </div>
+        <div class="card" id="fig-sp-env-map">
+          <h2>② Environment</h2>
+          <div class="ctl">
+            <label style="flex:1 1 0;min-width:0">Layer <select id="env-layer" style="width:100%"></select></label>
+            <label>Year <select id="env-year"></select></label>
+          </div>
+          <div class="mapwrap" id="m-env"></div>
+          <div class="ramp" id="r-env"></div>
+          <div class="lit" data-fig="sp-env-map"></div>
+        </div>
+        <div class="card" id="fig-sp-overlay">
+          <h2>③ Records × Environment</h2>
+          <div class="ctl">
+            <label>Overlay <span class="seg" id="ov-style"></span></label>
+            <label>Environment opacity <input type="range" id="ov-alpha" min="0" max="100" step="5" style="width:110px;accent-color:var(--s1)"></label>
+          </div>
+          <div class="mapwrap" id="m-ov"></div>
+          <div class="ramp" id="r-ov"></div>
+          <div class="lit" data-fig="sp-overlay"></div>
+        </div>
+      </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" id="fig-sp-env-dist">
+          <h2 id="t-dist"></h2>
+          <p class="note" id="n-dist"></p>
+          <div class="stat" id="s-dist"></div>
+          <div class="legend" id="l-dist"></div>
+          <div class="chart" id="c-dist"></div>
+          <div class="lit" data-fig="sp-env-dist"></div>
+        </div>
+        <div class="card" id="fig-sp-cells-year">
+          <h2 id="t-cells"></h2>
+          <p class="note" id="n-cells"></p>
+          <div class="chart" id="c-cells"></div>
+          <div class="lit" data-fig="sp-cells-year"></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card" id="fig-sp-season">
+          <h2 id="t-season"></h2>
+          <p class="note" id="n-season"></p>
+          <div class="chart" id="c-season"></div>
+          <div class="lit" data-fig="sp-season"></div>
+        </div>
+        <div class="card" id="fig-sp-uk-records">
+          <h2>UK records per year</h2>
+          <p class="note">All regions, processed records. Spikes usually mean a large survey, not a real change.</p>
+          <div class="chart" id="c-records"></div>
+          <div class="lit" data-fig="sp-uk-records"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sub-bias" hidden>
+      <div class="card" id="fig-bias-overview" style="margin-bottom:16px">
+        <h2>All nine species side by side</h2>
+        <p class="note">How each species' records were filtered, how concentrated they are and how closely they follow recording effort. Click a row to show that species below.</p>
+        <div class="tablewrap" id="t-bias"></div>
+        <div class="lit" data-fig="bias-overview"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card" id="fig-bias-funnel">
+          <h2 id="t-funnel"></h2>
+          <p class="note" id="n-funnel"></p>
+          <div class="chart" id="c-funnel"></div>
+          <div class="lit" data-fig="bias-funnel"></div>
+        </div>
+        <div class="card" id="fig-bias-precision">
+          <h2 id="t-prec"></h2>
+          <p class="note">Coordinate uncertainty of the records left after the year, verification, duplicate and coordinate steps. Grid references are blurred to squares: 1 km (707 m), 2 km tetrads (1,414 m) and 10 km squares (7,071 m).</p>
+          <div class="ctl">
+            <label>Keep records up to <span class="seg" id="prec-max"></span></label>
+            <label>Show <span class="seg" id="prec-mode"></span></label>
+          </div>
+          <div class="stat" id="s-prec"></div>
+          <div class="legend" id="l-prec"></div>
+          <div class="chart" id="c-prec"></div>
+          <div class="lit" data-fig="bias-precision"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" id="fig-bias-hotspots">
+          <h2 id="t-hot"></h2>
+          <p class="note" id="n-hot"></p>
+          <div class="stat" id="s-hot"></div>
+          <div class="chart" id="c-lorenz"></div>
+          <div class="ctl">
+            <div class="range">Records per cell cap <input type="range" id="cap" min="0" step="1"> <strong id="cap-label"></strong></div>
+          </div>
+          <div class="stat" id="s-cap"></div>
+          <div class="legend" id="l-cap"></div>
+          <div class="chart" id="c-cap"></div>
+          <div class="lit" data-fig="bias-hotspots"></div>
+        </div>
+        <div class="card" id="fig-bias-effort">
+          <h2 id="t-effort"></h2>
+          <p class="note" id="n-effort"></p>
+          <div class="ctl">
+            <label>Cells in <span class="seg" id="eff-scope"></span></label>
+            <label>From <span class="seg" id="eff-from"></span></label>
+          </div>
+          <div class="stat" id="s-effort"></div>
+          <div class="legend" id="l-effort"></div>
+          <div class="chart" id="c-effort"></div>
+          <p class="note" style="margin:10px 0 4px">Share of effort cells where the species was also recorded</p>
+          <div class="chart" id="c-effort-share"></div>
+          <div class="lit" data-fig="bias-effort"></div>
+        </div>
+      </div>
+
+      <div class="card" id="fig-bias-datasets">
+        <h2 id="t-ds"></h2>
+        <p class="note" id="n-ds"></p>
+        <div class="ctl"><label>Show <span class="seg" id="ds-mode"></span></label></div>
+        <div class="legend" id="l-ds"></div>
+        <div class="chart" id="c-ds"></div>
+        <div class="tablewrap" id="t-ds-table" style="margin-top:10px"></div>
+        <div class="lit" data-fig="bias-datasets"></div>
+      </div>
     </div>
   </section>
 
+  <!-- ============================================================ 2 Predictors -->
+  <section id="tab-predictors" hidden>
+    <div class="grid">
+      <div class="card" id="fig-pred-env">
+        <h2 id="t-penv"></h2>
+        <p class="note" id="n-penv"></p>
+        <div class="ctl">
+          <label style="flex:1 1 180px">Layer <select id="p-env-layer"></select></label>
+          <label>Grid <span class="seg" id="p-grid"></span></label>
+          <label>Records <span class="inl" style="min-height:29px"><input type="checkbox" id="p-rec"> Apply <select id="p-rec-year"></select></span></label>
+        </div>
+        <div class="mapwrap" id="m-penv"></div>
+        <div class="ramp" id="r-penv"></div>
+        <div class="legend" id="l-penv" style="margin-top:12px"></div>
+        <div class="chart" id="c-penv"></div>
+      </div>
+      <div class="card" id="fig-pred-candidates">
+        <h2>Candidate features from the literature</h2>
+        <p class="note">Ideas for new predictors from the papers in the Literature tab. None of them is in the pipeline yet. "Closest we have" names existing data that measures something similar: click a layer to show it on the map.</p>
+        <div id="cand"></div>
+        <div class="lit" data-fig="pred-candidates"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Planned for phase 3</h2>
+      <ul class="planned">
+        <li>Spearman correlation matrix of the predictors, with an adjustable |ρ| threshold (default 0.7).</li>
+        <li>Static layers marked: terrain and soil are the same in every year.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 Scoring -->
+  <section id="tab-scoring" hidden>
+    <div class="card" id="fig-scoring">
+      <h2>Scoring: how a forecast is judged</h2>
+      <p class="note">Every target-region cell counts: 1 if the species is recorded there in 2026, 0 otherwise. The score is binomial deviance, summed over cells, averaged over the nine species. Planned for phase 3:</p>
+      <ul class="planned">
+        <li>Baseline deviance per species: which species dominate the mean score.</li>
+        <li>Deviance against prevalence: rare species score low automatically.</li>
+        <li>The cost of a surprise: one recorded cell predicted at a low probability, with adjustable p.</li>
+        <li>Research priority: data volume against room to improve, with adjustable tier rules.</li>
+      </ul>
+      <div class="lit" data-fig="scoring"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 4 Results -->
   <section id="tab-results" hidden>
     <div class="card" style="margin-bottom:16px">
       <h2>Backtest deviance by species and run</h2>
@@ -139,26 +533,60 @@ tr.mean td { font-weight: 650; border-top: 2px solid var(--axis); }
     </div>
     <div class="card"><h2 id="t-imp"></h2><p class="note">Impurity importance in the run's final model, by feature group and for the top features. Only tree models that expose importances report them.</p><div class="grid" style="margin:0"><div class="chart" id="c-imp-g"></div><div class="chart" id="c-imp-f"></div></div></div>
   </section>
+
+  <!-- ============================================================ Literature -->
+  <section id="tab-literature" hidden>
+    <div class="card" style="margin-bottom:16px">
+      <h2 id="t-lit-index"></h2>
+      <p class="note">One row per paper. Click a row to open its summary below; the filters above apply to both.</p>
+      <div class="tablewrap" id="lit-index"></div>
+    </div>
+    <div id="lit-list"></div>
+  </section>
 </main>
 <div id="tip" role="tooltip"></div>
 
 <script type="application/json" id="payload">/*__DATA__*/null</script>
 <script>
 "use strict";
+addEventListener("error", (e) => { const el = document.getElementById("errors"); el.style.display = "block"; el.textContent += `Error: ${e.message} (line ${e.lineno})\n`; });
 const D = JSON.parse(document.getElementById("payload").textContent);
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter((k) => k != null)); return e; };
 const SHAPES = ["circle", "square", "diamond", "triangle", "triangle-down", "plus", "cross", "star"];
 const BIN_EDGES = [0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0001];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ENV_LABELS = {
   groundfrost: "Ground frost (days)", hurs: "Relative humidity (%)", pv: "Vapour pressure (hPa)",
   rainfall: "Rainfall (mm)", sun: "Sunshine (hours)", tasmax: "Mean daily max temperature (°C)",
   tasmin: "Mean daily min temperature (°C)", anthrop_lu: "Anthropogenic land use (fraction)",
   nature_lu: "Natural land use (fraction)", mean_elevation: "Mean elevation (m)", elevation_range: "Elevation range (m)",
 };
-const envLabel = (v) => ENV_LABELS[v] || v.replace(/_0_5cm_mean_1000$/, "").replace(/^phh2o$/, "pH (×10)").replace(/^soc$/, "Soil organic carbon") .replace(/^(\w)/, (m) => m.toUpperCase()) + (v.includes("0_5cm") ? ", topsoil 0–5 cm" : "");
+const envLabel = (v) => ENV_LABELS[v] || v.replace(/_0_5cm_mean_1000$/, "").replace(/^phh2o$/, "pH (×10)").replace(/^soc$/, "Soil organic carbon").replace(/^(\w)/, (m) => m.toUpperCase()) + (v.includes("0_5cm") ? ", topsoil 0–5 cm" : "");
+
+// Where each figure lives, for links from the literature.
+const FIGS = {
+  "pipeline": { tab: "pipeline", label: "Pipeline" },
+  "sp-records-map": { tab: "data", sub: "profile", label: "Data › Species profile › Records map" },
+  "sp-env-map": { tab: "data", sub: "profile", label: "Data › Species profile › Environment map" },
+  "sp-overlay": { tab: "data", sub: "profile", label: "Data › Species profile › Records × Environment" },
+  "sp-env-dist": { tab: "data", sub: "profile", label: "Data › Species profile › Recorded vs other cells" },
+  "sp-cells-year": { tab: "data", sub: "profile", label: "Data › Species profile › Cells recorded per year" },
+  "sp-season": { tab: "data", sub: "profile", label: "Data › Species profile › Records by month" },
+  "sp-uk-records": { tab: "data", sub: "profile", label: "Data › Species profile › UK records per year" },
+  "bias-overview": { tab: "data", sub: "bias", label: "Data › Data & bias › All species" },
+  "bias-funnel": { tab: "data", sub: "bias", label: "Data › Data & bias › Filtering funnel" },
+  "bias-precision": { tab: "data", sub: "bias", label: "Data › Data & bias › Coordinate precision" },
+  "bias-hotspots": { tab: "data", sub: "bias", label: "Data › Data & bias › Hotspots and the cap" },
+  "bias-effort": { tab: "data", sub: "bias", label: "Data › Data & bias › Occupancy vs effort" },
+  "bias-datasets": { tab: "data", sub: "bias", label: "Data › Data & bias › Records by dataset" },
+  "pred-candidates": { tab: "predictors", label: "Predictors › Candidate features" },
+  "scoring": { tab: "scoring", label: "Scoring" },
+};
 
 // ------------------------------------------------------------------ helpers
 function sv(tag, attrs, parent) {
@@ -179,31 +607,35 @@ function niceTicks(lo, hi, n) {
   for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(10));
   return out;
 }
-const fmtN = (v) => v == null ? "–" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-GB") : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(2);
+const fmtN = (v) => v == null || Number.isNaN(v) ? "–" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-GB") : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(2);
 const fmtTick = (v) => Number.isInteger(v) ? v.toLocaleString("en-GB") : String(+v.toFixed(4));
 const fmtPct = (v) => v == null ? "–" : `${(v * 100).toFixed(0)}%`;
+// Keeps small shares and shares near 100% readable (0.05%, 99.9%).
+const fmtPctFine = (v) => v == null ? "–" : v > 0 && v < 0.01 ? `${(v * 100).toFixed(2)}%` : v > 0.99 && v < 1 ? `${(v * 100).toFixed(1)}%` : fmtPct(v);
 const fmtP = (v) => v == null ? "–" : v < 0.01 ? v.toFixed(4) : v.toFixed(3);
+const fmtInt = (v) => Math.round(v).toLocaleString("en-GB");
 
 function hexToRgb(h) { h = h.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
-function rampColor(t) {
-  const stops = [0, 1, 2, 3, 4, 5, 6].map((i) => hexToRgb(css(`--seq${i}`)));
+const RAMPS = { seq: "--seq", rec: "--rec" };
+function rampColor(t, kind) {
+  const p = RAMPS[kind || "seq"];
+  const stops = [0, 1, 2, 3, 4, 5, 6].map((i) => hexToRgb(css(`${p}${i}`)));
   t = Math.max(0, Math.min(1, t)) * 6;
   const i = Math.min(5, Math.floor(t)), f = t - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * f));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
-function rampCss() { return `linear-gradient(90deg, ${[0, 1, 2, 3, 4, 5, 6].map((i) => css(`--seq${i}`)).join(",")})`; }
+function rampCss(kind) { const p = RAMPS[kind || "seq"]; return `linear-gradient(90deg, ${[0, 1, 2, 3, 4, 5, 6].map((i) => css(`${p}${i}`)).join(",")})`; }
 
 const tip = $("#tip");
 function showTip(ev, title, rows) {
   tip.replaceChildren();
-  if (title) { const t = document.createElement("div"); t.className = "tip-title"; t.textContent = title; tip.appendChild(t); }
+  if (title) tip.appendChild(el("div", { className: "tip-title", textContent: title }));
   for (const r of rows) {
-    const row = document.createElement("div"); row.className = "tip-row";
-    if (r.color) { const k = document.createElement("span"); k.className = "tip-key"; k.style.background = r.color; row.appendChild(k); }
-    const v = document.createElement("strong"); v.textContent = r.value;
-    const l = document.createElement("span"); l.textContent = r.label;
-    row.append(v, l); tip.appendChild(row);
+    const row = el("div", { className: "tip-row" });
+    if (r.color) { const k = el("span", { className: "tip-key" }); k.style.background = r.color; row.appendChild(k); }
+    row.append(el("strong", { textContent: r.value }), el("span", { textContent: r.label }));
+    tip.appendChild(row);
   }
   tip.style.display = "block";
   const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -230,22 +662,21 @@ function marker(parent, shape, x, y, r, fill) {
   }
   return sv("path", Object.assign({ d }, common), parent);
 }
-function legend(el, items) {
-  el.replaceChildren();
+function legend(elm, items) {
+  elm.replaceChildren();
   if (items.length < 2) return;
   for (const it of items) {
-    const s = document.createElement("span");
     const g = sv("svg", { width: 14, height: 14, viewBox: "-7 -7 14 14" });
     if (it.line) sv("line", { x1: -7, x2: 7, y1: 0, y2: 0, stroke: it.color, "stroke-width": 2 }, g);
-    marker(g, it.shape, 0, 0, 4, it.color);
-    const t = document.createElement("span"); t.textContent = it.name;
-    s.append(g, t); el.appendChild(s);
+    if (it.box) sv("rect", { x: -6, y: -6, width: 12, height: 12, rx: 2, fill: it.color }, g);
+    else marker(g, it.shape, 0, 0, 4, it.color);
+    elm.appendChild(el("span", {}, g, el("span", { textContent: it.name })));
   }
 }
-function frame(el, height, m) {
-  el.replaceChildren();
-  const W = Math.max(280, el.clientWidth || 500), H = height;
-  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, el);
+function frame(elm, height, m) {
+  elm.replaceChildren();
+  const W = Math.max(280, elm.clientWidth || 500), H = height;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, elm);
   return { svg, W, H, iw: W - m.l - m.r, ih: H - m.t - m.b, m };
 }
 function yAxis(f, lo, hi, fmt, n) {
@@ -257,21 +688,24 @@ function yAxis(f, lo, hi, fmt, n) {
   }
   return y;
 }
+const empty = (elm, text) => elm.replaceChildren(el("p", { className: "empty", textContent: text }));
 
 // ------------------------------------------------------------------ charts
-function barChart(el, xs, ys, opts) {
-  const f = frame(el, 220, { l: 44, r: 8, t: 10, b: 24 });
-  const hi = Math.max(1, ...ys.filter((v) => v != null));
+function barChart(elm, xs, ys, opts) {
+  // opts: unit, fill, active(i) -> bool (inactive bars are muted), fmt, height, tipRows(i)
+  const f = frame(elm, opts.height || 220, { l: 44, r: 8, t: 10, b: 24 });
+  const hi = Math.max(1e-9, ...ys.filter((v) => v != null));
   const top = niceTicks(0, hi, 4).slice(-1)[0] < hi ? hi : niceTicks(0, hi, 4).slice(-1)[0];
-  const y = yAxis(f, 0, top, fmtTick);
+  const y = yAxis(f, 0, top, opts.fmt || fmtTick);
   const bw = f.iw / xs.length;
-  const fill = css("--s1"), surf = css("--surface");
+  const fill = opts.fill || css("--s1");
   xs.forEach((x, i) => {
     const v = ys[i] || 0, x0 = f.m.l + i * bw, h = f.m.t + f.ih - y(v);
     const w = Math.max(1, bw - 2), r = Math.min(4, w / 2, h);
-    if (v > 0) sv("path", { d: `M${x0 + 1},${y(0)}V${y(v) + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y(0)}Z`, fill }, f.svg);
+    const on = !opts.active || opts.active(i);
+    if (v > 0) sv("path", { d: `M${x0 + 1},${y(0)}V${y(v) + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y(0)}Z`, fill, opacity: on ? 1 : 0.28 }, f.svg);
     const hit = sv("rect", { x: x0, y: f.m.t, width: bw, height: f.ih, fill: "transparent" }, f.svg);
-    hit.addEventListener("pointermove", (ev) => showTip(ev, String(x), [{ value: fmtN(v), label: opts.unit, color: fill }]));
+    hit.addEventListener("pointermove", (ev) => showTip(ev, String(x), opts.tipRows ? opts.tipRows(i) : [{ value: (opts.fmt || fmtN)(v), label: opts.unit, color: fill }]));
     hit.addEventListener("pointerleave", hideTip);
   });
   const step = Math.ceil(xs.length / Math.max(2, Math.floor(f.iw / 60)));
@@ -279,10 +713,59 @@ function barChart(el, xs, ys, opts) {
   sv("line", { x1: f.m.l, x2: f.m.l + f.iw, y1: y(0), y2: y(0), stroke: css("--axis") }, f.svg);
 }
 
-function lineChart(el, xs, series, opts) {
-  const f = frame(el, opts.height || 240, { l: 48, r: 22, t: 10, b: 24 });
+// Stacked bars per x. layers: [{ name, color, values, dim }]; opts.share: each bar sums to 100%.
+function stackedBars(elm, xs, layers, opts) {
+  const f = frame(elm, opts.height || 230, { l: 48, r: 8, t: 10, b: 24 });
+  const tot = xs.map((_, i) => layers.reduce((a, l) => a + (l.values[i] || 0), 0));
+  const val = (l, i) => opts.share ? (tot[i] ? (l.values[i] || 0) / tot[i] : 0) : (l.values[i] || 0);
+  const hi = opts.share ? 1 : Math.max(1e-9, ...tot);
+  const top = opts.share ? 1 : Math.max(hi, niceTicks(0, hi, 4).slice(-1)[0]);
+  const fmt = opts.share ? (v) => `${Math.round(v * 100)}%` : fmtTick;
+  const y = yAxis(f, 0, top, fmt);
+  const bw = f.iw / xs.length, gap = bw > 6 ? 1 : 0;
+  xs.forEach((x, i) => {
+    let acc = 0;
+    const x0 = f.m.l + i * bw;
+    for (const l of layers) {
+      const v = val(l, i);
+      if (v > 0) sv("rect", { x: x0 + gap / 2, y: y(acc + v), width: Math.max(0.5, bw - gap), height: Math.max(0.5, y(acc) - y(acc + v)), fill: l.color, opacity: l.dim ? 0.3 : 1 }, f.svg);
+      acc += v;
+    }
+    const hit = sv("rect", { x: x0, y: f.m.t, width: bw, height: f.ih, fill: "transparent" }, f.svg);
+    hit.addEventListener("pointermove", (ev) => showTip(ev, `${x} · ${fmtInt(tot[i])} ${opts.unit || ""}`,
+      layers.filter((l) => l.values[i]).slice().reverse().map((l) => ({ value: opts.share ? fmtPct(val(l, i)) : fmtInt(l.values[i]), label: l.name, color: l.color }))));
+    hit.addEventListener("pointerleave", hideTip);
+  });
+  const step = Math.ceil(xs.length / Math.max(2, Math.floor(f.iw / 60)));
+  xs.forEach((x, i) => { if (i % step === 0) txt(f.svg, f.m.l + i * bw + bw / 2, f.H - 6, String(x), { "text-anchor": "middle", fill: css("--muted") }); });
+  sv("line", { x1: f.m.l, x2: f.m.l + f.iw, y1: y(0), y2: y(0), stroke: css("--axis") }, f.svg);
+}
+
+// Concentration curve: share of records held by the busiest share of cells. curves: [{ name, color, pts, width }]
+function lorenzChart(elm, curves, opts) {
+  const f = frame(elm, opts.height || 220, { l: 44, r: 12, t: 10, b: 36 });
+  const y = yAxis(f, 0, 1, (v) => `${Math.round(v * 100)}%`);
+  const x = (v) => f.m.l + v * f.iw;
+  for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) txt(f.svg, x(t), f.H - 20, `${t * 100}%`, { "text-anchor": "middle", fill: css("--muted") });
+  txt(f.svg, f.m.l + f.iw / 2, f.H - 3, "Share of cells, busiest first", { "text-anchor": "middle" });
+  sv("line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), stroke: css("--axis"), "stroke-dasharray": "3 3" }, f.svg);
+  for (const c of curves) sv("path", { d: c.pts.map(([a, b], i) => `${i ? "L" : "M"}${x(a)},${y(b)}`).join(""), fill: "none", stroke: c.color, "stroke-width": c.width || 2, "stroke-linejoin": "round" }, f.svg);
+  const main = curves[curves.length - 1];
+  const dot = sv("circle", { r: 4, fill: main.color, stroke: css("--surface"), "stroke-width": 1.5, visibility: "hidden" }, f.svg);
+  const hit = sv("rect", { x: f.m.l, y: f.m.t, width: f.iw, height: f.ih, fill: "transparent" }, f.svg);
+  hit.addEventListener("pointermove", (ev) => {
+    const r = f.svg.getBoundingClientRect(), px = ((ev.clientX - r.left) * f.W / r.width - f.m.l) / f.iw;
+    const p = main.pts.reduce((b, q) => Math.abs(q[0] - px) < Math.abs(b[0] - px) ? q : b, main.pts[0]);
+    dot.setAttribute("cx", x(p[0])); dot.setAttribute("cy", y(p[1])); dot.setAttribute("visibility", "visible");
+    showTip(ev, main.name, [{ value: fmtPct(p[1]), label: `of records in the busiest ${(p[0] * 100).toFixed(p[0] < 0.1 ? 1 : 0)}% of cells`, color: main.color }]);
+  });
+  hit.addEventListener("pointerleave", () => { dot.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+function lineChart(elm, xs, series, opts) {
+  const f = frame(elm, opts.height || 240, { l: 48, r: 22, t: 10, b: 24 });
   const vals = series.flatMap((s) => s.values).filter((v) => v != null);
-  if (!vals.length) { el.replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "No data" })); return; }
+  if (!vals.length) { empty(elm, "No data"); return; }
   let lo = Math.min(...vals, opts.zero ? 0 : Infinity), hi = Math.max(...vals, opts.zero ? 0 : -Infinity);
   const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1; lo -= pad; hi += pad;
   const y = yAxis(f, lo, hi, opts.fmt || fmtTick);
@@ -307,8 +790,35 @@ function lineChart(el, xs, series, opts) {
   hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
 }
 
-function dotPlot(el, rows, series, opts) {
-  const rowH = 30, f = frame(el, rows.length * rowH + 40, { l: 132, r: 16, t: 8, b: 30 });
+// Two distributions over the same bins: other cells as grey bars, recorded cells as an orange step line.
+function distChart(elm, edges, other, rec, opts) {
+  const f = frame(elm, 230, { l: 44, r: 10, t: 10, b: 36 });
+  const n = edges.length - 1, hi = Math.max(1e-9, ...other, ...rec);
+  const y = yAxis(f, 0, hi * 1.05, (v) => `${Math.round(v * 100)}%`);
+  const bw = f.iw / n, x = (i) => f.m.l + i * bw;
+  const grey = css("--context-2"), orange = css("--rec4");
+  other.forEach((v, i) => { if (v > 0) sv("rect", { x: x(i) + 1, y: y(v), width: Math.max(1, bw - 2), height: y(0) - y(v), fill: grey }, f.svg); });
+  let d = "";
+  rec.forEach((v, i) => { d += `${i ? "L" : "M"}${x(i)},${y(v)}H${x(i + 1)}`; });
+  sv("path", { d, fill: "none", stroke: orange, "stroke-width": 2, "stroke-linejoin": "round" }, f.svg);
+  sv("line", { x1: f.m.l, x2: f.m.l + f.iw, y1: y(0), y2: y(0), stroke: css("--axis") }, f.svg);
+  for (const t of niceTicks(edges[0], edges[n], 5)) {
+    const xt = f.m.l + (t - edges[0]) / (edges[n] - edges[0] || 1) * f.iw;
+    if (xt < f.m.l - 1 || xt > f.m.l + f.iw + 1) continue;
+    txt(f.svg, xt, f.H - 20, fmtTick(t), { "text-anchor": "middle", fill: css("--muted") });
+  }
+  txt(f.svg, f.m.l + f.iw / 2, f.H - 3, opts.xlabel, { "text-anchor": "middle" });
+  for (let i = 0; i < n; i++) {
+    const hit = sv("rect", { x: x(i), y: f.m.t, width: bw, height: f.ih, fill: "transparent" }, f.svg);
+    hit.addEventListener("pointermove", (ev) => showTip(ev, `${fmtN(edges[i])} – ${fmtN(edges[i + 1])}`, [
+      { value: fmtPct(rec[i]), label: `of recorded cells (${opts.nRec[i]})`, color: orange },
+      { value: fmtPct(other[i]), label: `of other cells (${opts.nOther[i]})`, color: grey }]));
+    hit.addEventListener("pointerleave", hideTip);
+  }
+}
+
+function dotPlot(elm, rows, series, opts) {
+  const rowH = 30, f = frame(elm, rows.length * rowH + 40, { l: 132, r: 16, t: 8, b: 30 });
   const vals = series.flatMap((s) => s.values).filter((v) => v != null);
   let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const x = (v) => f.m.l + (v - lo) / (hi - lo) * f.iw;
@@ -333,9 +843,9 @@ function dotPlot(el, rows, series, opts) {
   });
 }
 
-function calibrationChart(el, bins) {
-  const f = frame(el, 300, { l: 48, r: 14, t: 10, b: 36 });
-  if (!bins.length) { el.replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "No backtest predictions for this run" })); return; }
+function calibrationChart(elm, bins) {
+  const f = frame(elm, 300, { l: 48, r: 14, t: 10, b: 36 });
+  if (!bins.length) { empty(elm, "No backtest predictions for this run"); return; }
   const hi = Math.max(0.02, ...bins.map((b) => Math.max(b.p, b.obs))) * 1.08;
   const y = yAxis(f, 0, hi, fmtTick);
   const x = (v) => f.m.l + v / hi * f.iw;
@@ -355,15 +865,15 @@ function calibrationChart(el, bins) {
   txt(f.svg, f.m.l + 4, f.m.t + 10, "Share of cells recorded", { fill: css("--muted") });
 }
 
-function hbar(el, items, fmt) {
-  const rowH = 22, f = frame(el, items.length * rowH + 16, { l: 170, r: 44, t: 4, b: 8 });
+function hbar(elm, items, fmt) {
+  const rowH = 22, f = frame(elm, items.length * rowH + 16, { l: 170, r: 44, t: 4, b: 8 });
   if (!items.length) return;
   const hi = Math.max(...items.map((d) => d[1]));
   const c = css("--s1");
   items.forEach(([k, v], i) => {
-    const yy = f.m.t + i * rowH, w = Math.max(1, v / hi * f.iw);
+    const yy = f.m.t + i * rowH, w = Math.max(1, v / hi * f.iw), r = Math.min(4, w);
     txt(f.svg, f.m.l - 8, yy + rowH / 2 + 4, k.length > 26 ? k.slice(0, 25) + "…" : k, { "text-anchor": "end", fill: css("--text"), "font-size": 11.5 });
-    sv("path", { d: `M${f.m.l},${yy + 3}h${w - Math.min(4, w)}q${Math.min(4, w)},0 ${Math.min(4, w)},${Math.min(4, w)}v${rowH - 6 - 2 * Math.min(4, w)}q0,${Math.min(4, w)} ${-Math.min(4, w)},${Math.min(4, w)}h${-(w - Math.min(4, w))}Z`, fill: c }, f.svg);
+    sv("path", { d: `M${f.m.l},${yy + 3}h${w - r}q${r},0 ${r},${r}v${rowH - 6 - 2 * r}q0,${r} ${-r},${r}h${-(w - r)}Z`, fill: c }, f.svg);
     txt(f.svg, f.m.l + w + 5, yy + rowH / 2 + 4, fmt(v), { fill: css("--text-2") });
     const hit = sv("rect", { x: 0, y: yy, width: f.W, height: rowH, fill: "transparent" }, f.svg);
     hit.addEventListener("pointermove", (ev) => showTip(ev, k, [{ value: fmt(v), label: "importance", color: c }]));
@@ -372,139 +882,1059 @@ function hbar(el, items, fmt) {
 }
 
 // ------------------------------------------------------------------ maps
-const C = D.cells, NCOL = 132;
+const C = D.cells, NCOL = 132, NCELL = C.row.length;
 const cellAt = new Map(C.grid_id.map((g, i) => [C.row[i] * NCOL + C.col[i], i]));
-function drawMap(el, o) {
-  // o: { extent: [cell idx], colorIdx: [idx], colors: [css], highlight: Set(idx), dots: [idx], hover(idx) -> {title, rows}, maxH }
-  el.replaceChildren();
+// Contest 10 km cells (display only): a 10 km cell holds 2 x 2 cells of 5 km, counted from the grid corner.
+// Dashboard rows start two 5 km steps below the gpkg corner, hence row - 2 (docs/data_processing_v2.md).
+const IX = C.col.map((c) => c >> 1), IY = C.row.map((r) => (r - 2) >> 1);
+const blockOf = (i) => IY[i] * 66 + IX[i];
+const blockRow = (b) => 2 * Math.floor(b / 66) + 2, blockCol = (b) => 2 * (b % 66);
+
+function geometry(extent, width, maxH) {
   let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity;
-  for (const i of o.extent) { r0 = Math.min(r0, C.row[i]); r1 = Math.max(r1, C.row[i]); c0 = Math.min(c0, C.col[i]); c1 = Math.max(c1, C.col[i]); }
+  for (const i of extent) { r0 = Math.min(r0, C.row[i]); r1 = Math.max(r1, C.row[i]); c0 = Math.min(c0, C.col[i]); c1 = Math.max(c1, C.col[i]); }
   r0 -= 2; r1 += 2; c0 -= 2; c1 += 2;
   const ncol = c1 - c0 + 1, nrow = r1 - r0 + 1;
-  const W = Math.max(260, el.clientWidth || 500), maxH = o.maxH || 520;
-  const s = Math.max(1, Math.min(W / ncol, maxH / nrow));
-  const cw = Math.round(ncol * s), ch = Math.round(nrow * s), dpr = window.devicePixelRatio || 1;
-  const cv = document.createElement("canvas"); cv.width = cw * dpr; cv.height = ch * dpr; cv.style.width = `${cw}px`; cv.style.height = `${ch}px`;
-  el.appendChild(cv);
-  const g = cv.getContext("2d"); g.scale(dpr, dpr);
-  const px = (i) => [(C.col[i] - c0) * s, (r1 - C.row[i]) * s];
+  const s = Math.max(1, Math.min(width / ncol, maxH / nrow));
+  return { r0, r1, c0, c1, ncol, nrow, s, cw: Math.round(ncol * s), ch: Math.round(nrow * s) };
+}
+const inView = (g, i) => C.row[i] >= g.r0 && C.row[i] <= g.r1 && C.col[i] >= g.c0 && C.col[i] <= g.c1;
+const cellXY = (g, row, col) => [(col - g.c0) * g.s, (g.r1 - row) * g.s];
+function canvases(elm, g) {
+  const dpr = window.devicePixelRatio || 1, stack = el("div", { className: "mapstack" });
+  const mk = () => { const cv = document.createElement("canvas"); cv.width = g.cw * dpr; cv.height = g.ch * dpr; cv.style.width = `${g.cw}px`; cv.style.height = `${g.ch}px`; const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); stack.appendChild(cv); return [cv, ctx]; };
+  const [cv, ctx] = mk(), [, top] = mk();
+  elm.replaceChildren(stack);
+  return { cv, ctx, top };
+}
+function paintCells(ctx, g, idx, colorOf) {
+  for (const i of idx) { if (!inView(g, i)) continue; const c = colorOf(i); if (!c) continue; const [x, y] = cellXY(g, C.row[i], C.col[i]); ctx.fillStyle = c; ctx.fillRect(x, y, g.s + 0.5, g.s + 0.5); }
+}
+function paintBlock(ctx, g, b, color) { const [x, y] = cellXY(g, blockRow(b) + 1, blockCol(b)); ctx.fillStyle = color; ctx.fillRect(x, y, 2 * g.s + 0.5, 2 * g.s + 0.5); }
+// Outline a set of cells. With a halo colour, a wider halo line goes under the outline so it reads on any fill.
+function outlineRegion(ctx, g, set, color, halo) {
+  if (halo) strokeEdges(ctx, g, set, halo, 3);
+  strokeEdges(ctx, g, set, color, halo ? 1.2 : 1);
+}
+function strokeEdges(ctx, g, set, color, width) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+  for (const i of set) {
+    if (!inView(g, i)) continue;
+    const r = C.row[i], c = C.col[i], [x, y] = cellXY(g, r, c), s = g.s;
+    const out = (dr, dc) => { const j = cellAt.get((r + dr) * NCOL + c + dc); return j == null || !set.has(j); };
+    if (out(1, 0)) { ctx.moveTo(x, y); ctx.lineTo(x + s, y); }
+    if (out(-1, 0)) { ctx.moveTo(x, y + s); ctx.lineTo(x + s, y + s); }
+    if (out(0, -1)) { ctx.moveTo(x, y); ctx.lineTo(x, y + s); }
+    if (out(0, 1)) { ctx.moveTo(x + s, y); ctx.lineTo(x + s, y + s); }
+  }
+  ctx.stroke();
+}
+function cellFromEvent(cv, g, ev) {
+  const r = cv.getBoundingClientRect();
+  const col = g.c0 + Math.floor((ev.clientX - r.left) / r.width * g.ncol), row = g.r1 - Math.floor((ev.clientY - r.top) / r.height * g.nrow);
+  return cellAt.get(row * NCOL + col);
+}
+
+// Results-tab map (unchanged behaviour): one canvas, optional dots.
+function drawMap(elm, o) {
+  const g = geometry(o.extent, Math.max(260, elm.clientWidth || 500), o.maxH || 520);
+  const { cv, ctx } = canvases(elm, g);
   const ctx1 = css("--context"), ctx2 = css("--context-2");
-  for (let i = 0; i < C.row.length; i++) {
-    if (C.row[i] < r0 || C.row[i] > r1 || C.col[i] < c0 || C.col[i] > c1) continue;
-    const [x, y] = px(i); g.fillStyle = o.highlight && o.highlight.has(i) ? ctx2 : ctx1; g.fillRect(x, y, s + 0.5, s + 0.5);
-  }
-  o.colorIdx.forEach((i, k) => { if (o.colors[k]) { const [x, y] = px(i); g.fillStyle = o.colors[k]; g.fillRect(x, y, s + 0.5, s + 0.5); } });
+  const all = []; for (let i = 0; i < NCELL; i++) all.push(i);
+  paintCells(ctx, g, all, (i) => o.highlight && o.highlight.has(i) ? ctx2 : ctx1);
+  const colorBy = new Map(o.colorIdx.map((i, k) => [i, o.colors[k]]));
+  paintCells(ctx, g, o.colorIdx, (i) => colorBy.get(i));
   if (o.dots && o.dots.length) {
-    const rr = Math.max(1.3, s * 0.2);
-    g.fillStyle = css("--text"); g.strokeStyle = css("--surface"); g.lineWidth = 1.2;
-    for (const i of o.dots) { const [x, y] = px(i); g.beginPath(); g.arc(x + s / 2, y + s / 2, rr, 0, 2 * Math.PI); g.stroke(); g.fill(); }
+    // o.dotBlocks: the dots are 10 km blocks, drawn at the block centre.
+    const size = o.dotBlocks ? 2 : 1, rr = Math.max(1.3, g.s * size * 0.2);
+    ctx.fillStyle = css("--text"); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.2;
+    for (const i of o.dots) {
+      const [x, y] = o.dotBlocks ? cellXY(g, blockRow(i) + 1, blockCol(i)) : cellXY(g, C.row[i], C.col[i]);
+      ctx.beginPath(); ctx.arc(x + size * g.s / 2, y + size * g.s / 2, rr, 0, 2 * Math.PI); ctx.stroke(); ctx.fill();
+    }
   }
-  cv.addEventListener("pointermove", (ev) => {
-    const r = cv.getBoundingClientRect();
-    const col = c0 + Math.floor((ev.clientX - r.left) / r.width * ncol), row = r1 - Math.floor((ev.clientY - r.top) / r.height * nrow);
-    const i = cellAt.get(row * NCOL + col);
-    if (i == null) { hideTip(); return; }
-    const t = o.hover(i); if (t) showTip(ev, t.title, t.rows); else hideTip();
-  });
+  cv.addEventListener("pointermove", (ev) => { const i = cellFromEvent(cv, g, ev); if (i == null) { hideTip(); return; } const t = o.hover(i); if (t) showTip(ev, t.title, t.rows); else hideTip(); });
   cv.addEventListener("pointerleave", hideTip);
 }
-function rampLegend(el, lo, hi, fmt, extra) {
-  el.replaceChildren();
-  const a = document.createElement("span"); a.textContent = fmt(lo);
-  const bar = document.createElement("span"); bar.className = "bar"; bar.style.background = rampCss();
-  const b = document.createElement("span"); b.textContent = fmt(hi);
-  el.append(a, bar, b);
-  if (extra) { const e = document.createElement("span"); e.style.marginLeft = "10px"; e.innerHTML = '<span class="dot"></span> '; e.append(document.createTextNode(extra)); el.appendChild(e); }
+function rampLegend(elm, lo, hi, fmt, kind, extra) {
+  elm.replaceChildren(el("span", { textContent: fmt(lo) }));
+  const bar = el("span", { className: "bar" }); bar.style.background = rampCss(kind);
+  elm.append(bar, el("span", { textContent: fmt(hi) }));
+  for (const e of extra || []) elm.appendChild(e);
 }
-function quantile(arr, q) { const a = arr.filter((v) => v != null).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(q * (a.length - 1)))] : 0; }
+function legendItem(kind, color, label) {
+  const s = el("span", { className: kind }); if (color) s.style.background = color;
+  return el("span", { className: "item", style: "margin-left:8px" }, s, el("span", { textContent: label }));
+}
+function quantile(arr, q) { const a = arr.filter((v) => v != null && !Number.isNaN(v)).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(q * (a.length - 1)))] : 0; }
 
 // ------------------------------------------------------------------ state + derived data
-const state = { tab: "data", species: D.species[0], env: "tasmax", run: null, year: String(D.forecast_year), view: "p", dots: true };
+const YEARS = D.years, Y0 = YEARS[0], Y1 = YEARS[YEARS.length - 1];
+const state = {
+  tab: "data", sub: "profile", species: D.species[0], res: "5", prec: "precise",
+  run: null, year: String(D.forecast_year), view: "p", dots: true,
+  from: Math.max(Y0, Y1 - 9), to: Y1, recMode: "any", extent: "uk",
+  env: "tasmax", envYear: "auto", ovStyle: "dots", ovAlpha: 0.7, predEnv: "tasmax",
+  litSpecies: "all", litTopic: "all", litRel: "all", pipeNode: "download",
+  predGrid: "5", predRec: false, predRecYear: Y1, litQuery: "", litSort: "year", litOpen: new Set(),
+  precMax: 5000, precMode: "share", cap: 100, effScope: "target", effFrom: 1990, dsMode: "count",
+};
 const runs = D.runs;
 const baseRun = runs.find((r) => r.baseline);
 const modelRuns = runs.filter((r) => !r.baseline);
 const runColor = (r) => r.color_slot == null ? css("--text-2") : css(`--s${(r.color_slot % 8) + 1}`);
 const runShape = (r) => r.color_slot == null ? "circle" : SHAPES[r.color_slot % SHAPES.length];
 const regionOf = (sp) => D.target[sp];
+// Osprey and Adder: modelled, scored and submitted on the contest's 10 km cells.
+const isTen = (sp) => (D.ten_km || []).includes(sp);
+const VIEWS = D.profile.views || {};
+// Which records a view uses. "base": the 5 km records the pipeline reads (for the 10 km species, those
+// placed within 5 km). "10": the 10 km records. "5all": every record at 5 km, even those only placed to 10 km.
+function recSource(sp, res) {
+  if (!isTen(sp) || !VIEWS[sp]) return "base";
+  if (res === "10") return "10";
+  return state.prec === "all" ? "5all" : "base";
+}
+const cyOf = (sp, src) => src === "base" ? D.profile.cy[sp] : VIEWS[sp][src].cy;
+// Real 10 km cells (keys are 10 km blocks), not a display merge of 5 km cells.
+const realTen = (sp, res) => recSource(sp, res) === "10";
+// Switching to or from a 10 km species moves the maps to that species' contest grid.
+function setSpecies(sp) {
+  if (isTen(sp) !== isTen(state.species)) state.res = state.predGrid = isTen(sp) ? "10" : "5";
+  state.species = sp;
+}
+const LIT = D.literature || [];
 
 function devMean(run, sp) { const s = run.scores.filter((x) => x.species === sp); return s.length ? mean(s.map((x) => x.deviance)) : null; }
 function devYear(run, sp, y) { const s = run.scores.find((x) => x.species === sp && x.year === y); return s ? s.deviance : null; }
 function skill(dev, base) { return dev == null || base == null || base === 0 ? null : 1 - dev / base; }
 const backtestYears = [...new Set(runs.flatMap((r) => r.scores.map((s) => s.year)))].sort();
-
 function predFor(run, sp, year) { const a = run.pred[sp] && run.pred[sp][year]; return a ? a.map((v) => v == null ? null : v / D.p_scale) : null; }
 function recordedFor(sp, year) { return (D.recorded[sp] && D.recorded[sp][year]) || null; }
 
-// ------------------------------------------------------------------ Data tab
-function renderData() {
-  const sp = state.species, reg = regionOf(sp), sd = D.species_data[sp], yrs = D.years;
-  $("#t-cells").textContent = `${D.short[sp]}: ${reg} cells with a record, per year`;
-  barChart($("#c-cells"), yrs, sd.cells[reg], { unit: `${reg} cells recorded` });
-  const uk = yrs.map((_, i) => Object.values(sd.records).reduce((s, a) => s + a[i], 0));
-  barChart($("#c-records"), yrs, uk, { unit: "UK records" });
+// Records per cell: cell key -> sorted years with a record. Keys are 5 km cell indices, or 10 km blocks for "10".
+const yearsByCell = {};
+function cellYears(sp, res) {
+  const src = recSource(sp, res), k = `${sp}|${src}`;
+  if (!yearsByCell[k]) {
+    const m = new Map(), cy = cyOf(sp, src);
+    cy.c.forEach((c, j) => { if (!m.has(c)) m.set(c, []); m.get(c).push(Y0 + cy.y[j]); });
+    yearsByCell[k] = m;
+  }
+  return yearsByCell[k];
+}
+// Records in the selected years, per 5 km cell or per 10 km block: { key -> {n, last, years:Set} }.
+function recordsInRange(sp, res, from, to) {
+  const out = new Map(), real = realTen(sp, res);
+  for (const [c, ys] of cellYears(sp, res)) {
+    const key = res === "10" && !real ? blockOf(c) : c;
+    for (const y of ys) {
+      if (y < from || y > to) continue;
+      let e = out.get(key); if (!e) { e = { years: new Set() }; out.set(key, e); }
+      e.years.add(y);
+    }
+  }
+  for (const e of out.values()) { e.n = e.years.size; e.last = Math.max(...e.years); }
+  return out;
+}
 
-  const regIdx = D.regions.indexOf(reg);
-  const everTarget = sd.map.idx.filter((i) => C.region[i] === regIdx).length;
-  const last = yrs[yrs.length - 1];
-  const tiles = [
-    [sd.total_records.toLocaleString("en-GB"), "processed records (UK, 1970 onwards)"],
-    [sd.map.idx.length.toLocaleString("en-GB"), "UK cells ever recorded"],
-    [everTarget.toLocaleString("en-GB"), `${reg} cells ever recorded (of ${D.region_cells[reg].length.toLocaleString("en-GB")})`],
-    [String(sd.cells[reg][yrs.length - 1]), `${reg} cells recorded in ${last}`],
-  ];
-  const te = $("#tiles"); te.replaceChildren();
-  for (const [v, l] of tiles) { const d = document.createElement("div"); d.className = "tile"; const a = document.createElement("div"); a.className = "v"; a.textContent = v; const b = document.createElement("div"); b.className = "l"; b.textContent = l; d.append(a, b); te.appendChild(d); }
+// Environment layers: quantised bytes -> values (NaN = missing), cached.
+const envCache = {};
+function envValues(v, year) {
+  const e = D.profile.env.vars[v], key = e.static ? "static" : String(year);
+  const ck = `${v}|${key}`;
+  if (!envCache[ck]) {
+    const bin = atob(e.q[key]), out = new Float32Array(bin.length), span = e.hi - e.lo;
+    for (let i = 0; i < bin.length; i++) { const b = bin.charCodeAt(i); out[i] = b === 255 ? NaN : e.lo + b / 254 * span; }
+    envCache[ck] = out;
+  }
+  return envCache[ck];
+}
+function envYearFor(v) {
+  if (D.profile.env.vars[v].static) return null;
+  if (state.envYear !== "auto") return +state.envYear;
+  // Records in year t are paired with the environment of year t-1: use the node nearest to (to - 1).
+  const want = state.to - 1, nodes = D.profile.env.years;
+  return nodes.reduce((b, y) => Math.abs(y - want) < Math.abs(b - want) ? y : b, nodes[0]);
+}
+// Mann-Whitney AUC: chance that a recorded cell has a higher value than an unrecorded one.
+function aucOf(pos, neg) {
+  if (!pos.length || !neg.length) return null;
+  const all = pos.map((v) => [v, 1]).concat(neg.map((v) => [v, 0])).sort((a, b) => a[0] - b[0]);
+  let rankSum = 0;
+  for (let i = 0; i < all.length;) {
+    let j = i; while (j + 1 < all.length && all[j + 1][0] === all[i][0]) j++;
+    const r = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k++) if (all[k][1]) rankSum += r;
+    i = j + 1;
+  }
+  return (rankSum - pos.length * (pos.length + 1) / 2) / (pos.length * neg.length);
+}
+const median = (a) => quantile(a, 0.5);
 
-  const y0 = yrs[0], y1 = last;
-  const all = C.row.map((_, i) => i);
-  const highlight = new Set(D.region_cells[reg]);
-  const lastBy = new Map(sd.map.idx.map((i, k) => [i, k]));
-  drawMap($("#m-species"), {
-    extent: all, colorIdx: sd.map.idx, colors: sd.map.last.map((y) => rampColor((y - y0) / (y1 - y0))), highlight, maxH: 560,
-    hover: (i) => {
-      const k = lastBy.get(i), rows = [{ value: D.regions[C.region[i]], label: "" }];
-      if (k != null) rows.push({ value: String(sd.map.last[k]), label: "last year recorded" }, { value: String(sd.map.nyears[k]), label: "years with records" });
-      else rows.push({ value: "never", label: "recorded" });
-      return { title: `Cell ${C.grid_id[i]}`, rows };
-    },
-  });
-  rampLegend($("#r-species"), y0, y1, String);
-
-  const v = state.env, vals = D.env.map[v];
-  $("#t-env").textContent = `${envLabel(v)}, ${D.env.year}`;
-  const lo = quantile(vals, 0.01), hi = quantile(vals, 0.99);
-  drawMap($("#m-env"), {
-    extent: all, colorIdx: all, colors: vals.map((x) => x == null ? null : rampColor((x - lo) / (hi - lo || 1))), maxH: 420,
-    hover: (i) => ({ title: `Cell ${C.grid_id[i]} · ${D.regions[C.region[i]]}`, rows: [{ value: fmtN(vals[i]), label: envLabel(v) }] }),
-  });
-  rampLegend($("#r-env"), lo, hi, fmtN);
-  const series = D.env.series[v];
-  if (series) {
-    $("#n-env").textContent = `Map: the ${D.env.year} layer. Lines: yearly mean for the UK and the ${reg} target region.`;
-    legend($("#l-env"), [{ name: "UK", color: css("--s1"), shape: "circle", line: true }, { name: reg, color: css("--s2"), shape: "square", line: true }]);
-    lineChart($("#c-env"), D.env.years, [
-      { name: "UK", values: series.UK, color: css("--s1"), shape: "circle" },
-      { name: reg, values: series[reg], color: css("--s2"), shape: "square" }], { height: 200 });
-  } else {
-    $("#n-env").textContent = "Static layer: the same in every year.";
-    $("#l-env").replaceChildren();
-    $("#c-env").replaceChildren();
+// ------------------------------------------------------------------ literature cards
+function litForFig(fig) {
+  const out = [];
+  for (const e of LIT) {
+    if (e.species && e.species.length && !e.species.includes(state.species) && fig !== "pipeline") continue;
+    for (const p of e.points) if (p.figures.includes(fig)) out.push([e, p]);
+  }
+  return out;
+}
+function relBadge(e) { return el("span", { className: `badge ${e.relevance === "direct" ? "direct" : ""}`, textContent: e.relevance === "direct" ? "Direct" : "Indirect", title: e.relevance_note || "" }); }
+function renderLitCards(root) {
+  for (const box of root.querySelectorAll(".lit")) {
+    box.replaceChildren();
+    for (const [e, p] of litForFig(box.dataset.fig)) {
+      const d = el("details", {},
+        el("summary", {}, el("span", { textContent: `📄 ${p.title} ` }), el("span", { className: "who", textContent: `· ${e.short}` }), relBadge(e)),
+        el("p", { textContent: p.text }),
+        el("p", { className: "cmp", textContent: `→ ${p.compare}` }));
+      const links = el("div", { className: "links" });
+      const toLit = el("a", { href: `#literature/${e.id}`, textContent: "Literature summary" });
+      toLit.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: e.id }, toLit); });
+      links.appendChild(toLit);
+      const doi = (e.links || [])[0];
+      if (doi) links.appendChild(el("a", { href: doi.url, target: "_blank", rel: "noopener", textContent: `Original (${doi.label}) ↗` }));
+      if (p.env && state.env !== p.env && D.profile.env.vars[p.env] && box.dataset.fig.startsWith("sp-")) {
+        const b = el("button", { textContent: `Show ${envLabel(p.env)}` });
+        b.addEventListener("click", () => { state.env = p.env; syncFilters(); render(); });
+        links.appendChild(b);
+      }
+      d.appendChild(links);
+      box.appendChild(d);
+    }
   }
 }
 
-// ------------------------------------------------------------------ Results tab
+// ------------------------------------------------------------------ 1 Data › Species profile
+// Year range: one track with two handles; labels follow the handles, and merge when they would overlap.
+function syncYears() {
+  const f = $("#y-from"), t = $("#y-to"), n = Y1 - Y0 || 1, box = $(".yr");
+  // Vertical beside the maps; horizontal above them on narrow screens.
+  const vert = !matchMedia("(max-width: 1000px)").matches;
+  box.classList.toggle("v", vert);
+  f.value = state.from; t.value = state.to;
+  // The handle nearer the top end goes on top, so two handles at the same year can still be pulled apart.
+  f.style.zIndex = state.from > Y0 + n / 2 ? 3 : 1; t.style.zIndex = 2;
+  const pf = (state.from - Y0) / n, pt = (state.to - Y0) / n;
+  const fill = $("#yr-fill").style;
+  if (vert) { fill.left = ""; fill.width = ""; fill.top = `${pf * 100}%`; fill.height = `${(pt - pf) * 100}%`; }
+  else { fill.height = ""; fill.top = ""; fill.left = `${pf * 100}%`; fill.width = `${(pt - pf) * 100}%`; }
+  const len = (vert ? box.clientHeight : box.clientWidth) || 320;
+  const at = (p) => `calc(8px + ${p} * (100% - 16px))`;
+  const place = (b, p) => { if (vert) { b.style.top = at(p); b.style.left = ""; } else { b.style.left = at(p); b.style.top = ""; } };
+  const bf = $("#yb-from"), bt = $("#yb-to");
+  const close = (pt - pf) * (len - 16) < (vert ? 18 : 40);
+  if (state.from === state.to || close) {
+    bf.textContent = state.from === state.to ? String(state.from) : `${state.from}–${state.to}`;
+    place(bf, (pf + pt) / 2); bt.hidden = true;
+  } else {
+    bf.textContent = String(state.from); place(bf, pf);
+    bt.textContent = String(state.to); place(bt, pt); bt.hidden = false;
+  }
+  for (const [id, y] of [["#yr-lo", Y0], ["#yr-hi", Y1]]) { const e = $(id); e.textContent = String(y); e.style.left = ""; e.style.top = ""; e.style.right = ""; }
+  if (!vert) $("#yr-hi").style.right = "0";
+  // In the horizontal layout, hide an end label when a handle label sits on top of it.
+  $("#yr-lo").style.visibility = !vert && pf * (len - 16) < 30 ? "hidden" : "visible";
+  $("#yr-hi").style.visibility = !vert && (1 - pt) * (len - 16) < 30 ? "hidden" : "visible";
+  // Ticks mark the years with records; the other years cannot be chosen.
+  const yd = dataYears(state.species), key = `${state.species}|${recSource(state.species, state.res)}|${vert}`;
+  if ($("#yr-ticks").dataset.key !== key) {
+    $("#yr-ticks").dataset.key = key;
+    $("#yr-ticks").replaceChildren(...yd.map((y) => { const i = el("i"); i.style[vert ? "top" : "left"] = `${(y - Y0) / n * 100}%`; return i; }));
+    const have = new Set(yd);
+    fillSelect($("#y-single"), [["range", "Range"], ...YEARS.slice().reverse().map((y) => [String(y), have.has(y) ? String(y) : `${y} (no records)`])], "range");
+    for (const o of $("#y-single").options) if (o.value !== "range" && !have.has(+o.value)) o.disabled = true;
+  }
+  $("#y-single").value = state.from === state.to ? String(state.from) : "range";
+}
+// Years with at least one record of the species (any cell).
+const dataYearsCache = {};
+function dataYears(sp) {
+  const src = recSource(sp, state.res), k = `${sp}|${src}`;
+  if (!dataYearsCache[k]) dataYearsCache[k] = [...new Set(cyOf(sp, src).y)].sort((a, b) => a - b).map((j) => Y0 + j);
+  return dataYearsCache[k];
+}
+// Nearest year with records, searching down (dir -1) or up (+1) first.
+function snapYear(sp, y, dir) {
+  const yd = dataYears(sp); if (!yd.length) return y;
+  const down = yd.filter((v) => v <= y).pop(), up = yd.find((v) => v >= y);
+  if (down === y) return y;
+  return dir < 0 ? (down ?? up) : (up ?? down);
+}
+// Keep the range on years with records, e.g. after the species changes.
+function snapRange(sp) {
+  let f = snapYear(sp, state.from, +1), t = snapYear(sp, state.to, -1);
+  if (f > t) f = t = snapYear(sp, state.to, -1);
+  state.from = f; state.to = t;
+}
+// 10 km value of each block over the given 5 km cells, combined as data.py does: elevation_range
+// takes the maximum, every other layer the mean. Returns Map(block -> value), skipping missing values.
+const aggWord = (v) => v === "elevation_range" ? "maximum" : "mean";
+function blockAgg(cells, valueOf, v) {
+  const acc = new Map(), useMax = v === "elevation_range";
+  for (const i of cells) {
+    const x = valueOf(i); if (x == null || Number.isNaN(x)) continue;
+    const b = blockOf(i), e = acc.get(b);
+    if (!e) acc.set(b, [x, 1]); else { e[0] = useMax ? Math.max(e[0], x) : e[0] + x; e[1]++; }
+  }
+  const out = new Map();
+  for (const [b, [t, n]] of acc) out.set(b, useMax ? t : t / n);
+  return out;
+}
+// Banner above the profile: how the 10 km species' records are shown.
+function resNote(sp, src) {
+  const nb = $("#res-note");
+  nb.hidden = !isTen(sp) || !VIEWS[sp];
+  if (nb.hidden) return;
+  const vw = VIEWS[sp], name = D.short[sp], precise = D.species_data[sp].total_records, any = vw["5all"].total_records;
+  nb.classList.toggle("info", src === "10");
+  const set = (strong, rest) => nb.replaceChildren(el("strong", { textContent: strong }), document.createTextNode(" " + rest));
+  if (src === "10") set(`${name} is modelled, scored and submitted on the contest's 10 km cells.`,
+    `Records: the v2 10 km file (${fmtInt(vw["10"].total_records)}). The outline is the ${fmtInt(vw["10"].n_target)} ${D.target[sp]} 10 km cells the run scores (${vw["10"].border_rule} rule).`);
+  else if (src === "base") set(`At 5 km only records placed within 5 km are kept: ${fmtInt(precise)} of ${fmtInt(any)} (${fmtPctFine(precise / any)}).`,
+    `Most ${name} records are only placed to a 10 km square. Choose Resolution 10 km to see them all, or Precision "All records".`);
+  else set(`All records: ${fmtPctFine(1 - precise / any)} of these ${fmtInt(any)} records are placed less precisely than 5 km, almost all to a 10 km square.`,
+    "Their 5 km cell is a guess (false precision): read the map for where the species is, not for which 5 km cell. The model uses 10 km cells.");
+}
+const linked = [];   // the three linked maps: { cv, top, g }
+let hoverInfo = null;
+function setHover(i) {
+  for (const m of linked) {
+    m.top.clearRect(0, 0, m.g.cw, m.g.ch);
+    if (i == null) continue;
+    const ten = state.res === "10";
+    const row = ten ? blockRow(blockOf(i)) + 1 : C.row[i], col = ten ? blockCol(blockOf(i)) : C.col[i], size = ten ? 2 : 1;
+    const [x, y] = cellXY(m.g, row, col), w = size * m.g.s;
+    m.top.lineWidth = 2; m.top.strokeStyle = css("--surface"); m.top.strokeRect(x - 2, y - 2, w + 4, w + 4);
+    m.top.strokeStyle = css("--text"); m.top.strokeRect(x - 1, y - 1, w + 2, w + 2);
+  }
+}
+function wireLinked(cv, g, top) {
+  linked.push({ cv, g, top });
+  cv.addEventListener("pointermove", (ev) => {
+    const i = cellFromEvent(cv, g, ev);
+    if (i == null) { setHover(null); hideTip(); return; }
+    setHover(i); const t = hoverInfo(i); showTip(ev, t.title, t.rows);
+  });
+  cv.addEventListener("pointerleave", () => { setHover(null); hideTip(); });
+}
+
+function renderProfile() {
+  const sp = state.species, reg = regionOf(sp), sd = D.species_data[sp], ten = state.res === "10";
+  snapRange(sp);
+  const src = recSource(sp, state.res), real = src === "10", vw = src === "base" ? null : VIEWS[sp][src];
+  resNote(sp, src);
+
+  // Tiles (all years)
+  const regIdx = D.regions.indexOf(reg), last = Y1;
+  const everTarget = sd.map.idx.filter((i) => C.region[i] === regIdx).length;
+  const cellUnit = real ? "10 km cells" : "5 km cells";
+  const recLabel = src === "10" ? "records in the v2 10 km file" : src === "5all" ? "records at 5 km, any precision" : isTen(sp) ? "records placed within 5 km" : "processed records";
+  const tiles = [
+    [fmtInt(vw ? vw.total_records : sd.total_records), `${recLabel} (UK, ${Y0}–${Y1})`],
+    [fmtInt(vw ? vw.ever_cells : sd.map.idx.length), `UK ${cellUnit} ever recorded`],
+    [fmtInt(vw ? vw.ever_target : everTarget), `${reg} ${cellUnit} ever recorded (of ${fmtInt(vw ? vw.n_target : D.region_cells[reg].length)}${real ? ` scored, ${vw.border_rule} rule` : ""})`],
+    [String(vw ? vw.target_cells[YEARS.length - 1] : sd.cells[reg][YEARS.length - 1]), `${reg} ${cellUnit} recorded in ${last}`],
+  ];
+  $("#tiles").replaceChildren(...tiles.map(([v, l]) => el("div", { className: "tile" }, el("div", { className: "v", textContent: v }), el("div", { className: "l", textContent: l }))));
+
+  // Controls
+  syncYears();
+  for (const b of $("#v-extent").children) b.setAttribute("aria-pressed", String(b.dataset.v === state.extent));
+  for (const b of $("#ov-style").children) b.setAttribute("aria-pressed", String(b.dataset.v === state.ovStyle));
+  $("#rec-mode").value = state.recMode; $("#ov-alpha").value = Math.round(state.ovAlpha * 100);
+  const ev = D.profile.env.vars[state.env];
+  fillSelect($("#env-layer"), D.env.vars.filter((v) => D.profile.env.vars[v]).map((v) => [v, envLabel(v)]), state.env);
+  fillSelect($("#env-year"), ev.static ? [["auto", "Static (all years)"]] :
+    [["auto", `Auto (${envYearFor(state.env)})`], ...D.profile.env.years.map((y) => [String(y), String(y)])], ev.static ? "auto" : state.envYear);
+  $("#env-year").disabled = ev.static;
+
+  // Shared geometry: all three maps use the same extent and cell size.
+  // At 10 km the target is the 10 km cells the run scores, drawn as their 5 km cells.
+  const all = Array.from({ length: NCELL }, (_, i) => i);
+  const target = real ? (() => { const tb = new Set(vw.target_blocks); return new Set(all.filter((i) => tb.has(blockOf(i)))); })() : new Set(D.region_cells[reg]);
+  const extent = state.extent === "target" ? [...target] : all;
+  const width = Math.min(...["#m-rec", "#m-env", "#m-ov"].map((s) => $(s).clientWidth || 360));
+  // Fit the maps in the window: each card's heading and controls take about 120 px above the canvas, the legend below.
+  const fitH = Math.max(300, Math.min(state.extent === "target" ? 420 : 560, innerHeight - 230));
+  const g = geometry(extent, Math.max(200, width), fitH);
+  // The vertical year slider spans about the maps' height, and the whole year panel fits in the window.
+  if (!matchMedia("(max-width: 1000px)").matches) $(".yr").style.height = `${Math.max(180, Math.min(420, g.ch - 60, innerHeight - 340))}px`; else $(".yr").style.height = "";
+  syncYears();
+  const rec = recordsInRange(sp, state.res, state.from, state.to);
+  const span = Math.max(1, state.to - state.from);
+  const recColor = (e) => state.recMode === "any" ? css("--rec4")
+    : state.recMode === "count" ? rampColor(0.15 + 0.85 * (e.n - 1) / Math.max(1, state.to - state.from), "rec")
+    : rampColor(0.15 + 0.85 * (e.last - state.from) / span, "rec");
+  const ctxA = css("--context"), ctxB = css("--context-2"), outline = css("--text-2");
+  const v = state.env, ey = envYearFor(v), vals = envValues(v, ey);
+  const envColor = (i) => Number.isNaN(vals[i]) ? null : rampColor((vals[i] - ev.c0) / (ev.c1 - ev.c0 || 1));
+  const paintRecords = (ctx, style) => {
+    for (const [key, e] of rec) {
+      if (ten) {
+        if (style === "fill") { paintBlock(ctx, g, key, recColor(e)); continue; }
+        const [x, y] = cellXY(g, blockRow(key) + 1, blockCol(key));
+        drawMark(ctx, x, y, 2 * g.s, style);
+      } else {
+        if (!inView(g, key)) continue;
+        if (style === "fill") { paintCells(ctx, g, [key], () => recColor(e)); continue; }
+        const [x, y] = cellXY(g, C.row[key], C.col[key]);
+        drawMark(ctx, x, y, g.s, style);
+      }
+    }
+  };
+  const drawMark = (ctx, x, y, s, style) => {
+    if (style === "outline") { ctx.strokeStyle = css("--rec4"); ctx.lineWidth = Math.max(1.2, s * 0.22); ctx.strokeRect(x + ctx.lineWidth / 2, y + ctx.lineWidth / 2, s - ctx.lineWidth, s - ctx.lineWidth); return; }
+    const r = Math.max(1.6, s * 0.36);
+    ctx.fillStyle = css("--rec4"); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, r, 0, 2 * Math.PI); ctx.stroke(); ctx.fill();
+  };
+
+  linked.length = 0;
+  // ① Records
+  let m = canvases($("#m-rec"), g);
+  paintCells(m.ctx, g, all, (i) => target.has(i) ? ctxB : ctxA);
+  paintRecords(m.ctx, "fill");
+  outlineRegion(m.ctx, g, target, outline);
+  wireLinked(m.cv, g, m.top);
+  // ② Environment
+  m = canvases($("#m-env"), g);
+  paintCells(m.ctx, g, all, (i) => envColor(i) || ctxA);
+  outlineRegion(m.ctx, g, target, css("--text"), css("--surface"));
+  wireLinked(m.cv, g, m.top);
+  // ③ Overlay
+  m = canvases($("#m-ov"), g);
+  paintCells(m.ctx, g, all, () => ctxA);
+  m.ctx.globalAlpha = state.ovAlpha; paintCells(m.ctx, g, all, envColor); m.ctx.globalAlpha = 1;
+  paintRecords(m.ctx, state.ovStyle);
+  outlineRegion(m.ctx, g, target, css("--text"), css("--surface"));
+  wireLinked(m.cv, g, m.top);
+
+  const rangeTxt = state.from === state.to ? String(state.from) : `${state.from}–${state.to}`;
+  const envTxt = `${envLabel(v)}${ey ? `, ${ey}` : ""}`;
+  hoverInfo = (i) => {
+    const key = ten ? blockOf(i) : i, e = rec.get(key);
+    const title = ten ? `10 km cell ${key + 1} · ${D.regions[C.region[i]]}` : `Cell ${C.grid_id[i]} · ${D.regions[C.region[i]]}`;
+    const rows = e ? [{ value: String(e.n), label: `year${e.n > 1 ? "s" : ""} with a record in ${rangeTxt}`, color: css("--rec4") }, { value: String(e.last), label: "last year recorded" }]
+      : [{ value: "none", label: `recorded in ${rangeTxt}`, color: css("--rec4") }];
+    rows.push({ value: Number.isNaN(vals[i]) ? "–" : `≈ ${fmtN(vals[i])}`, label: envTxt + (ten ? " (this 5 km cell)" : ""), color: css("--seq4") });
+    return { title, rows };
+  };
+
+  // Legends
+  const tgt = legendItem("outline", null, `${reg} (target)`);
+  const nRec = rec.size, unit = ten ? "10 km cells" : "cells";
+  if (state.recMode === "any") $("#r-rec").replaceChildren(legendItem("sw", css("--rec4"), `recorded in ${rangeTxt} (${fmtInt(nRec)} ${unit})`), tgt);
+  else if (state.recMode === "count") rampLegend($("#r-rec"), 1, state.to - state.from + 1, (x) => `${x} yr`, "rec", [tgt]);
+  else rampLegend($("#r-rec"), state.from, state.to, String, "rec", [tgt]);
+  rampLegend($("#r-env"), ev.c0, ev.c1, fmtN, "seq", [legendItem("outline", null, "target")]);
+  $("#r-ov").replaceChildren(legendItem(state.ovStyle === "dots" ? "ring" : "outline", state.ovStyle === "dots" ? css("--rec4") : null, `recorded in ${rangeTxt}`));
+  if (state.ovStyle === "outline") $("#r-ov").lastChild.firstChild.style.borderColor = css("--rec4");
+  const bar = el("span", { className: "bar", style: "width:70px" }); bar.style.background = rampCss("seq");
+  $("#r-ov").append(el("span", { className: "item", style: "margin-left:8px" }, bar, el("span", { textContent: envLabel(v).replace(/ \(.*\)$/, "") })));
+
+  // Recorded vs other cells: 5 km cells, or real 10 km cells (their 5 km values combined as data.py does).
+  const pos = [], neg = [];
+  if (real) {
+    const agg = blockAgg(extent, (i) => vals[i], v);
+    for (const [b, x] of agg) (rec.has(b) ? pos : neg).push(x);
+  } else {
+    const recCells = recordsInRange(sp, "5", state.from, state.to);
+    for (const i of extent) { const x = vals[i]; if (Number.isNaN(x)) continue; (recCells.has(i) ? pos : neg).push(x); }
+  }
+  const where = state.extent === "target" ? reg : "UK";
+  $("#t-dist").textContent = `${envLabel(v)}: recorded vs other cells`;
+  $("#n-dist").textContent = `${where} ${real ? `10 km cells (${aggWord(v)} of their 5 km cells)` : "5 km cells"}; records ${rangeTxt}; environment ${ey || "static"}. AUC = chance that a recorded cell has a higher value than an unrecorded one (0.5 = no difference). Screening only: survey effort and range limits shape it too.`;
+  if (pos.length < 3) {
+    $("#s-dist").replaceChildren(); $("#l-dist").replaceChildren();
+    empty($("#c-dist"), `Fewer than 3 recorded cells in ${where} for ${rangeTxt}.`);
+  } else {
+    const auc = aucOf(pos, neg), mp = median(pos), mn = median(neg);
+    $("#s-dist").replaceChildren(
+      el("span", {}, el("strong", { textContent: auc.toFixed(2) }), document.createTextNode("AUC")),
+      el("span", {}, el("strong", { textContent: fmtN(mp) }), document.createTextNode("median, recorded")),
+      el("span", {}, el("strong", { textContent: fmtN(mn) }), document.createTextNode("median, other")),
+      el("span", {}, el("strong", { textContent: fmtInt(pos.length) }), document.createTextNode(`recorded of ${fmtInt(pos.length + neg.length)} cells`)));
+    const lo = Math.min(quantile(pos, 0.005), quantile(neg, 0.005)), hi = Math.max(quantile(pos, 0.995), quantile(neg, 0.995));
+    const nb = 28, edges = Array.from({ length: nb + 1 }, (_, k) => lo + (hi - lo || 1) * k / nb);
+    const bin = (x) => Math.max(0, Math.min(nb - 1, Math.floor((x - lo) / (hi - lo || 1) * nb)));
+    const cp = new Array(nb).fill(0), cn = new Array(nb).fill(0);
+    pos.forEach((x) => cp[bin(x)]++); neg.forEach((x) => cn[bin(x)]++);
+    legend($("#l-dist"), [{ name: "recorded cells", color: css("--rec4"), shape: "circle", line: true }, { name: "other cells", color: css("--context-2"), box: true }]);
+    distChart($("#c-dist"), edges, cn.map((c) => c / neg.length), cp.map((c) => c / pos.length), { xlabel: envLabel(v), nRec: cp, nOther: cn });
+  }
+
+  // Cells recorded per year in the target region (5 km cells, or 10 km cells holding a target-region record)
+  let perYear;
+  if (vw) perYear = vw.target_cells;
+  else if (ten) {
+    const sets = YEARS.map(() => new Set());
+    for (const [c, ys] of cellYears(sp, state.res)) if (target.has(c)) for (const y of ys) sets[y - Y0].add(blockOf(c));
+    perYear = sets.map((s) => s.size);
+  } else perYear = sd.cells[reg];
+  $("#t-cells").textContent = `${D.short[sp]}: ${reg} ${ten ? "10 km cells" : "cells"} with a record, per year`;
+  $("#n-cells").textContent = (real ? `The ${reg} 10 km cells the run scores (${vw.border_rule} rule) with at least one record: the contest's target.`
+    : ten ? `10 km cells holding at least one recorded ${reg} 5 km cell. Display only: this species is scored on 5 km cells.`
+    : src === "5all" ? "Distinct 5 km cells with at least one record, of any precision."
+    : "Distinct 5 km cells with at least one processed record.") + " Bright bars = selected years.";
+  barChart($("#c-cells"), YEARS, perYear, { unit: `${reg} ${ten ? "10 km cells" : "cells"} recorded`, fill: css("--rec4"), active: (i) => YEARS[i] >= state.from && YEARS[i] <= state.to });
+
+  // Records by month, selected years
+  const mo = D.profile.months[sp], counts = new Array(12).fill(0);
+  mo.n.forEach((row, k) => { const y = mo.y0 + k; if (y >= state.from && y <= state.to) row.forEach((c, j) => counts[j] += c); });
+  const tot = counts.reduce((a, b) => a + b, 0);
+  $("#t-season").textContent = `${D.short[sp]}: records by month, ${rangeTxt}`;
+  $("#n-season").textContent = `Share of UK processed records with a known month (${fmtInt(tot)} records${mo.no_month ? `; ${fmtInt(mo.no_month)} records in ${Y0}–${Y1} have no month` : ""}).` +
+    (isTen(sp) ? " Months come from the v2 10 km file (every record) at both resolutions." : "");
+  if (!tot) empty($("#c-season"), `No dated records in ${rangeTxt}.`);
+  else barChart($("#c-season"), MONTHS, counts.map((c) => c / tot), { fill: css("--rec4"), fmt: (x) => `${Math.round(x * 100)}%`, height: 200,
+    tipRows: (i) => [{ value: fmtPct(counts[i] / tot), label: "of records", color: css("--rec4") }, { value: fmtInt(counts[i]), label: "records" }] });
+
+  const uk = vw ? vw.uk_records : YEARS.map((_, i) => Object.values(sd.records).reduce((s, a) => s + a[i], 0));
+  barChart($("#c-records"), YEARS, uk, { unit: "UK records", fill: css("--rec4"), active: (i) => YEARS[i] >= state.from && YEARS[i] <= state.to });
+}
+
+// ------------------------------------------------------------------ 2 Predictors
+// ------------------------------------------------------------------ 1 Data › Data & bias
+const B = D.bias || {};
+function segButtons(elm, items, value, set) {
+  elm.replaceChildren(...items.map(([v, l]) => {
+    const b = el("button", { type: "button", textContent: l });
+    b.setAttribute("aria-pressed", String(v === value));
+    b.addEventListener("click", () => { set(v); render(); });
+    return b;
+  }));
+}
+function ranks(a) {
+  const idx = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = new Array(a.length);
+  for (let i = 0; i < idx.length;) {
+    let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+    for (let k = i; k <= j; k++) r[idx[k][1]] = (i + j) / 2 + 1;
+    i = j + 1;
+  }
+  return r;
+}
+function spearman(a, b) {
+  if (a.length < 4) return null;
+  const ra = ranks(a), rb = ranks(b), ma = mean(ra), mb = mean(rb);
+  let num = 0, da = 0, db = 0;
+  ra.forEach((v, i) => { num += (v - ma) * (rb[i] - mb); da += (v - ma) ** 2; db += (rb[i] - mb) ** 2; });
+  return da && db ? num / Math.sqrt(da * db) : null;
+}
+const diff = (a) => a.slice(1).map((v, i) => v - a[i]);
+const fmtRho = (v) => v == null ? "–" : v.toFixed(2);
+const PREC_EDGES = [10, 100, 1000, 2000, 5000, 7072, Infinity, NaN];
+const precKept = (row, max) => row.reduce((a, n, i) => a + (PREC_EDGES[i] <= max ? n : 0), 0);
+function effortStats(sp, scope, from) {
+  const e = B.effort && B.effort[sp] && B.effort[sp][scope];
+  if (!e) return null;
+  const i0 = Math.max(0, from - Y0), s = e.species.slice(i0), f = e.effort.slice(i0), b = e.both.slice(i0);
+  return { xs: YEARS.slice(i0), s, f, b, rho: spearman(s, f), rhoD: spearman(diff(s), diff(f)) };
+}
+// The record file the run models from: the organisers' file at 5 km, the v2 10 km file for the 10 km species.
+const pipelineFile = (sp) => isTen(sp) ? "v2 file, 10 km grid" : "Organisers' processed file";
+
+function renderBiasOverview() {
+  const rows = D.species.map((sp) => {
+    const r = B.raw && B.raw.species[sp], c = B.cap && B.cap.species[sp], e = effortStats(sp, "target", state.effFrom);
+    const clean = r ? r.steps[4][1] : null, old = r ? r.steps[6][1] : null;
+    const blurred = r ? r.prec.reduce((a, row) => a + row[5], 0) : null;
+    const cap = c && (state.cap == null ? { lost: 0 } : c.caps[String(state.cap)]);
+    const fr = r && r.files.find(([l]) => l === pipelineFile(sp));
+    return { sp, clean, keptOld: clean ? old / clean : null, file: fr ? fr[1] : null, blurred: clean ? blurred / clean : null,
+      top1: c ? c.top1 : null, lost: cap ? cap.lost / c.cell_years : null, rhoD: e ? e.rhoD : null };
+  });
+  const cols = [
+    ["Species (target region)", null],
+    ["Clean records", "Records 1970–2025 after the year, verification, duplicate and coordinate steps"],
+    ["Blurred to 10 km", "Share of clean records whose uncertainty is a 10 km square (7,071 m)"],
+    ["Kept at ≤ 5 km", "Share of clean records that pass the organisers' 5,000 m uncertainty rule"],
+    ["File the run reads", "Rows in the record file the run models from: the organisers' processed file, or the v2 10 km file for Osprey and Adder"],
+    ["Busiest 1% of cells", "Share of all records in the busiest 1% of cells"],
+    [state.cap == null ? "Cell-years lost, no cap" : `Cell-years lost, cap ${state.cap}`, "Expected share of recorded cell-years lost under a pooled records-per-cell cap"],
+    [`Effort ρ (changes, ${state.effFrom}–${Y1})`, "Spearman correlation of year-to-year changes: species cells against other-species cells, target region"],
+  ];
+  const t = el("table");
+  t.appendChild(el("tr", {}, ...cols.map(([h, tt]) => el("th", { textContent: h, title: tt || "" }))));
+  for (const r of rows) {
+    const tr = el("tr", {},
+      el("td", { textContent: `${D.short[r.sp]} (${D.target[r.sp]})` }),
+      el("td", { textContent: r.clean == null ? "–" : fmtInt(r.clean) }),
+      el("td", { textContent: fmtPct(r.blurred) }),
+      el("td", { textContent: fmtPct(r.keptOld) }),
+      el("td", { textContent: r.file == null ? "–" : fmtInt(r.file) }),
+      el("td", { textContent: fmtPct(r.top1) }),
+      el("td", { textContent: r.lost == null ? "–" : `${(r.lost * 100).toFixed(1)}%` }),
+      el("td", { textContent: fmtRho(r.rhoD) }));
+    for (const td of tr.children) { td.classList.add("cell"); if (r.sp === state.species) td.classList.add("sel-row"); }
+    tr.addEventListener("click", () => { setSpecies(r.sp); syncFilters(); render(); });
+    t.appendChild(tr);
+  }
+  $("#t-bias").replaceChildren(t);
+}
+
+function renderFunnel(sp) {
+  const r = B.raw && B.raw.species[sp];
+  $("#t-funnel").textContent = `Filtering funnel: ${D.short[sp]}`;
+  if (!r) { $("#n-funnel").textContent = ""; empty($("#c-funnel"), "No raw download for this species"); return; }
+  $("#n-funnel").textContent = `Records left after each step of the raw NBN download. The two uncertainty rules are alternatives; the last rows are the processed files. ` +
+    (isTen(sp) ? "The run models from the v2 10 km file; its effort features also use the v2 5 km file, keeping records within 5 km." : "The run reads the organisers' file.");
+  const rows = [...r.steps.map(([l, n], i) => ({ l, n, kind: i >= 5 ? "rule" : "step" })),
+    ...r.files.filter(([, n]) => n != null).map(([l, n]) => ({ l, n, kind: "file" }))];
+  const base = r.steps[1][1], hi = Math.max(...rows.map((x) => x.n));
+  const rowH = 26, f = frame($("#c-funnel"), rows.length * rowH + 10, { l: 236, r: 110, t: 4, b: 6 });
+  const color = { step: css("--s1"), rule: css("--s4"), file: css("--s3") };
+  rows.forEach((x, i) => {
+    const yy = f.m.t + i * rowH, w = Math.max(1, x.n / hi * f.iw), rr = Math.min(4, w);
+    if (i && rows[i - 1].kind !== x.kind) sv("line", { x1: 8, x2: f.W - 8, y1: yy, y2: yy, stroke: css("--grid") }, f.svg);
+    const reads = x.kind === "file" && x.l === pipelineFile(sp);
+    txt(f.svg, f.m.l - 8, yy + rowH / 2 + 4, x.l, { "text-anchor": "end", fill: css("--text"), "font-size": 11.5, "font-weight": reads ? 650 : 400 });
+    sv("path", { d: `M${f.m.l},${yy + 4}h${w - rr}q${rr},0 ${rr},${rr}v${rowH - 8 - 2 * rr}q0,${rr} ${-rr},${rr}h${-(w - rr)}Z`, fill: color[x.kind] }, f.svg);
+    txt(f.svg, f.m.l + w + 6, yy + rowH / 2 + 4, `${fmtInt(x.n)}${i ? ` · ${fmtPct(x.n / base)}` : ""}${reads ? "  ← pipeline" : ""}`, { fill: css("--text-2") });
+    const hit = sv("rect", { x: 0, y: yy, width: f.W, height: rowH, fill: "transparent" }, f.svg);
+    hit.addEventListener("pointermove", (ev) => showTip(ev, x.l, [
+      { value: fmtInt(x.n), label: "records", color: color[x.kind] },
+      ...(i ? [{ value: fmtPct(x.n / base), label: `of records ${Y0}–${Y1}` }] : [])]));
+    hit.addEventListener("pointerleave", hideTip);
+  });
+}
+
+function renderPrecision(sp) {
+  const r = B.raw && B.raw.species[sp];
+  $("#t-prec").textContent = `Coordinate precision: ${D.short[sp]}`;
+  segButtons($("#prec-max"), [[1000, "1 km"], [2000, "2 km"], [5000, "5 km (organisers)"], [7072, "10 km (v2)"]], state.precMax, (v) => { state.precMax = v; });
+  segButtons($("#prec-mode"), [["share", "Share"], ["count", "Count"]], state.precMode, (v) => { state.precMode = v; });
+  if (!r) { empty($("#c-prec"), "No raw download for this species"); $("#s-prec").replaceChildren(); $("#l-prec").replaceChildren(); return; }
+  const y0 = B.raw.y0, xs = r.prec.map((_, i) => y0 + i);
+  const colors = [0, 1, 2, 3, 4, 5].map((i) => rampColor((i + 1) / 6, "seq")).concat([css("--s8"), css("--context-2")]);
+  const layers = B.raw.prec_labels.map((name, k) => ({ name, color: colors[k], values: r.prec.map((row) => row[k]), dim: !(PREC_EDGES[k] <= state.precMax) }))
+    .filter((l) => l.values.some((v) => v));
+  stackedBars($("#c-prec"), xs, layers, { share: state.precMode === "share", unit: "records" });
+  legend($("#l-prec"), layers.map((l) => ({ name: l.name, color: l.color, box: true })));
+  const all = r.prec.reduce((a, row) => a + row.reduce((x, y) => x + y, 0), 0), kept = r.prec.reduce((a, row) => a + precKept(row, state.precMax), 0);
+  const recent = r.prec.slice(-10), rAll = recent.reduce((a, row) => a + row.reduce((x, y) => x + y, 0), 0), rKept = recent.reduce((a, row) => a + precKept(row, state.precMax), 0);
+  $("#s-prec").replaceChildren(
+    el("span", {}, el("strong", { textContent: fmtPct(kept / all) }), `kept (${fmtInt(kept)} of ${fmtInt(all)})`),
+    el("span", {}, el("strong", { textContent: fmtPct(rAll ? rKept / rAll : null) }), `kept in ${Y1 - 9}–${Y1}`));
+}
+
+function renderHotspots(sp) {
+  const c = B.cap && B.cap.species[sp];
+  $("#t-hot").textContent = `Hotspots and the records-per-cell cap: ${D.short[sp]}`;
+  const capEl = $("#cap"), caps = (B.cap && B.cap.caps) || [];
+  capEl.max = caps.length; capEl.value = state.cap == null ? caps.length : Math.max(0, caps.indexOf(state.cap));
+  $("#cap-label").textContent = state.cap == null ? "No cap" : `${state.cap} per cell`;
+  if (!c) { $("#n-hot").textContent = "Needs data/sampling_bias/cell_year_counts.csv."; for (const id of ["#s-hot", "#c-lorenz", "#s-cap", "#c-cap", "#l-cap"]) $(id).replaceChildren(); return; }
+  $("#n-hot").textContent = `v2 filters (uncertainty ≤ 7,072 m), ${c.resolution} cells, ${Y0}–${Y1}, from data/sampling_bias/. ` +
+    "The cap keeps at most N records per cell, drawn from all years together, as in the organisers' R script. Values are expectations over that random draw. A cap per cell and year never loses a recorded cell-year.";
+  $("#s-hot").replaceChildren(
+    el("span", {}, el("strong", { textContent: fmtPct(c.top1) }), `of records in the busiest ${c.top1_cells} cells (1%)`),
+    el("span", {}, el("strong", { textContent: fmtN(c.median) }), "median records per cell"),
+    el("span", {}, el("strong", { textContent: fmtInt(c.max) }), "in the busiest cell"));
+  const others = D.species.filter((s) => s !== sp && B.cap.species[s]).map((s) => ({ name: D.short[s], color: css("--context-2"), pts: B.cap.species[s].lorenz, width: 1.2 }));
+  lorenzChart($("#c-lorenz"), [...others, { name: D.short[sp], color: css("--s1"), pts: c.lorenz, width: 2.5 }], { height: 200 });
+  const xs = c.recorded_year.map((_, i) => B.cap.y0 + i);
+  const k = state.cap == null ? null : c.caps[String(state.cap)];
+  const lost = k ? k.lost_year : xs.map(() => 0);
+  const keep = c.recorded_year.map((v, i) => v - lost[i]);
+  $("#s-cap").replaceChildren(
+    el("span", {}, el("strong", { textContent: k ? fmtPct(k.kept) : "100%" }), "of records kept"),
+    el("span", {}, el("strong", { textContent: k ? fmtInt(k.cells_over) : "0" }), "cells over the cap"),
+    el("span", {}, el("strong", { textContent: k ? fmtN(k.lost) : "0" }), `recorded cell-years lost (${k ? (k.lost / c.cell_years * 100).toFixed(1) : "0.0"}% of ${fmtInt(c.cell_years)})`));
+  const layers = [{ name: "Recorded cell-years kept", color: css("--s1"), values: keep }, { name: "Lost to the cap (expected)", color: css("--bad"), values: lost }];
+  legend($("#l-cap"), layers.map((l) => ({ name: l.name, color: l.color, box: true })));
+  stackedBars($("#c-cap"), xs, layers, { unit: "recorded cell-years", height: 200 });
+}
+
+function renderEffort(sp) {
+  const reg = regionOf(sp);
+  $("#t-effort").textContent = `Occupancy against recording effort: ${D.short[sp]}`;
+  $("#n-effort").textContent = "Effort proxy: cells where any of the other eight species was recorded that year. Both lines are relative to their own mean over the years shown. Uses the records the pipeline reads.";
+  segButtons($("#eff-scope"), [["target", reg], ["uk", "UK"]], state.effScope, (v) => { state.effScope = v; });
+  segButtons($("#eff-from"), [Y0, 1990, 2000, 2010].map((y) => [y, String(y)]), state.effFrom, (v) => { state.effFrom = v; });
+  const e = effortStats(sp, state.effScope, state.effFrom);
+  if (!e) { empty($("#c-effort"), "No data"); return; }
+  const rel = (a) => { const m = mean(a) || 1; return a.map((v) => v / m); };
+  const sC = css("--rec4"), fC = css("--s1");
+  legend($("#l-effort"), [{ name: `${D.short[sp]} cells`, color: sC, line: true }, { name: "Other-species cells (effort)", color: fC, line: true }]);
+  lineChart($("#c-effort"), e.xs, [{ name: `${D.short[sp]} cells ÷ mean`, color: sC, values: rel(e.s) }, { name: "Effort cells ÷ mean", color: fC, values: rel(e.f) }], { height: 200, fmt: (v) => v.toFixed(2) });
+  lineChart($("#c-effort-share"), e.xs, [{ name: "of effort cells", color: sC, values: e.f.map((v, i) => v ? e.b[i] / v : null) }], { height: 150, fmt: (v) => `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%` });
+  $("#s-effort").replaceChildren(
+    el("span", { title: "Spearman correlation of the yearly counts. Both usually trend up, so this is high for most species." }, el("strong", { textContent: fmtRho(e.rho) }), "ρ, yearly counts"),
+    el("span", { title: "Spearman correlation of year-to-year changes: do good recording years lift this species too?" }, el("strong", { textContent: fmtRho(e.rhoD) }), "ρ, year-to-year changes"));
+}
+
+function renderDatasets(sp) {
+  const r = B.raw && B.raw.species[sp];
+  $("#t-ds").textContent = `Records by dataset: ${D.short[sp]}`;
+  segButtons($("#ds-mode"), [["count", "Count"], ["share", "Share"]], state.dsMode, (v) => { state.dsMode = v; });
+  if (!r) { $("#n-ds").textContent = ""; empty($("#c-ds"), "No raw download for this species"); $("#t-ds-table").replaceChildren(); $("#l-ds").replaceChildren(); return; }
+  $("#n-ds").textContent = `${r.n_datasets} datasets; clean records ${B.raw.y0}–${Y1} (before the uncertainty rule). The ${Math.min(8, r.datasets.length)} largest are shown. One-off surveys appear as spikes; a dataset that is entirely blurred to 10 km disappears under the 5,000 m rule.`;
+  const xs = r.prec.map((_, i) => B.raw.y0 + i);
+  const colorOf = (d, i) => d.id == null ? css("--context-2") : css(`--s${(i % 8) + 1}`);
+  const layers = r.datasets.map((d, i) => ({ name: d.name, color: colorOf(d, i), values: d.n }));
+  stackedBars($("#c-ds"), xs, layers, { share: state.dsMode === "share", unit: "records", height: 240 });
+  legend($("#l-ds"), layers.map((l) => ({ name: l.name.length > 40 ? `${l.name.slice(0, 39)}…` : l.name, color: l.color, box: true })));
+  const t = el("table");
+  t.appendChild(el("tr", {}, ...["Dataset", "Records", "Years", "Kept at ≤ 5 km"].map((h) => el("th", { textContent: h }))));
+  r.datasets.forEach((d, i) => {
+    const sw = el("span", { className: "sw" }); sw.style.cssText = `background:${colorOf(d, i)};width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px`;
+    t.appendChild(el("tr", {}, el("td", { title: d.name }, sw, d.name.length > 70 ? `${d.name.slice(0, 69)}…` : d.name),
+      el("td", { textContent: fmtInt(d.total) }), el("td", { textContent: d.first === d.last ? String(d.first) : `${d.first}–${d.last}` }),
+      el("td", { textContent: fmtPct(d.kept_old), className: d.kept_old < 0.05 ? "lowkeep" : "" })));
+  });
+  $("#t-ds-table").replaceChildren(t);
+}
+
+function renderBias() {
+  const sp = state.species;
+  renderBiasOverview();
+  renderFunnel(sp);
+  renderPrecision(sp);
+  renderHotspots(sp);
+  renderEffort(sp);
+  renderDatasets(sp);
+}
+
+// Which records the Predictors overlay shows, for the 10 km species.
+function predRecNote(sp) {
+  if (!state.predRec || !isTen(sp) || !VIEWS[sp]) return "";
+  const src = recSource(sp, state.predGrid);
+  return src === "10" ? "; records from the v2 10 km file" : src === "5all" ? "; records of any precision (most only placed to 10 km)" : "; only records placed within 5 km";
+}
+function renderPredictors() {
+  const sp = state.species, reg = regionOf(sp), v = state.predEnv, vals = D.env.map[v];
+  const ten = state.predGrid === "10", real = ten && realTen(sp, "10");
+  fillSelect($("#p-env-layer"), D.env.vars.map((x) => [x, envLabel(x)]), v);
+  segButtons($("#p-grid"), [["5", "5 km"], ["10", "10 km"]], state.predGrid, (g) => { state.predGrid = g; });
+  $("#p-rec").checked = state.predRec;
+  fillSelect($("#p-rec-year"), YEARS.slice().reverse().map((y) => [String(y), String(y)]), String(state.predRecYear));
+  $("#p-rec-year").disabled = !state.predRec;
+  $("#t-penv").textContent = `${envLabel(v)}, ${D.env.year}${ten ? " · 10 km" : ""}`;
+
+  // Values per 5 km cell, or per 10 km cell combined as data.py does (mean; elevation_range: maximum).
+  const all = Array.from({ length: NCELL }, (_, i) => i);
+  const agg = ten ? blockAgg(all, (i) => vals[i], v) : null;
+  const shown = ten ? all.map((i) => agg.has(blockOf(i)) ? agg.get(blockOf(i)) : null) : all.map((i) => vals[i]);
+  const lo = quantile(shown, 0.01), hi = quantile(shown, 0.99);
+  // The target: the 10 km cells the run scores for a 10 km species, else the region's 5 km cells.
+  const target = real ? (() => { const tb = new Set(VIEWS[sp]["10"].target_blocks); return new Set(all.filter((i) => tb.has(blockOf(i)))); })() : new Set(D.region_cells[reg]);
+  const elm = $("#m-penv"), g = geometry(all, Math.max(260, elm.clientWidth || 500), 460);
+  const { cv, ctx } = canvases(elm, g);
+  const colorAt = (i) => shown[i] == null ? css("--context") : rampColor((shown[i] - lo) / (hi - lo || 1));
+  if (ten) {
+    const seen = new Set();
+    for (const i of all) { const b = blockOf(i); if (seen.has(b)) continue; seen.add(b); paintBlock(ctx, g, b, colorAt(i)); }
+  } else paintCells(ctx, g, all, colorAt);
+  outlineRegion(ctx, g, target, css("--text"), css("--surface"));
+  const yr = state.predRecYear, rec = state.predRec ? recordsInRange(sp, ten ? "10" : "5", yr, yr) : new Map();
+  if (rec.size) {
+    ctx.fillStyle = css("--rec4"); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.2;
+    for (const key of rec.keys()) {
+      let x, y, s;
+      if (ten) { [x, y] = cellXY(g, blockRow(key) + 1, blockCol(key)); s = 2 * g.s; }
+      else { if (!inView(g, key)) continue; [x, y] = cellXY(g, C.row[key], C.col[key]); s = g.s; }
+      ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, Math.max(1.6, s * 0.36), 0, 2 * Math.PI); ctx.stroke(); ctx.fill();
+    }
+  }
+  cv.addEventListener("pointermove", (ev) => {
+    const i = cellFromEvent(cv, g, ev); if (i == null) { hideTip(); return; }
+    const key = ten ? blockOf(i) : i;
+    const rows = [{ value: fmtN(shown[i]), label: envLabel(v) + (ten ? ` (${aggWord(v)} of 5 km cells)` : ""), color: css("--seq4") }];
+    if (state.predRec) rows.push({ value: rec.has(key) ? "yes" : "no", label: `${D.short[sp]} recorded in ${yr}`, color: css("--rec4") });
+    showTip(ev, ten ? `10 km cell ${key + 1} · ${D.regions[C.region[i]]}` : `Cell ${C.grid_id[i]} · ${D.regions[C.region[i]]}`, rows);
+  });
+  cv.addEventListener("pointerleave", hideTip);
+  const extra = [legendItem("outline", null, real ? `${reg} (${fmtInt(VIEWS[sp]["10"].n_target)} scored 10 km cells)` : `${reg} (target)`)];
+  if (state.predRec) extra.push(legendItem("ring", css("--rec4"), `${D.short[sp]} recorded in ${yr} (${fmtInt(rec.size)} ${ten ? "10 km cells" : "cells"})`));
+  rampLegend($("#r-penv"), lo, hi, fmtN, "seq", extra);
+
+  const series = D.env.series[v];
+  if (series) {
+    $("#n-penv").textContent = `Map: the ${D.env.year} layer, the one the ${D.forecast_year} forecast uses${ten ? `; 10 km cells show the ${aggWord(v)} of their 5 km cells` : ""}${predRecNote(sp)}. Lines: yearly mean for the UK and the ${reg} target region.`;
+    legend($("#l-penv"), [{ name: "UK", color: css("--s1"), shape: "circle", line: true }, { name: reg, color: css("--s2"), shape: "square", line: true }]);
+    lineChart($("#c-penv"), D.env.years, [
+      { name: "UK", values: series.UK, color: css("--s1"), shape: "circle" },
+      { name: reg, values: series[reg], color: css("--s2"), shape: "square" }], { height: 200 });
+  } else {
+    $("#n-penv").textContent = `Static layer: the same in every year${ten ? `; 10 km cells show the ${aggWord(v)} of their 5 km cells` : ""}${predRecNote(sp)}.`;
+    $("#l-penv").replaceChildren(); $("#c-penv").replaceChildren();
+  }
+  // Candidate features from the literature, for this species
+  const rows = [];
+  for (const e of LIT) {
+    if (e.species && e.species.length && !e.species.includes(sp)) continue;
+    for (const f of e.features || []) rows.push([e, f]);
+  }
+  if (!rows.length) { empty($("#cand"), `No literature-based candidates for ${D.short[sp]} yet.`); return; }
+  const boxes = [];
+  for (const [e, f] of rows) {
+    const src = el("a", { href: `#literature/${e.id}`, textContent: e.short });
+    src.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: e.id }, src); });
+    const near = el("div", { className: "near" }, el("span", { className: "near-h", textContent: "Closest we have" }));
+    for (const c of f.closest || []) {
+      let chip = null;
+      if (c.layer && D.env.vars.includes(c.layer)) {
+        chip = el("button", { className: `chip${state.predEnv === c.layer ? " on" : ""}`, type: "button", textContent: envLabel(c.layer), title: "Show this layer on the map" });
+        chip.addEventListener("click", () => { state.predEnv = c.layer; render(); flash($("#fig-pred-env")); $("#fig-pred-env").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+      } else if (c.fig && FIGS[c.fig]) {
+        const fig = FIGS[c.fig];
+        chip = el("a", { href: `#${fig.tab}${fig.sub ? `/${fig.sub}` : ""}`, className: "chip", textContent: `${c.label || c.fig} →`, title: fig.label });
+        chip.addEventListener("click", (ev) => { ev.preventDefault(); const u = { tab: fig.tab }; if (fig.sub) u.sub = fig.sub; jump(u, { fig: c.fig }, chip); });
+      }
+      near.appendChild(el("div", { className: "near-row" }, chip, c.note ? el("span", { className: "near-note", textContent: c.note }) : null));
+    }
+    if (!(f.closest || []).length) near.appendChild(el("div", { className: "near-note", textContent: "Nothing similar in the current data." }));
+    boxes.push(el("div", { className: "cand" },
+      el("div", { className: "cand-h" }, el("code", { textContent: f.name }), el("span", { className: "badge", textContent: f.status || "" }), el("span", { className: "cand-src" }, src)),
+      el("p", { textContent: f.rationale }), near));
+  }
+  $("#cand").replaceChildren(...boxes);
+}
+
+// ------------------------------------------------------------------ 0 Pipeline
+const PIPE = (() => {
+  const sizes = D.region_sizes || {}, five = D.species.filter((s) => !isTen(s)), ten = D.species.filter(isTen);
+  const v10 = ten.length && VIEWS[ten[0]] ? VIEWS[ten[0]]["10"] : null;
+  const names = (l) => l.map((s) => D.short[s]).join(", ");
+  return {
+    lanes: [
+      { id: "5", label: `5 km · ${five.length} species`, color: "--s1" },
+      { id: "10", label: `10 km · ${names(ten)}`, color: "--s7" },
+    ],
+    nodes: [
+      { id: "download", col: 0, lane: null, title: "NBN Atlas", sub: "downloads, 9 species", tab: ["data", "profile"],
+        text: [`Raw records downloaded on 2026-08-04, one file per species. ${D.forecast_year} records are excluded everywhere: ${D.forecast_year} is the forecast year.`] },
+      { id: "proc5", col: 1, lane: "5", title: "Processed files", sub: "organisers' R script", tab: ["data", "bias"],
+        text: ["Verified records with coordinate uncertainty ≤ 5 km, at most 100 records per cell sampled across all years. The pipeline reads only Year and grid_id.",
+          "The organisers later removed the ≤ 5 km filter upstream, but these files were not regenerated."] },
+      { id: "grid5", col: 2, lane: "5", title: "5 km grid", sub: `${fmtInt(C.row.length)} cells`, tab: ["data", "profile"],
+        text: [`Contest 5 km grid (uk_grid_5km.gpkg): ${fmtInt(C.row.length)} cells with a region. Target region South East: ${fmtInt(sizes["South East"] || 0)} cells.`] },
+      { id: "feat5", col: 3, lane: "5", title: "Features", sub: "env t−1 + history", tab: ["predictors"], run: true,
+        text: ["Features for year t only use data up to t−1. Environment comes from gridden_env_{t−1}. History, neighbour, region and effort features come from the records."] },
+      { id: "model5", col: 4, lane: "5", title: "Model", sub: "from the run config", tab: ["results"], run: true,
+        text: ["The model and whether one model is pooled across species come from the run's config."] },
+      { id: "back5", col: 5, lane: "5", title: "Backtest", sub: "2021–2025", tab: ["scoring"],
+        text: ["Rolling origin: for each year T, train on label years up to T−1 and predict every target-region cell in T.",
+          "Score: binomial deviance summed over cells, the mean over years per species, then the equal-weight mean over the nine species."] },
+      { id: "fc5", col: 6, lane: "5", title: `Forecast ${D.forecast_year}`, sub: `env ${D.forecast_year - 1}`, tab: ["results"],
+        text: [`The final model predicts ${D.forecast_year} from data up to ${D.forecast_year - 1}, with the ${D.forecast_year - 1} environment.`] },
+      { id: "sub5", col: 7, lane: "5", title: "Submission", sub: "1 row per 5 km cell", tab: ["results"],
+        text: ["One CSV per species in the contest template: one row per target-region 5 km cell (grid_id)."] },
+      { id: "proc10", col: 1, lane: "10", title: "v2 files", sub: "data-processing", tab: ["data", "bias"],
+        text: ["Rebuilt from the raw downloads: verified, 1970–2025, coordinate uncertainty ≤ 7,072 m (records blurred to a 10 km square are kept), no cap, duplicates dropped on dataset + occurrence ID."] },
+      { id: "grid10", col: 2, lane: "10", title: "10 km grid", sub: v10 ? `${fmtInt(v10.n_cells)} cells` : "2 × 2 of 5 km", tab: ["data", "profile"],
+        text: [`Contest 10 km grid from the corner of uk_grid_5km.gpkg: each cell holds 2 × 2 cells of 5 km. It is not the OSGR 10 km grid.${v10 ? ` ${fmtInt(v10.n_cells)} cells have environment data.` : ""}`,
+          `Border cells: the run scores the 10 km cells ${v10 && v10.border_rule === "inside" ? "fully inside" : "touching"} the target region (grid_10km.border_rule: ${v10 ? v10.border_rule : "touching"})${ten.map((s) => VIEWS[s] ? `; ${D.target[s]} ${fmtInt(VIEWS[s]["10"].n_target)}` : "").join("")}. The organisers have not said which rule they use.`] },
+      { id: "feat10", col: 3, lane: "10", title: "Features", sub: "env = mean of 5 km", tab: ["predictors"],
+        text: ["Environment: the mean of each 10 km cell's 5 km children (elevation_range: the maximum). History, neighbours and effort on the 10 km grid."] },
+      { id: "model10", col: 4, lane: "10", title: "Model", sub: "separate 10 km model", tab: ["results"],
+        text: ["Osprey and Adder get their own 10 km model, separate from the 5 km species."] },
+      { id: "back10", col: 5, lane: "10", title: "Backtest", sub: "2021–2025", tab: ["scoring"],
+        text: ["Same rolling backtest and deviance score, on 10 km target cells."] },
+      { id: "fc10", col: 6, lane: "10", title: `Forecast ${D.forecast_year}`, sub: "10 km cells", tab: ["results"],
+        text: [`${D.forecast_year} probabilities for every 10 km target cell.`] },
+      { id: "sub10", col: 7, lane: "10", title: "Submission", sub: "1 row per 10 km cell", tab: ["results"],
+        text: ["One row per 10 km cell: cell_10km, region, centre latitude and longitude, probability. The format is still to be confirmed with the organisers."] },
+    ],
+  };
+})();
+const TAB_NAMES = { pipeline: "Pipeline", data: "Data", predictors: "Predictors", scoring: "Scoring", results: "Results", literature: "Literature" };
+
+function renderPipeline() {
+  const W = 1240, H = 300, nw = 132, nh = 58, gap = (W - 24 - nw) / 7;
+  const laneY = { 5: 70, 10: 200 }, srcY = (laneY[5] + laneY[10]) / 2;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Forecast pipeline" });
+  const X = (c) => 12 + c * gap, Y = (n) => n.lane ? laneY[n.lane] : srcY;
+  const defs = sv("defs", {}, svg);
+  const mk = sv("marker", { id: "arr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  sv("path", { d: "M0,0L8,4L0,8Z", fill: css("--axis") }, mk);
+  for (const lane of PIPE.lanes) {
+    const y = laneY[lane.id];
+    sv("rect", { x: X(1) - 10, y: y - 30, width: X(7) + nw - X(1) + 20, height: nh + 42, rx: 12, fill: "none", stroke: css(lane.color), "stroke-opacity": 0.45, "stroke-dasharray": lane.pending ? "6 5" : "none" }, svg);
+    txt(svg, X(1) - 2, y - 14, lane.label, { fill: css("--text-2"), "font-size": 12, "font-weight": 600 });
+  }
+  const byId = Object.fromEntries(PIPE.nodes.map((n) => [n.id, n]));
+  const edge = (a, b) => {
+    const x1 = X(a.col) + nw, y1 = Y(a) + nh / 2, x2 = X(b.col) - 3, y2 = Y(b) + nh / 2;
+    const d = y1 === y2 ? `M${x1},${y1}H${x2}` : `M${x1},${y1}C${x1 + 30},${y1} ${x2 - 30},${y2} ${x2},${y2}`;
+    sv("path", { d, fill: "none", stroke: css("--axis"), "stroke-width": 1.5, "marker-end": "url(#arr)" }, svg);
+  };
+  edge(byId.download, byId.proc5); edge(byId.download, byId.proc10);
+  for (const lane of ["5", "10"]) {
+    const ns = PIPE.nodes.filter((n) => n.lane === lane).sort((a, b) => a.col - b.col);
+    for (let k = 1; k < ns.length; k++) edge(ns[k - 1], ns[k]);
+  }
+  for (const n of PIPE.nodes) {
+    const lane = PIPE.lanes.find((l) => l.id === n.lane);
+    const g = sv("g", { class: "node", tabindex: 0, role: "button", "aria-label": `${n.title}: ${n.sub}` }, svg);
+    const sel = state.pipeNode === n.id;
+    sv("rect", { x: X(n.col), y: Y(n), width: nw, height: nh, rx: 8, fill: sel ? css("--wash") : css("--surface"), stroke: sel ? css("--text") : css("--border").startsWith("rgba") ? css("--axis") : css("--border"), "stroke-width": sel ? 2 : 1.2, "stroke-dasharray": lane && lane.pending ? "5 4" : "none" }, g);
+    if (lane) sv("rect", { x: X(n.col), y: Y(n) + 8, width: 3, height: nh - 16, rx: 1.5, fill: css(lane.color) }, g);
+    txt(g, X(n.col) + 12, Y(n) + 24, n.title, { fill: css("--text"), "font-size": 13, "font-weight": 650 });
+    txt(g, X(n.col) + 12, Y(n) + 42, n.sub, { fill: css("--text-2"), "font-size": 11.5 });
+    const pick = () => { state.pipeNode = n.id; renderPipeline(); };
+    g.addEventListener("click", pick);
+    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+  }
+  $("#pipe-svg").replaceChildren(svg);
+
+  // Detail panel
+  const n = byId[state.pipeNode] || PIPE.nodes[0], det = $("#pipe-detail");
+  const lane = PIPE.lanes.find((l) => l.id === n.lane);
+  det.replaceChildren(el("h3", { textContent: `${n.title}${lane ? ` · ${lane.id} km path` : ""}` }), ...n.text.map((t) => el("p", { textContent: t })));
+  if (n.run && n.lane === "5") {
+    const run = runs.find((r) => r.name === state.run) || runs[0];
+    if (run && run.settings) {
+      const s = run.settings, dl = el("dl");
+      const add = (k, v) => dl.append(el("dt", { textContent: k }), el("dd", { textContent: v }));
+      add("Run", `${run.name} (change it in Results)`);
+      if (n.id === "feat5") {
+        add("Feature groups", s.groups.join(", "));
+        if (s.include.length) add("Include", s.include.join(", "));
+        if (s.exclude.length) add("Exclude", s.exclude.join(", "));
+        add("Training years", `${s.train_start} to T−1`); add("Training regions", s.train_regions);
+      } else {
+        add("Model", `${s.model}${s.pooled ? ", pooled across species" : ", one per species"}`);
+        add("Calibration", s.calibration); add("Parameters", Object.keys(s.params).length ? JSON.stringify(s.params) : "defaults");
+        add("Absence sampling", s.negative_sample_rate < 1 ? `${s.negative_sample_rate} (re-weighted)` : "all absences");
+      }
+      det.appendChild(dl);
+    }
+  }
+  const links = el("div", { className: "links" });
+  const [tab, sub] = n.tab;
+  const a = el("a", { href: `#${tab}${sub ? `/${sub}` : ""}`, textContent: `Open ${TAB_NAMES[tab]}${sub ? ` › ${sub === "bias" ? "Data & bias" : "Species profile"}` : ""} →` });
+  a.addEventListener("click", (ev) => { ev.preventDefault(); go({ tab, sub: sub || state.sub }); });
+  links.appendChild(a);
+  det.appendChild(links);
+}
+
+// ------------------------------------------------------------------ Literature tab
+const topicName = (t) => t[0].toUpperCase() + t.slice(1);
+function litText(e) {
+  return [e.title, e.authors, e.short, e.journal, e.scope, e.methods, ...(e.species || []).map((s) => D.short[s] || s),
+    ...e.points.flatMap((p) => [p.title, p.text, p.compare]), ...(e.features || []).map((f) => f.name)].join(" ").toLowerCase();
+}
+function renderLiterature(focus) {
+  const topics = [...new Set(LIT.flatMap((e) => e.points.map((p) => p.topic)))].sort();
+  const spp = [...new Set(LIT.flatMap((e) => e.species || []))];
+  fillSelect($("#f-lit-species"), [["all", "All species"], ...spp.map((s) => [s, D.short[s] || s])], state.litSpecies);
+  fillSelect($("#f-lit-topic"), [["all", "All topics"], ...topics.map((t) => [t, topicName(t)])], state.litTopic);
+  $("#f-lit-rel").value = state.litRel; $("#f-lit-sort").value = state.litSort;
+  if ($("#f-lit-q").value !== state.litQuery) $("#f-lit-q").value = state.litQuery;
+  if (focus) state.litOpen.add(focus);
+  const q = state.litQuery.trim().toLowerCase();
+  const shown = LIT.filter((e) => (state.litSpecies === "all" || (e.species || []).includes(state.litSpecies)) && (state.litRel === "all" || e.relevance === state.litRel)
+    && (state.litTopic === "all" || e.points.some((p) => p.topic === state.litTopic)) && (!q || q.split(/\s+/).every((w) => litText(e).includes(w))));
+  const spName = (e) => (e.species || []).map((s) => D.short[s] || s).join(", ") || "General";
+  const sorters = {
+    year: (a, b) => (b.year || 0) - (a.year || 0) || a.short.localeCompare(b.short),
+    species: (a, b) => spName(a).localeCompare(spName(b)) || (b.year || 0) - (a.year || 0),
+    relevance: (a, b) => (a.relevance === "direct" ? 0 : 1) - (b.relevance === "direct" ? 0 : 1) || (b.year || 0) - (a.year || 0),
+    points: (a, b) => b.points.length - a.points.length || (b.year || 0) - (a.year || 0),
+  };
+  shown.sort(sorters[state.litSort] || sorters.year);
+  $("#t-lit-index").textContent = `Papers: ${shown.length} of ${LIT.length}`;
+  const list = $("#lit-list"); list.replaceChildren();
+  if (!shown.length) { empty($("#lit-index"), LIT.length ? "No papers match these filters." : "No literature yet. Add entries to forecast/literature.yaml."); return; }
+
+  // Index: one row per paper
+  const t = el("table");
+  t.appendChild(el("tr", {}, ...["Paper", "Year", "Species", "Relevance", "Topics", "Points", "Figures"].map((h) => el("th", { textContent: h }))));
+  for (const e of shown) {
+    const figs = new Set(e.points.flatMap((p) => p.figures));
+    const tr = el("tr", { className: `row${state.litOpen.has(e.id) ? " open" : ""}` },
+      el("td", { className: "t" }, el("strong", { textContent: e.short }), el("div", { textContent: e.title, style: "color:var(--text-2);font-size:12px" })),
+      el("td", { textContent: String(e.year || "–") }), el("td", { textContent: spName(e) }),
+      el("td", {}, relBadge(e)), el("td", { textContent: [...new Set(e.points.map((p) => topicName(p.topic)))].join(", "), style: "white-space:normal" }),
+      el("td", { textContent: String(e.points.length) }), el("td", { textContent: String(figs.size) }));
+    tr.addEventListener("click", () => { state.litOpen.add(e.id); render({ lit: e.id }); });
+    t.appendChild(tr);
+  }
+  $("#lit-index").replaceChildren(t);
+
+  // Paper cards: collapsed unless opened
+  for (const e of shown) {
+    const open = state.litOpen.has(e.id);
+    const card = el("article", { className: "card paper", id: `lit-${e.id}` });
+    card.style.marginBottom = "12px";
+    const head = el("div", { className: "head", role: "button", tabIndex: 0 },
+      el("span", { className: "caret", textContent: open ? "▾" : "▸" }),
+      el("div", {}, el("h2", { textContent: e.title }),
+        el("p", { className: "cite", textContent: `${e.authors} (${e.year}). ${e.journal}.` }),
+        el("div", { className: "meta" }, relBadge(e), el("span", { className: "badge", textContent: spName(e) }), el("span", { className: "badge", textContent: `${e.points.length} points` }))));
+    head.setAttribute("aria-expanded", String(open));
+    const toggle = () => { if (state.litOpen.has(e.id)) state.litOpen.delete(e.id); else state.litOpen.add(e.id); render(); };
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+    card.appendChild(head);
+    if (open) card.appendChild(paperBody(e));
+    list.appendChild(card);
+  }
+  if (focus) { const tgt = document.getElementById(`lit-${focus}`); if (tgt) { tgt.scrollIntoView({ behavior: "smooth", block: "start" }); flash(tgt); } }
+}
+function paperBody(e) {
+  const body = el("div", { className: "body" });
+  const links = el("div", { className: "links" });
+  for (const l of e.links || []) links.appendChild(el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: `${l.label} ↗` }));
+  body.appendChild(links);
+  const dl = el("dl");
+  const add = (k, v, extra) => { if (v) dl.append(el("dt", { textContent: k }), el("dd", {}, document.createTextNode(v), extra || null)); };
+  add("Relevance", e.relevance_note || "", relBadge(e));
+  add("Scope", e.scope); add("Methods", e.methods); add("Limitations", e.limitations); add("Reading note", e.read_note);
+  body.appendChild(dl);
+  body.appendChild(el("h3", { textContent: "Key points" }));
+  const ol = el("ol");
+  for (const p of e.points) {
+    if (state.litTopic !== "all" && p.topic !== state.litTopic) continue;
+    const used = el("div", { className: "usedin" }, el("span", { className: "lbl", textContent: "Used in" }));
+    for (const f of p.figures) {
+      const fig = FIGS[f]; if (!fig) continue;
+      const a = el("a", { href: `#${fig.tab}${fig.sub ? `/${fig.sub}` : ""}`, className: "chip", textContent: `${fig.label} →` });
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const upd = { tab: fig.tab }; if (fig.sub) upd.sub = fig.sub;
+        if (e.species && e.species.length && !e.species.includes(state.species)) upd.species = e.species[0];
+        if (p.env && f.startsWith("sp-")) upd.env = p.env;
+        jump(upd, { fig: f }, a);
+      });
+      used.appendChild(a);
+    }
+    ol.appendChild(el("li", {}, el("strong", { textContent: p.title }), el("span", { className: "tag", textContent: p.topic }),
+      el("div", { textContent: p.text }), el("div", { textContent: `→ ${p.compare}`, style: "color:var(--text-2)" }), used));
+  }
+  body.appendChild(ol);
+  if ((e.features || []).length) {
+    body.appendChild(el("h3", { textContent: "Candidate features" }));
+    const ul = el("ul", { className: "feat" });
+    for (const f of e.features) {
+      const li = el("li", {}, el("code", { textContent: f.name }), document.createTextNode(` · ${f.rationale} (${f.status})`));
+      const near = (f.closest || []).map((c) => c.layer ? envLabel(c.layer) : c.label).filter(Boolean);
+      if (near.length) li.appendChild(el("div", { textContent: `Closest we have: ${near.join(", ")}`, style: "color:var(--text-2);font-size:12px" }));
+      ul.appendChild(li);
+    }
+    const a = el("a", { href: "#predictors", textContent: "Open in Predictors →" });
+    a.addEventListener("click", (ev) => { ev.preventDefault(); const u = { tab: "predictors" }; if (e.species && e.species.length && !e.species.includes(state.species)) u.species = e.species[0]; jump(u, { fig: "pred-candidates" }, a); });
+    body.append(ul, el("div", { className: "links" }, a));
+  }
+  return body;
+}
+
+// ------------------------------------------------------------------ 4 Results
 function renderResults() {
-  if (!runs.length) { $("#tab-results").replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "No runs found. Run `python -m forecast run ...` first." })); return; }
+  if (!runs.length) { empty($("#tab-results"), "No runs found. Run `python -m forecast run ...` first."); return; }
   const sp = state.species, run = runs.find((r) => r.name === state.run) || runs[0];
 
-  // Leaderboard
   const tbl = document.createElement("table"), thead = tbl.createTHead(), hr = thead.insertRow();
   const ordered = [...modelRuns, ...(baseRun ? [baseRun] : [])];
-  for (const h of ["Species", ...ordered.map((r) => r.name)]) { const th = document.createElement("th"); th.textContent = h; hr.appendChild(th); }
+  for (const h of ["Species", ...ordered.map((r) => r.name)]) hr.appendChild(el("th", { textContent: h }));
   const body = tbl.createTBody();
   const meanRow = ordered.map(() => []);
   for (const s of D.species) {
-    const tr = body.insertRow(); const td0 = tr.insertCell(); td0.textContent = `${D.short[s]} (${regionOf(s)})`;
+    const tr = body.insertRow(); tr.insertCell().textContent = `${D.short[s]} (${regionOf(s)}${isTen(s) ? ", 10 km" : ""})`;
     const devs = ordered.map((r) => devMean(r, s)), base = baseRun ? devMean(baseRun, s) : null;
     const best = Math.min(...devs.filter((d) => d != null));
     devs.forEach((d, k) => {
@@ -512,8 +1942,8 @@ function renderResults() {
       if (d === best) td.classList.add("best");
       if (ordered[k].name === run.name && s === sp) td.classList.add("sel");
       td.append(document.createTextNode(fmtN(d)));
-      if (!ordered[k].baseline && base != null) { const sk = document.createElement("span"); sk.className = "skill"; sk.textContent = `${fmtPct(skill(d, base))} vs baseline`; td.appendChild(sk); }
-      td.addEventListener("click", () => { state.run = ordered[k].name; state.species = s; syncFilters(); render(); });
+      if (!ordered[k].baseline && base != null) td.appendChild(el("span", { className: "skill", textContent: `${fmtPct(skill(d, base))} vs baseline` }));
+      td.addEventListener("click", () => { state.run = ordered[k].name; setSpecies(s); syncFilters(); render(); });
       if (d != null) meanRow[k].push(d);
     });
   }
@@ -522,22 +1952,18 @@ function renderResults() {
   const bestMean = Math.min(...means.filter((d) => d != null));
   means.forEach((d, k) => {
     const td = mr.insertCell(); td.textContent = fmtN(d); if (d === bestMean) td.classList.add("best");
-    if (!ordered[k].baseline && baseRun && d != null) { const sk = document.createElement("span"); sk.className = "skill"; sk.textContent = `${fmtPct(skill(d, means[ordered.length - 1]))} vs baseline`; td.appendChild(sk); }
+    if (!ordered[k].baseline && baseRun && d != null) td.appendChild(el("span", { className: "skill", textContent: `${fmtPct(skill(d, means[ordered.length - 1]))} vs baseline` }));
   });
   $("#leaderboard").replaceChildren(tbl);
 
-  // Skill dot plot (all species)
   const legendItems = modelRuns.map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r) }));
   if (baseRun) {
     legend($("#l-skill"), legendItems);
     dotPlot($("#c-skill"), D.species.map((s) => ({ key: s, label: D.short[s] })),
       modelRuns.map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r), values: D.species.map((s) => skill(devMean(r, s), devMean(baseRun, s))) })),
-      { fmt: fmtPct, zero: true, onClick: (s, row) => { state.run = s.name; state.species = row.key; syncFilters(); render(); } });
-  } else {
-    $("#c-skill").replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "Add a prevalence run (configs/prevalence.yaml) to compare skill." }));
-  }
+      { fmt: fmtPct, zero: true, onClick: (s, row) => { state.run = s.name; setSpecies(row.key); syncFilters(); render(); } });
+  } else empty($("#c-skill"), "Add a prevalence run (configs/prevalence.yaml) to compare skill.");
 
-  // Per-year skill for the species
   $("#t-year").textContent = `${D.short[sp]}: ${baseRun ? "skill vs baseline" : "deviance"} by backtest year`;
   legend($("#l-year"), legendItems.map((x) => Object.assign({ line: true }, x)));
   lineChart($("#c-year"), backtestYears, modelRuns.map((r) => ({
@@ -545,8 +1971,8 @@ function renderResults() {
     values: backtestYears.map((y) => baseRun ? skill(devYear(r, sp, y), devYear(baseRun, sp, y)) : devYear(r, sp, y)),
   })), { fmt: baseRun ? fmtPct : fmtN, zero: !!baseRun, height: 260 });
 
-  // Map
-  const reg = regionOf(sp), rc = D.region_cells[reg];
+  // Per-cell arrays follow the species' cell list: 5 km cells of the target region, or the scored 10 km blocks.
+  const ten10 = isTen(sp) && VIEWS[sp], reg = regionOf(sp), rc = ten10 ? VIEWS[sp]["10"].target_blocks : D.region_cells[reg];
   const isForecast = state.year === String(D.forecast_year);
   const p = predFor(run, sp, state.year);
   const rec = isForecast ? null : recordedFor(sp, state.year);
@@ -556,30 +1982,38 @@ function renderResults() {
   $("#t-map").textContent = `${D.short[sp]}, ${run.name}: ${view === "p" ? "P(recorded)" : "per-cell deviance"}, ${isForecast ? `${state.year} forecast` : state.year}`;
   if (!p) {
     $("#n-map").textContent = "";
-    $("#m-pred").replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "This run has no predictions for that year." }));
+    empty($("#m-pred"), "This run has no predictions for that year.");
     $("#r-pred").replaceChildren();
   } else {
     const devCell = (k) => p[k] == null ? null : -2 * (recSet.has(k) ? Math.log(p[k]) : Math.log(1 - p[k]));
     const v = view === "p" ? p : p.map((_, k) => devCell(k));
     const hi = Math.max(quantile(v, 0.99), view === "p" ? 0.01 : 0.1);
     const total = view === "dev" ? v.reduce((s, x) => s + (x || 0), 0) : null;
-    $("#n-map").textContent = view === "p"
-      ? `Mean p ${fmtP(mean(p.filter((x) => x != null)))}${rec ? ` · ${rec.length} cells recorded in ${state.year}` : ""}. Colour scale runs to the 99th percentile.`
-      : `Deviance ${fmtN(total)} in ${state.year}: dark cells cost the most. Recorded cells with low p, or high-p cells with no record.`;
+    const unit = ten10 ? "10 km cells" : "cells";
+    $("#n-map").textContent = (view === "p"
+      ? `Mean p ${fmtP(mean(p.filter((x) => x != null)))}${rec ? ` · ${rec.length} ${unit} recorded in ${state.year}` : ""}. Colour scale runs to the 99th percentile.`
+      : `Deviance ${fmtN(total)} in ${state.year}: dark cells cost the most. Recorded cells with low p, or high-p cells with no record.`) +
+      (ten10 ? ` Scored on the ${fmtInt(rc.length)} ${reg} 10 km cells (${VIEWS[sp]["10"].border_rule} rule); the deviance is summed over far fewer cells than at 5 km.` : "");
     const posOf = new Map(rc.map((g, k) => [g, k]));
+    // 10 km: colour every 5 km cell of a scored block with the block's value.
+    const keyOf = (i) => ten10 ? blockOf(i) : i;
+    const kids = ten10 ? Array.from({ length: NCELL }, (_, i) => i).filter((i) => posOf.has(blockOf(i))) : rc;
+    const colorOfPos = (k) => v[k] == null ? null : rampColor(v[k] / hi);
     drawMap($("#m-pred"), {
-      extent: rc, colorIdx: rc, colors: v.map((x) => x == null ? null : rampColor(x / hi)), dots: state.dots && rec ? rec.map((k) => rc[k]) : [], maxH: 520,
+      extent: kids, colorIdx: kids, colors: kids.map((i) => colorOfPos(posOf.get(keyOf(i)))),
+      dots: state.dots && rec ? rec.map((k) => rc[k]) : [], dotBlocks: !!ten10, maxH: 520,
       hover: (i) => {
-        const k = posOf.get(i); if (k == null) return { title: `Cell ${C.grid_id[i]} · ${D.regions[C.region[i]]}`, rows: [{ value: "outside target region", label: "" }] };
+        const k = posOf.get(keyOf(i)), name = ten10 ? `10 km cell ${blockOf(i) + 1}` : `Cell ${C.grid_id[i]}`;
+        if (k == null) return { title: `${name} · ${D.regions[C.region[i]]}`, rows: [{ value: ten10 ? "not scored" : "outside target region", label: "" }] };
         const rows = [{ value: fmtP(p[k]), label: "predicted probability" }];
         if (rec) rows.push({ value: recSet.has(k) ? "yes" : "no", label: `recorded in ${state.year}` }, { value: fmtN(devCell(k)), label: "deviance contribution" });
-        return { title: `Cell ${C.grid_id[i]}`, rows };
+        return { title: name, rows };
       },
     });
-    rampLegend($("#r-pred"), 0, hi, view === "p" ? fmtP : fmtN, state.dots && rec ? `recorded in ${state.year}` : null);
+    const extra = state.dots && rec ? [el("span", { className: "item", style: "margin-left:10px" }, el("span", { className: "dot" }), el("span", { textContent: `recorded in ${state.year}` }))] : [];
+    rampLegend($("#r-pred"), 0, hi, view === "p" ? fmtP : fmtN, "seq", extra);
   }
 
-  // Calibration
   $("#t-cal").textContent = `${D.short[sp]}, ${run.name}: calibration`;
   const bins = BIN_EDGES.slice(0, -1).map(() => ({ ps: 0, pos: 0, n: 0 }));
   for (const y of backtestYears.map(String)) {
@@ -589,54 +2023,158 @@ function renderResults() {
   }
   calibrationChart($("#c-cal"), bins.filter((b) => b.n).map((b) => ({ p: b.ps / b.n, obs: b.pos / b.n, n: b.n, pos: b.pos })));
 
-  // Importance
   $("#t-imp").textContent = `${run.name}: feature importance`;
   if (run.importance) {
     hbar($("#c-imp-g"), run.importance.groups, fmtPct);
     hbar($("#c-imp-f"), run.importance.top, (v) => `${(v * 100).toFixed(1)}%`);
   } else {
-    $("#c-imp-g").replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "This run did not save feature importances." }));
+    empty($("#c-imp-g"), "This run did not save feature importances.");
     $("#c-imp-f").replaceChildren();
   }
 }
 
-// ------------------------------------------------------------------ wiring
+// ------------------------------------------------------------------ navigation
 function fillSelect(sel, opts, value) {
-  sel.replaceChildren(...opts.map(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; return o; }));
-  if (value != null) sel.value = value;
+  sel.replaceChildren(...opts.map(([v, l]) => el("option", { value: v, textContent: l })));
+  if (value != null && opts.some(([v]) => v === value)) sel.value = value;
 }
 function syncFilters() {
-  fillSelect($("#f-species"), D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})`]), state.species);
-  fillSelect($("#f-env"), D.env.vars.map((v) => [v, envLabel(v)]), state.env);
+  fillSelect($("#f-species"), D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})${isTen(s) ? " · 10 km" : ""}`]), state.species);
+  $("#f-res").value = state.res;
+  $("#f-prec").value = state.prec;
   fillSelect($("#f-run"), runs.map((r) => [r.name, r.name + (r.baseline ? " (baseline)" : "")]), state.run);
   fillSelect($("#f-year"), [...backtestYears.map((y) => [String(y), `${y} (backtest)`]), [String(D.forecast_year), `${D.forecast_year} (forecast)`]], state.year);
   $("#f-view").value = state.view;
   $("#f-dots").checked = state.dots;
 }
-function render() {
-  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
-  $("#tab-data").hidden = state.tab !== "data";
-  $("#tab-results").hidden = state.tab !== "results";
-  for (const l of document.querySelectorAll("[data-tab-only]")) l.hidden = l.dataset.tabOnly !== state.tab;
+function hashOf(opts) {
+  if (opts && opts.lit) return `#literature/${opts.lit}`;
+  return state.tab === "data" ? `#data/${state.sub}` : `#${state.tab}`;
+}
+// Links that jump to another tab remember where they came from, and a floating button goes back there.
+let backTo = null;
+const placeName = (b) => b.tab === "data" ? `Data › ${b.sub === "bias" ? "Data & bias" : "Species profile"}` : TAB_NAMES[b.tab];
+function jump(update, opts, from) {
+  const card = from && from.closest(".card[id]");
+  backTo = { tab: state.tab, sub: state.sub, species: state.species, y: scrollY, card: card ? card.id : null };
+  if (update.species) { setSpecies(update.species); delete update.species; }
+  go(update, opts);
+  const b = $("#backbtn"); b.textContent = `← Back to ${placeName(backTo)}`; b.hidden = false;
+}
+function goBack() {
+  const b = backTo; if (!b) return;
+  backTo = null; $("#backbtn").hidden = true;
+  if (b.species !== state.species) setSpecies(b.species);
+  go({ tab: b.tab, sub: b.sub });
+  requestAnimationFrame(() => { scrollTo({ top: b.y }); const c = b.card && document.getElementById(b.card); if (c) flash(c); });
+}
+function flash(node) { node.classList.remove("flash"); void node.offsetWidth; node.classList.add("flash"); }
+// Change state and render. opts.fig: scroll to and flash a figure; opts.lit: open a paper.
+function go(update, opts, replace) {
+  Object.assign(state, update || {});
+  syncFilters();
+  render(opts);
+  const h = hashOf(opts);
+  if (h !== location.hash) (replace ? history.replaceState : history.pushState).call(history, null, "", h);
+  if (opts && opts.fig) { const t = document.getElementById(`fig-${opts.fig}`); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); flash(t); const d = t.querySelector(".lit details"); if (d) d.open = true; } }
+}
+function fromHash() {
+  const [tab, rest] = location.hash.replace(/^#/, "").split("/");
+  if (!TAB_NAMES[tab]) return {};
+  if (tab === "data") return { update: { tab, sub: rest === "bias" ? "bias" : "profile" } };
+  if (tab === "literature" && rest) return { update: { tab }, opts: { lit: rest } };
+  return { update: { tab } };
+}
+
+function render(opts) {
+  for (const b of $$(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
+  for (const b of $$(".subtabs button")) b.setAttribute("aria-selected", String(b.dataset.sub === state.sub));
+  for (const t of Object.keys(TAB_NAMES)) $(`#tab-${t}`).hidden = state.tab !== t;
+  $("#sub-profile").hidden = state.sub !== "profile";
+  $("#sub-bias").hidden = state.sub !== "bias";
+  for (const l of $$("[data-tabs]")) l.hidden = !l.dataset.tabs.split(" ").includes(state.tab);
+  $(".filters").hidden = state.tab === "pipeline";
+  $(".subtabs").hidden = state.tab !== "data";
+  $("#f-res").closest("label").hidden = state.tab !== "data" || state.sub === "bias";
+  // Precision only matters for the 10 km species on 5 km cells.
+  const sp5 = isTen(state.species) && VIEWS[state.species];
+  $("#lab-prec").hidden = !(sp5 && ((state.tab === "data" && state.sub === "profile" && state.res === "5") || (state.tab === "predictors" && state.predGrid === "5" && state.predRec)));
   hideTip();
-  if (state.tab === "data") renderData(); else renderResults();
+  if (state.tab === "pipeline") renderPipeline();
+  else if (state.tab === "data") { if (state.sub === "profile") renderProfile(); else renderBias(); }
+  else if (state.tab === "predictors") renderPredictors();
+  else if (state.tab === "results") renderResults();
+  else if (state.tab === "literature") renderLiterature(opts && opts.lit);
+  renderLitCards($(`#tab-${state.tab}`));
 }
 
 (function init() {
   const best = modelRuns.map((r) => [r, mean(D.species.map((s) => devMean(r, s)).filter((d) => d != null))]).filter((x) => x[1] != null).sort((a, b) => a[1] - b[1])[0];
   state.run = best ? best[0].name : (runs[0] && runs[0].name);
-  $("#subtitle").textContent = `${D.species.length} species · ${runs.length} runs · backtest ${backtestYears[0] || "–"}–${backtestYears[backtestYears.length - 1] || "–"} · forecast ${D.forecast_year}`;
+  $("#subtitle").textContent = `${D.species.length} species · ${runs.length} runs · backtest ${backtestYears[0] || "–"}–${backtestYears[backtestYears.length - 1] || "–"} · forecast ${D.forecast_year} · records ${Y0}–${Y1}`;
+
+  // Year controls
+  for (const id of ["#y-from", "#y-to"]) { const r = $(id); r.min = Y0; r.max = Y1; r.step = 1; }
+  $("#y-from").addEventListener("input", (e) => { stopPlay(); const v = +e.target.value; state.from = Math.min(snapYear(state.species, v, v < state.from ? -1 : +1), state.to); render(); });
+  $("#y-to").addEventListener("input", (e) => { stopPlay(); const v = +e.target.value; state.to = Math.max(snapYear(state.species, v, v < state.to ? -1 : +1), state.from); render(); });
+  let lastRange = [state.from, state.to];
+  $("#y-single").addEventListener("change", (e) => {
+    stopPlay();
+    if (e.target.value === "range") [state.from, state.to] = lastRange[0] === lastRange[1] ? [Math.max(Y0, Y1 - 9), Y1] : lastRange;
+    if (e.target.value === "range") snapRange(state.species);
+    else { if (state.from !== state.to) lastRange = [state.from, state.to]; state.from = state.to = +e.target.value; }
+    render();
+  });
+  $("#y-all").addEventListener("click", () => { stopPlay(); state.from = Y0; state.to = Y1; snapRange(state.species); render(); });
+  let timer = null;
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; $("#y-play").textContent = "▶ Play"; } }
+  $("#y-play").addEventListener("click", () => {
+    if (timer) { stopPlay(); return; }
+    // Step through the years with records: within the selected range, or all of them when one year is selected.
+    const all = dataYears(state.species);
+    const yd = state.from < state.to ? all.filter((v) => v >= state.from && v <= state.to) : all;
+    if (!yd.length) return;
+    let k = 0;
+    state.from = state.to = yd[0]; render();
+    $("#y-play").textContent = "❚❚ Pause";
+    timer = setInterval(() => { k++; if (k >= yd.length) { stopPlay(); return; } state.from = state.to = yd[k]; render(); }, 650);
+  });
+  $("#v-extent").replaceChildren(...[["uk", "UK"], ["target", "Target region"]].map(([v, l]) => {
+    const b = el("button", { textContent: l }); b.dataset.v = v; b.addEventListener("click", () => { state.extent = v; render(); }); return b;
+  }));
+  $("#ov-style").replaceChildren(...[["dots", "Dots"], ["outline", "Outline"]].map(([v, l]) => {
+    const b = el("button", { textContent: l, type: "button" }); b.dataset.v = v; b.addEventListener("click", () => { state.ovStyle = v; render(); }); return b;
+  }));
+  $("#ov-alpha").addEventListener("input", (e) => { state.ovAlpha = +e.target.value / 100; render(); });
+  $("#rec-mode").addEventListener("change", (e) => { state.recMode = e.target.value; render(); });
+  $("#env-layer").addEventListener("change", (e) => { state.env = e.target.value; render(); });
+  $("#env-year").addEventListener("change", (e) => { state.envYear = e.target.value; render(); });
+  $("#p-env-layer").addEventListener("change", (e) => { state.predEnv = e.target.value; render(); });
+  $("#p-rec").addEventListener("change", (e) => { state.predRec = e.target.checked; render(); });
+  $("#p-rec-year").addEventListener("change", (e) => { state.predRecYear = +e.target.value; render(); });
+  $("#cap").addEventListener("input", (e) => { const caps = (B.cap && B.cap.caps) || []; state.cap = +e.target.value >= caps.length ? null : caps[+e.target.value]; render(); });
+
   syncFilters();
-  for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => { state.tab = b.dataset.tab; render(); });
-  $("#f-species").addEventListener("change", (e) => { state.species = e.target.value; render(); });
-  $("#f-env").addEventListener("change", (e) => { state.env = e.target.value; render(); });
+  for (const b of $$(".tabs button")) b.addEventListener("click", () => { backTo = null; $("#backbtn").hidden = true; go({ tab: b.dataset.tab }); });
+  $("#backbtn").addEventListener("click", goBack);
+  for (const b of $$(".subtabs button")) b.addEventListener("click", () => go({ sub: b.dataset.sub }));
+  $("#f-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
+  $("#f-res").addEventListener("change", (e) => { state.res = e.target.value; render(); });
+  $("#f-prec").addEventListener("change", (e) => { state.prec = e.target.value; render(); });
   $("#f-run").addEventListener("change", (e) => { state.run = e.target.value; render(); });
   $("#f-year").addEventListener("change", (e) => { state.year = e.target.value; render(); });
   $("#f-view").addEventListener("change", (e) => { state.view = e.target.value; render(); });
   $("#f-dots").addEventListener("change", (e) => { state.dots = e.target.checked; render(); });
-  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(render, 150); });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-  render();
+  $("#f-lit-species").addEventListener("change", (e) => { state.litSpecies = e.target.value; render(); });
+  $("#f-lit-topic").addEventListener("change", (e) => { state.litTopic = e.target.value; render(); });
+  $("#f-lit-rel").addEventListener("change", (e) => { state.litRel = e.target.value; render(); });
+  $("#f-lit-q").addEventListener("input", (e) => { state.litQuery = e.target.value; render(); });
+  $("#f-lit-sort").addEventListener("change", (e) => { state.litSort = e.target.value; render(); });
+  addEventListener("popstate", () => { const h = fromHash(); Object.assign(state, h.update || {}); syncFilters(); render(h.opts); });
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => render(), 150); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());
+  const h = fromHash();
+  go(h.update || { tab: "data", sub: "profile" }, h.opts, true);
 })();
 </script>
 </body>

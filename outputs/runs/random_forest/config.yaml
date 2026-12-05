@@ -1,6 +1,6 @@
 run_name: random_forest
-data_dir: /tmp/claude-1001/-home-emma-Documents-NBN-species-forecasting/7681a634-200a-4b44-8b06-ddb5fd1d78d8/scratchpad/lfs/data
-output_dir: /home/emma/Documents/NBN-species-forecasting/outputs/runs
+data_dir: C:\SpheneLabs\Species Forecasting\NBN-pipeline-10km\data
+output_dir: C:\SpheneLabs\Species Forecasting\NBN-pipeline-10km\outputs\runs
 species:
 - Euplagia_quadripunctaria
 - Fratercula_arctica
@@ -25,6 +25,17 @@ clip:
 - 0.001
 - 0.999
 seed: 42
+species_files:
+  Pandion_haliaetus:
+    5km: pandion_haliaetus_processed_5km_v2.csv
+    10km: pandion_haliaetus_processed_10km_v2.csv
+  Vipera_berus:
+    5km: vipera_berus_processed_5km_v2.csv
+    10km: vipera_berus_processed_10km_v2.csv
+max_uncertainty_5km: 5000
+grid_10km:
+  border_rule: touching
+  include_off_grid: false
 features:
   groups:
   - climate
