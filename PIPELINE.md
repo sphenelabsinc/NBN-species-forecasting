@@ -63,7 +63,7 @@ The organisers model and validate *Pandion haliaetus* (Osprey, Scotland) and *Vi
 | `border_rule` | `touching` | Which 10 km cells are scored and submitted. `touching`: any 5 km child in the target region (South East 227, Scotland 907). `inside`: every child that has a region is in it (189, 899). `touching` is the superset, so the submission covers both |
 | `include_off_grid` | `false` | Whether records inside a 10 km cell but in no 5 km cell count. The organisers' R script joins records to 5 km cells first, which drops them. Including them raises recorded target cell-years for 2021–2025 from 308 to 324 (Adder) and from 864 to 929 (Osprey) |
 
-**Maps.** `plot` and `dashboard` only draw the 5 km species for now. Their scores still appear in the tables and skill charts.
+**Maps.** `plot` and `dashboard` draw Osprey and Adder on the 10 km cells they are scored on.
 
 ## Figures and dashboard
 
@@ -81,7 +81,7 @@ The PNG figures:
 | `skill_by_species.png` | Each run's deviance reduction against the prevalence baseline |
 | `skill_by_year.png` | The same reduction per backtest year, one panel per species |
 | `calibration_<run>.png` | Predicted against observed rate per species |
-| `map_<run>_forecast.png`, `map_<run>_2025.png` | Probability maps; the backtest maps also mark the recorded cells |
+| `map_<run>_forecast.png`, `map_<run>_2025.png` | Probability maps on each species' own grid (5 or 10 km); the backtest maps also mark the recorded cells |
 | `importance_<run>.png` | Feature importances, for tree models that save them |
 | `data_target_cells_by_year.png` | Occupied target-region cells per year |
 
@@ -111,7 +111,7 @@ The dashboard's tabs follow the modelling steps, left to right:
 - **Results:**
   - a table of deviance by species and run (click a cell to inspect it);
   - a skill dot plot and skill by year;
-  - a forecast or backtest map that can switch to per-cell deviance;
+  - a forecast or backtest map that can switch to per-cell deviance (Osprey and Adder on 10 km cells);
   - a calibration chart and feature importances.
 - **Literature:** an index of the papers in `forecast/literature.yaml`, with search, filters and sorting. Each paper opens to a summary. Each point links to the figures it relates to, and those figures link back.
 

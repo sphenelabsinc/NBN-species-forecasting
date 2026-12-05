@@ -943,9 +943,13 @@ function drawMap(elm, o) {
   const colorBy = new Map(o.colorIdx.map((i, k) => [i, o.colors[k]]));
   paintCells(ctx, g, o.colorIdx, (i) => colorBy.get(i));
   if (o.dots && o.dots.length) {
-    const rr = Math.max(1.3, g.s * 0.2);
+    // o.dotBlocks: the dots are 10 km blocks, drawn at the block centre.
+    const size = o.dotBlocks ? 2 : 1, rr = Math.max(1.3, g.s * size * 0.2);
     ctx.fillStyle = css("--text"); ctx.strokeStyle = css("--surface"); ctx.lineWidth = 1.2;
-    for (const i of o.dots) { const [x, y] = cellXY(g, C.row[i], C.col[i]); ctx.beginPath(); ctx.arc(x + g.s / 2, y + g.s / 2, rr, 0, 2 * Math.PI); ctx.stroke(); ctx.fill(); }
+    for (const i of o.dots) {
+      const [x, y] = o.dotBlocks ? cellXY(g, blockRow(i) + 1, blockCol(i)) : cellXY(g, C.row[i], C.col[i]);
+      ctx.beginPath(); ctx.arc(x + size * g.s / 2, y + size * g.s / 2, rr, 0, 2 * Math.PI); ctx.stroke(); ctx.fill();
+    }
   }
   cv.addEventListener("pointermove", (ev) => { const i = cellFromEvent(cv, g, ev); if (i == null) { hideTip(); return; } const t = o.hover(i); if (t) showTip(ev, t.title, t.rows); else hideTip(); });
   cv.addEventListener("pointerleave", hideTip);
@@ -1928,7 +1932,7 @@ function renderResults() {
   const body = tbl.createTBody();
   const meanRow = ordered.map(() => []);
   for (const s of D.species) {
-    const tr = body.insertRow(); tr.insertCell().textContent = `${D.short[s]} (${regionOf(s)})`;
+    const tr = body.insertRow(); tr.insertCell().textContent = `${D.short[s]} (${regionOf(s)}${isTen(s) ? ", 10 km" : ""})`;
     const devs = ordered.map((r) => devMean(r, s)), base = baseRun ? devMean(baseRun, s) : null;
     const best = Math.min(...devs.filter((d) => d != null));
     devs.forEach((d, k) => {
@@ -1965,7 +1969,8 @@ function renderResults() {
     values: backtestYears.map((y) => baseRun ? skill(devYear(r, sp, y), devYear(baseRun, sp, y)) : devYear(r, sp, y)),
   })), { fmt: baseRun ? fmtPct : fmtN, zero: !!baseRun, height: 260 });
 
-  const reg = regionOf(sp), rc = D.region_cells[reg];
+  // Per-cell arrays follow the species' cell list: 5 km cells of the target region, or the scored 10 km blocks.
+  const ten10 = isTen(sp) && VIEWS[sp], reg = regionOf(sp), rc = ten10 ? VIEWS[sp]["10"].target_blocks : D.region_cells[reg];
   const isForecast = state.year === String(D.forecast_year);
   const p = predFor(run, sp, state.year);
   const rec = isForecast ? null : recordedFor(sp, state.year);
@@ -1982,17 +1987,25 @@ function renderResults() {
     const v = view === "p" ? p : p.map((_, k) => devCell(k));
     const hi = Math.max(quantile(v, 0.99), view === "p" ? 0.01 : 0.1);
     const total = view === "dev" ? v.reduce((s, x) => s + (x || 0), 0) : null;
-    $("#n-map").textContent = view === "p"
-      ? `Mean p ${fmtP(mean(p.filter((x) => x != null)))}${rec ? ` · ${rec.length} cells recorded in ${state.year}` : ""}. Colour scale runs to the 99th percentile.`
-      : `Deviance ${fmtN(total)} in ${state.year}: dark cells cost the most. Recorded cells with low p, or high-p cells with no record.`;
+    const unit = ten10 ? "10 km cells" : "cells";
+    $("#n-map").textContent = (view === "p"
+      ? `Mean p ${fmtP(mean(p.filter((x) => x != null)))}${rec ? ` · ${rec.length} ${unit} recorded in ${state.year}` : ""}. Colour scale runs to the 99th percentile.`
+      : `Deviance ${fmtN(total)} in ${state.year}: dark cells cost the most. Recorded cells with low p, or high-p cells with no record.`) +
+      (ten10 ? ` Scored on the ${fmtInt(rc.length)} ${reg} 10 km cells (${VIEWS[sp]["10"].border_rule} rule); the deviance is summed over far fewer cells than at 5 km.` : "");
     const posOf = new Map(rc.map((g, k) => [g, k]));
+    // 10 km: colour every 5 km cell of a scored block with the block's value.
+    const keyOf = (i) => ten10 ? blockOf(i) : i;
+    const kids = ten10 ? Array.from({ length: NCELL }, (_, i) => i).filter((i) => posOf.has(blockOf(i))) : rc;
+    const colorOfPos = (k) => v[k] == null ? null : rampColor(v[k] / hi);
     drawMap($("#m-pred"), {
-      extent: rc, colorIdx: rc, colors: v.map((x) => x == null ? null : rampColor(x / hi)), dots: state.dots && rec ? rec.map((k) => rc[k]) : [], maxH: 520,
+      extent: kids, colorIdx: kids, colors: kids.map((i) => colorOfPos(posOf.get(keyOf(i)))),
+      dots: state.dots && rec ? rec.map((k) => rc[k]) : [], dotBlocks: !!ten10, maxH: 520,
       hover: (i) => {
-        const k = posOf.get(i); if (k == null) return { title: `Cell ${C.grid_id[i]} · ${D.regions[C.region[i]]}`, rows: [{ value: "outside target region", label: "" }] };
+        const k = posOf.get(keyOf(i)), name = ten10 ? `10 km cell ${blockOf(i) + 1}` : `Cell ${C.grid_id[i]}`;
+        if (k == null) return { title: `${name} · ${D.regions[C.region[i]]}`, rows: [{ value: ten10 ? "not scored" : "outside target region", label: "" }] };
         const rows = [{ value: fmtP(p[k]), label: "predicted probability" }];
         if (rec) rows.push({ value: recSet.has(k) ? "yes" : "no", label: `recorded in ${state.year}` }, { value: fmtN(devCell(k)), label: "deviance contribution" });
-        return { title: `Cell ${C.grid_id[i]}`, rows };
+        return { title: name, rows };
       },
     });
     const extra = state.dots && rec ? [el("span", { className: "item", style: "margin-left:10px" }, el("span", { className: "dot" }), el("span", { textContent: `recorded in ${state.year}` }))] : [];
