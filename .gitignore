@@ -1,2 +1,5 @@
 .venv/
 __pycache__/
+
+# raw downloads for extra_data/ (rebuild with code/get_extra_covariates.py)
+extra_data/raw/

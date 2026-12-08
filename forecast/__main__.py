@@ -1,6 +1,7 @@
 """CLI.
 
     python -m forecast run --config configs/hgb_pooled.yaml [--set model.params.max_iter=500] [--publish]
+    python -m forecast select --config configs/select_hgb.yaml        # per-species feature-group search
     python -m forecast list-features [--config ...]
     python -m forecast compare outputs/runs/*
     python -m forecast plot [runs ...] [--out outputs/figures]
@@ -31,6 +32,9 @@ def main(argv=None):
     common(p_run)
     p_run.add_argument("--no-backtest", action="store_true", help="only fit the final model and forecast")
     p_run.add_argument("--publish", action="store_true", help="copy the forecast CSVs into submission/")
+
+    p_sel = sub.add_parser("select", help="per-species greedy feature-group search (see forecast/select.py)")
+    common(p_sel)
 
     p_feat = sub.add_parser("list-features", help="print the feature columns a config selects")
     common(p_feat)
@@ -87,12 +91,17 @@ def main(argv=None):
         from .data import data_options, load_dataset
         ds = load_dataset(cfg["data_dir"], last_label_year=cfg["forecast_year"] - 1,
                           resolution=SPECIES_RESOLUTION_KM[cfg["species"][0]], options=data_options(cfg))
-        pc = Precomputed(ds, cap=cfg["features"]["params"]["years_since_cap"])
+        pc = Precomputed(ds, cap=cfg["features"]["params"]["years_since_cap"], extra_dir=cfg.get("extra_data_dir"))
         f = cfg["features"]
         X, _, _ = build_panel(pc, cfg["species"][:1], [cfg["forecast_year"]], f["groups"], f["params"])
         cols = select_columns(X.columns, f.get("include") or [], f.get("exclude") or [])
         print("\n".join(cols))
         print(f"\n{len(cols)} features")
+        return
+
+    if args.cmd == "select":
+        from .select import run_selection
+        run_selection(cfg)
         return
 
     from .pipeline import run

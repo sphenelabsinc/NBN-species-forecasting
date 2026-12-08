@@ -20,6 +20,7 @@ You can also point at a copy of the data elsewhere with `--data-dir` or `NBN_DAT
 .venv/bin/python -m forecast run -c configs/hgb_pooled.yaml --publish # also copy CSVs into submission/
 .venv/bin/python -m forecast compare outputs/runs/*                   # compare runs side by side
 .venv/bin/python -m forecast list-features -c configs/hgb_pooled.yaml # see selected features
+.venv/bin/python -m forecast select -c configs/select_hgb.yaml        # per-species feature-group search
 ```
 
 Each run writes to `outputs/runs/<run_name>/`:
@@ -146,9 +147,25 @@ Feature groups live in `forecast/features.py`, and each column is named `<group>
 | `nbr` | Share of the 8 neighbouring cells with records |
 | `region` | Species prevalence in the cell's region and across the UK last year(s) |
 | `effort` | Records of all nine species in and around the cell (a recording-effort proxy), at the panel's resolution |
+| `taxeff` | NBN Atlas records of all species and of the species' own taxon group (moths, birds, mammals, bats, amphibians, reptiles): counts over the last 1, 3 and 5 years, the cell's share of its region's records, and the neighbours' counts. Needs `extra_data/` |
+| `rivers` | Kilometres of river in the cell (OS Open Rivers). Needs `extra_data/` |
+| `range` | Distance to the nearest cell recorded in the last 1, 3, 5 years; share of cells within 15 / 30 km recorded |
+| `climchg` | Climate anomaly (last year against the 10 before) and 5-year trend, per climate layer |
+| `lucchg` | Change in anthropogenic land use over 5 and 10 years |
+| `coast` | Sea neighbours and distance to the coast |
+| `recorders` | Distinct recorders and datasets per cell (contest raw records). Needs `extra_data/` |
+| `trend` | The label year |
 | `species` | One-hot species id, for pooled models |
 
+`taxeff`, `rivers` and `recorders` read `extra_data/` (set by `extra_data_dir`), built with `python code/get_extra_covariates.py`. The built files are committed; sources are in `extra_data/SOURCES.md`.
+
 Choose groups with `features.groups`, then filter columns with globs in `features.include` and `features.exclude`. Window lengths and lags are set in `features.params`. To add a feature, return another column from a group function, or register a new group with `@feature_group("name")`.
+
+### Per-species feature sets and automatic selection
+
+With `model.pooled: false`, `features.per_species` can give any species its own list of groups; the others use `features.groups`. Run outputs then include `features_by_species.yaml`.
+
+`python -m forecast select -c configs/select_hgb.yaml` chooses those lists: a greedy add/drop search over feature groups per species, scored on backtest years 2021–2023, then checked on 2024–2025, which the search does not see. It writes `outputs/selection/<run_name>/` and a run config (`configs/hgb_selected.yaml`). The method, its safeguards against fitting noise and the candidate groups are in [docs/feature_selection.md](docs/feature_selection.md).
 
 ## Overriding config values
 

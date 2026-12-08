@@ -10,15 +10,32 @@ list it in `features.groups` in your config.
 from __future__ import annotations
 
 import fnmatch
+from pathlib import Path
 from typing import Callable
 
 import numpy as np
 import pandas as pd
+from scipy import sparse
+from scipy.spatial import cKDTree
 
 from .data import CLIMATE, LANDUSE, TERRAIN, Dataset
 
 GroupFn = Callable[["Precomputed", int, int, dict], dict[str, np.ndarray]]
 FEATURE_GROUPS: dict[str, GroupFn] = {}
+
+# NBN taxon group used as each species' own recording-effort measure (taxeff group).
+TAXON_GROUP = {
+    "Euplagia_quadripunctaria": "moths",
+    "Fratercula_arctica": "birds",
+    "Haliaeetus_albicilla": "birds",
+    "Lutra_lutra": "mammals",
+    "Pandion_haliaetus": "birds",
+    "Pipistrellus_pipistrellus": "bats",
+    "Sciurus_vulgaris": "mammals",
+    "Triturus_cristatus": "amphibians",
+    "Vipera_berus": "reptiles",
+}
+OUTSIDE_GB = "Northern Ireland"     # Irish grid: no OS grid references or OS Open Rivers coverage
 
 
 def feature_group(name: str):
@@ -31,8 +48,10 @@ def feature_group(name: str):
 class Precomputed:
     """Arrays shared by all feature groups, computed once per dataset."""
 
-    def __init__(self, ds: Dataset, cap: int):
+    def __init__(self, ds: Dataset, cap: int, extra_dir: str | Path | None = None):
         self.ds = ds
+        self.extra_dir = Path(extra_dir) if extra_dir else None
+        self._extras: dict = {}
         occ = ds.counts > 0                                   # [S, C, Y]
         self.occ = occ
         S, C, Y = occ.shape
@@ -58,6 +77,10 @@ class Precomputed:
         codes, self.region_names = pd.factorize(ds.cells["region"])
         self.region_code = codes
         self.region_size = np.bincount(codes).astype(np.float32)
+        # Cell centres in km on the grid (row/col times the cell size), for distance features.
+        self.xy_km = ds.cells[["col", "row"]].to_numpy(np.float64) * ds.resolution
+        self._tree = cKDTree(self.xy_km)
+        self._rings: dict[int, sparse.csr_matrix] = {}
 
     def window(self, cs: np.ndarray, i: int, w: int) -> np.ndarray:
         """Sum over the w years before year index i (fewer at the start of the record)."""
@@ -75,6 +98,94 @@ class Precomputed:
     def region_mean(self, x: np.ndarray) -> np.ndarray:
         sums = np.bincount(self.region_code, weights=x.astype(np.float64))
         return (sums / self.region_size)[self.region_code]
+
+    def region_sum(self, x: np.ndarray) -> np.ndarray:
+        return np.bincount(self.region_code, weights=x.astype(np.float64))[self.region_code]
+
+    def within(self, radius_km: float) -> sparse.csr_matrix:
+        """C x C matrix, 1 where another cell's centre is within radius_km (row-normalised later)."""
+        if radius_km not in self._rings:
+            pairs = self._tree.query_pairs(radius_km, output_type="ndarray")
+            n = len(self.xy_km)
+            i = np.concatenate([pairs[:, 0], pairs[:, 1]])
+            j = np.concatenate([pairs[:, 1], pairs[:, 0]])
+            self._rings[radius_km] = sparse.csr_matrix((np.ones(len(i), np.float32), (i, j)), shape=(n, n))
+        return self._rings[radius_km]
+
+    def dist_to(self, mask: np.ndarray, cap_km: float) -> np.ndarray:
+        """Distance (km, centre to centre) from every cell to the nearest cell in mask; cap_km if none."""
+        if not mask.any():
+            return np.full(len(mask), cap_km, np.float32)
+        d, _ = cKDTree(self.xy_km[mask]).query(self.xy_km, distance_upper_bound=cap_km)
+        return np.minimum(d, cap_km).astype(np.float32)
+
+    def env_mean(self, first: int, last: int, col: str) -> np.ndarray:
+        """Mean of an env column over file years first..last (only the years that exist)."""
+        key = ("env_mean", first, last, col)
+        if key not in self._extras:
+            yrs = [y for y in range(first, last + 1) if y in self.ds.env]
+            self._extras[key] = (np.mean([self.ds.env[y][col].to_numpy() for y in yrs], axis=0)
+                                 if yrs else np.full(len(self.ds.cells), np.nan))
+        return self._extras[key]
+
+    # ---- extra covariates (extra_data/, built by code/get_extra_covariates.py), loaded on first use
+
+    def _extra_file(self, name: str) -> Path:
+        if self.extra_dir is None:
+            raise ValueError("Set extra_data_dir in the config to use the taxeff / rivers feature groups")
+        path = self.extra_dir / name
+        if not path.exists():
+            raise FileNotFoundError(f"{path} not found; build it with `python code/get_extra_covariates.py`")
+        return path
+
+    def _to_cells(self, by_grid: pd.Series) -> np.ndarray:
+        """Map per-5 km-cell values onto this dataset's cells (10 km cells sum their children).
+        Cells outside Great Britain (no OS grid reference) are NaN."""
+        cells = self.ds.cells
+        if self.ds.resolution == 5:
+            out = by_grid.reindex(cells["grid_id"]).fillna(0).to_numpy(dtype=np.float64, copy=True)
+        else:
+            kids = cells["grid_ids_5km"].str.split(";")
+            out = np.array([by_grid.reindex(np.asarray(k, dtype=int)).fillna(0).sum() for k in kids])
+        out[(cells["region"] == OUTSIDE_GB).to_numpy()] = np.nan
+        return out
+
+    def river_km(self) -> np.ndarray:
+        if "river_km" not in self._extras:
+            r = pd.read_csv(self._extra_file("river_km_5km.csv")).set_index("grid_id")["river_km"]
+            self._extras["river_km"] = self._to_cells(r).astype(np.float32)
+        return self._extras["river_km"]
+
+    def recorders(self, col: str) -> np.ndarray:
+        """[C, Y] distinct recorders or datasets per cell and year, over the nine contest species."""
+        if "recorders" not in self._extras:
+            df = pd.read_csv(self._extra_file("recorders_5km.csv.gz"))
+            ds, C = self.ds, len(self.ds.cells)
+            arrays = {c: np.zeros((C, ds.n_years)) for c in ("n_recorders", "n_datasets")}
+            for year, dy in df.groupby("year"):
+                i = ds.year_index(int(year))
+                if 0 <= i < ds.n_years:
+                    for c in arrays:
+                        arrays[c][:, i] = self._to_cells(dy.set_index("grid_id")[c])
+            self._extras["recorders"] = arrays
+        return self._extras["recorders"][col]
+
+    def taxon_effort(self, group: str) -> np.ndarray:
+        """[C, Y] NBN records of a taxon group per cell and year (aligned to ds years; NaN where
+        the download does not cover the year or the cell is outside GB)."""
+        if "taxeff" not in self._extras:
+            df = pd.read_csv(self._extra_file("taxon_effort_5km.csv.gz"))
+            ds, C = self.ds, len(self.ds.cells)
+            arrays = {}
+            for g, d in df.groupby("group"):
+                a = np.full((C, ds.n_years), np.nan)
+                for year, dy in d.groupby("year"):
+                    i = ds.year_index(int(year))
+                    if 0 <= i < ds.n_years:
+                        a[:, i] = self._to_cells(dy.set_index("grid_id")["records"])
+                arrays[g] = a
+            self._extras["taxeff"] = arrays
+        return self._extras["taxeff"][group]
 
 
 def _env(pc: Precomputed, t: int, cols: list[str], prefix: str) -> dict[str, np.ndarray]:
@@ -163,6 +274,104 @@ def effort(pc, s, t, params):
         out[f"effort__log_records_{w}y"] = np.log1p(recs)
         out[f"effort__nbr_log_records_{w}y"] = np.log1p(pc.nbr_mean(recs))
     return out
+
+
+@feature_group("taxeff")
+def taxeff(pc, s, t, params):
+    """Recording effort from all NBN records: all species, and the species' own taxon group
+    (e.g. bats for pipistrelle). Counts sum the years before t; shares divide each year's count
+    by the region's total that year, which removes the growth in recording over time
+    (as in Somekh 2026, lucysom/NBN-species-forecasting)."""
+    i = pc.ds.year_index(t)
+    out = {}
+    for name, group in (("all", "all"), ("own", TAXON_GROUP[pc.ds.species[s]])):
+        a = pc.taxon_effort(group)
+        for w in (1, 3, 5):
+            yrs = a[:, max(i - w, 0):i]
+            recs = yrs.sum(1) if yrs.shape[1] == w else np.full(len(a), np.nan)   # NaN when NaN years fall inside
+            out[f"taxeff__log_{name}_{w}y"] = np.log1p(recs)
+        # +0.5 per cell in both parts keeps the share finite in regions with no records that year.
+        shares = [(a[:, j] + 0.5) / pc.region_sum(np.nan_to_num(a[:, j]) + 0.5) for j in range(i - 3, i) if j >= 0]
+        out[f"taxeff__log_share_{name}_3y"] = np.log(np.mean(shares, axis=0)) if len(shares) == 3 else np.full(len(a), np.nan)
+        out[f"taxeff__nbr_log_{name}_3y"] = np.log1p(pc.nbr_mean(np.nan_to_num(a[:, max(i - 3, 0):i].sum(1))))
+    return out
+
+
+@feature_group("rivers")
+def rivers(pc, s, t, params):
+    """Kilometres of river in the cell (OS Open Rivers watercourse links)."""
+    return {"rivers__river_km": pc.river_km()}
+
+
+@feature_group("range")
+def range_edge(pc, s, t, params):
+    """Where the species' range is: distance to the nearest recorded cell, and the share of
+    cells recorded within 15 and 30 km. Unlike `nbr`, these still say something beyond the
+    8 neighbours, e.g. ahead of a spreading range."""
+    i = pc.ds.year_index(t)
+    out = {}
+    for w in (1, 3, 5):
+        occ = pc.window(pc.occ_cs[s], i, w) > 0
+        out[f"range__dist_km_{w}y"] = pc.dist_to(occ, cap_km=300.0)
+    occ3 = (pc.window(pc.occ_cs[s], i, 3) > 0).astype(np.float32)
+    for r in (15, 30):
+        A = pc.within(r)
+        out[f"range__occ_frac_{r}km_3y"] = (A @ occ3) / np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    return out
+
+
+@feature_group("climchg")
+def climchg(pc, s, t, params):
+    """Climate change at the cell: last year against the 10 years before it (anomaly), and the
+    last 5 years against the 5 before those (trend)."""
+    e = t - 1
+    out = {}
+    for c in CLIMATE:
+        last = pc.ds.env[e][c].to_numpy()
+        out[f"climchg__{c}_anom10"] = last - pc.env_mean(e - 10, e - 1, c)
+        out[f"climchg__{c}_trend10"] = pc.env_mean(e - 4, e, c) - pc.env_mean(e - 9, e - 5, c)
+    return out
+
+
+@feature_group("lucchg")
+def lucchg(pc, s, t, params):
+    """Land-use change: last year's anthropogenic land use minus 5 and 10 years earlier.
+    (The nature_lu changes are exactly the negatives of these, so they are left out.)"""
+    e = t - 1
+    out = {}
+    for c in ("anthrop_lu",):
+        last = pc.ds.env[e][c].to_numpy()
+        for k in (5, 10):
+            out[f"lucchg__{c}_chg{k}"] = last - pc.env_mean(e - k, e - k, c)
+    return out
+
+
+@feature_group("coast")
+def coast(pc, s, t, params):
+    """Coast: how many of the 8 neighbouring cells are sea (no grid cell), and the distance to
+    the nearest such coastal cell."""
+    n_land = np.asarray(pc.nbr.sum(1)).ravel()
+    n_sea = (8 - n_land).astype(np.float32)
+    return {"coast__n_sea_nbrs": n_sea, "coast__dist_km": pc.dist_to(n_sea > 0, cap_km=300.0)}
+
+
+@feature_group("recorders")
+def recorders(pc, s, t, params):
+    """Recording effort as people and schemes, from the nine species' raw NBN records: distinct
+    recorders and datasets per cell last year, and summed over the last 5 years. Needs extra_data/."""
+    i = pc.ds.year_index(t)
+    out = {}
+    for name in ("n_recorders", "n_datasets"):
+        a = pc.recorders(name)
+        out[f"recorders__{name}_lag1"] = a[:, i - 1] if i >= 1 else np.zeros(len(a))
+        out[f"recorders__log_{name}_5y"] = np.log1p(a[:, max(i - 5, 0):i].sum(1))
+    return out
+
+
+@feature_group("trend")
+def trend(pc, s, t, params):
+    """The label year itself. Trees cannot extrapolate it, but it lets them separate eras."""
+    return {"trend__year": np.full(len(pc.ds.cells), t, np.float32)}
 
 
 @feature_group("species")

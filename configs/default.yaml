@@ -3,6 +3,7 @@
 
 run_name: default
 data_dir: data              # or set NBN_DATA_DIR / pass --data-dir
+extra_data_dir: extra_data  # extra covariates built by code/get_extra_covariates.py (taxeff, rivers groups)
 output_dir: outputs/runs
 species: all                # or a list of folder names, e.g. [Lutra_lutra, Vipera_berus]
 
@@ -43,8 +44,18 @@ features:
   #   climate, landuse, terrain, soil, loc      environment / location
   #   hist, nbr, region                         the species' own past records
   #   effort                                    recording effort (all 9 species pooled)
+  #   taxeff                                    NBN recording effort: all species and the species' own taxon group
+  #   rivers                                    km of river in the cell (OS Open Rivers)
+  #   range                                     distance to the nearest recorded cell; share recorded within 15 / 30 km
+  #   climchg                                   climate anomaly (vs 10 years) and 5-year trend
+  #   lucchg                                    land-use change over 5 / 10 years
+  #   coast                                     sea neighbours and distance to the coast
+  #   recorders                                 distinct recorders / datasets per cell (contest raw records)
+  #   trend                                     the label year
   #   species                                   one-hot species id (for pooled models)
   groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort, species]
+  per_species: {}           # species -> its own list of groups (needs model.pooled: false);
+                            # written by `python -m forecast select`
   include: []               # glob patterns; if non-empty, keep only matching columns
   exclude: []               # glob patterns to drop, e.g. ["soil__*15_30cm*"]
   params:
@@ -57,3 +68,18 @@ model:
   pooled: true              # true: one model across all species; false: one model per species
   calibration: none         # none | sigmoid | isotonic (sklearn CalibratedClassifierCV, cv=3)
   params: {}                # passed to the model constructor
+
+# `python -m forecast select`: per-species greedy feature-group search (forecast/select.py,
+# docs/feature_selection.md). Writes outputs/selection/<run_name>/ and a run config.
+selection:
+  start_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort]
+  candidate_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort,
+                     taxeff, rivers, range, climchg, lucchg, coast, recorders, trend]
+  search_years: [2021, 2022, 2023]   # the search chooses on these
+  holdout_years: [2024, 2025]        # never seen by the search; a chosen set must win here too
+  min_gain_pct: 0.2         # a move must cut the species' mean search deviance by this much (%)
+  min_years_better: 2       # ... and be better in at least this many search years
+  max_rounds: 10
+  n_jobs: 5                 # backtests run in parallel
+  threads_per_job: 4
+  write_config: null        # path of the run config to write (default: in the selection folder)
