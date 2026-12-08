@@ -115,6 +115,12 @@ def env_nodes(ds, variables: list[str], dynamic: list[str]) -> dict:
     return out
 
 
+
+
+
+
+
+
 def monthly_counts(data_dir: str | Path, species: list[str], year0: int, year1: int,
                    files: dict[str, str] | None = None) -> dict:
     """Per species: records per (year, month) from the processed files, years year0..year1.
@@ -307,8 +313,42 @@ def effort_series(ds, target: dict[str, str]) -> dict:
     return out
 
 
+PUB_TYPES = ("peer_reviewed_article", "government_report", "conference_proceedings", "genome_article")
+VERIFICATION = ("verified", "partially_verified", "unverified")
+SPECIES_MATCH = ("target", "multi", "other")
+REGION_MATCH = ("contest", "uk", "mixed", "outside_uk")
+SCALES = ("site", "landscape", "regional")
+EVIDENCE = ("tested_predictor", "mechanism", "data_bias", "context")
+LAYER_MATCH = ("same", "proxy")
+STRENGTH_ORDER = ("strong", "moderate", "weak", "bias", "none")
+
+
+def evidence_strength(evidence: str, species_match, region_match, scale) -> str:
+    """How much a finding supports using a feature. Rules are listed in forecast/literature.yaml."""
+    if evidence == "data_bias":
+        return "bias"
+    if evidence == "context":
+        return "none"
+    sp_ok = species_match in ("target", "multi")
+    reg_ok = region_match in ("contest", "uk", "mixed")
+    scale_ok = scale in ("landscape", "regional")
+    if evidence == "tested_predictor":
+        if sp_ok and reg_ok and scale_ok:
+            return "strong"
+        return "moderate" if sp_ok and (reg_ok or scale_ok) else "weak"
+    return "moderate" if sp_ok and reg_ok else "weak"  # mechanism
+
+
+def _check(value, allowed, what, pid):
+    if value is not None and value not in allowed:
+        raise ValueError(f"literature.yaml: {pid!r} {what} must be one of {allowed} or null, got {value!r}")
+
+
 def load_literature(path: Path = LITERATURE) -> list[dict]:
-    """Literature notes. Each entry needs an id, a citation and at least one point."""
+    """Literature notes. Each entry needs an id, a citation and at least one point.
+
+    Optional metadata is filled with None or [] so the dashboard sees one schema.
+    """
     if not path.exists():
         return []
     with open(path, encoding="utf-8") as f:
@@ -321,10 +361,46 @@ def load_literature(path: Path = LITERATURE) -> list[dict]:
         if e["id"] in seen:
             raise ValueError(f"literature.yaml: duplicate id {e['id']!r}")
         seen.add(e["id"])
+        if e.get("pub_type") not in PUB_TYPES:
+            raise ValueError(f"literature.yaml: {e['id']!r} pub_type must be one of {PUB_TYPES}")
+        e.setdefault("verification_status", "unverified")
+        if e["verification_status"] not in VERIFICATION:
+            raise ValueError(f"literature.yaml: {e['id']!r} verification_status must be one of {VERIFICATION}")
+        # YAML reads bare dates as date objects; the payload is JSON.
+        e["last_verified"] = str(e["last_verified"]) if e.get("last_verified") else None
+        e["core"] = bool(e.get("core", False))
+        for key in ("authors", "year", "journal", "doi", "region", "period", "scope", "methods",
+                    "limitations", "read_note", "relevance", "relevance_note"):
+            e.setdefault(key, None)
+        for key in ("species", "links", "features"):
+            e[key] = e.get(key) or []
+        for key, allowed in (("species_match", SPECIES_MATCH), ("region_match", REGION_MATCH), ("scale", SCALES)):
+            e.setdefault(key, None)
+            _check(e[key], allowed, key, e["id"])
+        by_id = {}
         for p in e["points"]:
-            if not p.get("figures"):
-                raise ValueError(f"literature.yaml: a point in {e['id']!r} has no figures")
+            if not isinstance(p.get("figures"), list):
+                raise ValueError(f"literature.yaml: a point in {e['id']!r} has no figures list")
+            if p.get("evidence") not in EVIDENCE:
+                raise ValueError(f"literature.yaml: point {e['id']}/{p.get('id')} evidence must be one of {EVIDENCE}")
+            p["layers"] = p.get("layers") or []
+            for lay in p["layers"]:
+                _check(lay.get("match"), LAYER_MATCH, "layers[].match", f"{e['id']}/{p.get('id')}")
+            # `env` (one layer the figure links switch to) is the first listed layer.
+            p["env"] = p["layers"][0]["layer"] if p["layers"] else None
+            p["strength"] = evidence_strength(p["evidence"], e["species_match"], e["region_match"], e["scale"])
+            by_id[p.get("id")] = p
+        for f in e["features"]:
+            ids = f.get("evidence_points") or []
+            missing = [i for i in ids if i not in by_id]
+            if missing:
+                raise ValueError(f"literature.yaml: feature {e['id']}/{f.get('name')} cites unknown points {missing}")
+            f["evidence_points"] = ids
+            found = [by_id[i]["strength"] for i in ids]
+            f["strength"] = min(found, key=STRENGTH_ORDER.index) if found else "none"
     return entries
+
+
 
 
 def run_settings(cfg: dict) -> dict:
