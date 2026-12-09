@@ -239,6 +239,89 @@ a:hover { text-decoration: underline; }
 .paper .usedin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .paper .usedin .lbl { font-size: 12px; font-weight: 700; color: var(--text); }
 .paper ul.feat { margin: 0; padding-left: 20px; font-size: 13px; }
+.paper.core { box-shadow: inset 3px 0 0 var(--s7); }
+.badge.core { color: var(--s7); border-color: currentColor; }
+.badge.warn { color: var(--text-2); border-style: dashed; }
+.paper .lbl2 { font-size: 11px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 6px; }
+.paper .caveat { color: var(--text-2); font-size: 12px; margin: 0 0 6px; }
+.lit-sp { font-size: 16px; margin: 22px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+.lit-sp:first-child { margin-top: 0; }
+.lit-sp .n { font-size: 12.5px; font-weight: 400; color: var(--text-2); }
+/* evidence strength */
+.badge.str-strong { color: var(--good); border-color: currentColor; background: color-mix(in srgb, var(--good) 10%, transparent); }
+.badge.str-moderate { color: var(--s1); border-color: currentColor; }
+.badge.str-weak { color: var(--text-2); }
+.badge.str-bias { color: var(--s7); border-style: dashed; border-color: currentColor; }
+.badge.str-none { color: var(--muted); border-style: dotted; }
+.paper .ptags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0; }
+.paper .ptags .badge { margin-left: 0; }
+.ll-m { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 6px; border: 1px solid var(--border); color: var(--text-2); }
+.ll-m.ll-same { color: var(--good); border-color: currentColor; }
+.ll-m.ll-proxy { border-style: dashed; }
+/* literature line under the layer selects */
+.layer-lit { font-size: 12px; margin: 6px 0 8px; }
+.layer-lit .ll-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.layer-lit .ll-h { font-weight: 700; color: var(--text); }
+.layer-lit .ll-none { color: var(--text-2); }
+.layer-lit .ll-item { display: inline-flex; align-items: center; gap: 4px; }
+.layer-lit .ll-item .badge { margin-left: 0; }
+.layer-lit .ll-def { color: var(--text-2); margin-top: 4px; line-height: 1.4; }
+.evdef dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 12.5px; margin: 8px 0 0; }
+.evdef dt { color: var(--text); font-weight: 600; }
+.evdef dd { margin: 0; color: var(--text-2); }
+.evdef summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+/* literature evidence by layer (species profile) */
+.lev-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); margin: 0 0 8px; }
+.lev-li { display: inline-flex; align-items: center; gap: 6px; }
+.lev-key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.lev-row { display: grid; grid-template-columns: minmax(150px, 230px) 1fr 60px 60px 90px 60px; align-items: center; gap: 12px; padding: 5px 6px; border-radius: 6px; font-size: 13px; }
+.lev-row:not(.lev-head) { cursor: pointer; }
+.lev-row:not(.lev-head):hover { background: var(--wash); }
+.lev-row.on { box-shadow: inset 3px 0 0 var(--s1); background: var(--wash); }
+.lev-head { font-size: 11.5px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--grid); border-radius: 0; }
+.lev-head span:nth-child(n+3), .lev-num { text-align: right; font-variant-numeric: tabular-nums; }
+.lev-bar { display: flex; gap: 2px; min-height: 16px; }
+.lev-seg { width: 22px; height: 16px; border-radius: 4px; }
+.lev-none { font-size: 12px; color: var(--text-2); margin: 8px 0 0; }
+/* Literature overview */
+.lov-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; }
+@media (max-width: 1000px) { .lov-grid { grid-template-columns: 1fr; } }
+.lov-h { font-size: 13px; font-weight: 650; margin: 4px 0 2px; }
+.lev-row.lov-row { grid-template-columns: minmax(110px, 160px) 1fr 50px 50px 50px 50px; }
+.lev-row.dim { opacity: 0.45; }
+.paper-core { box-shadow: inset 0 0 0 2px var(--surface); outline: 1.5px solid var(--text); outline-offset: -1.5px; }
+.kw { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; line-height: 1.25; }
+.kw button { background: none; border: 0; padding: 2px 0; font: inherit; color: var(--text); cursor: pointer; border-bottom: 2px solid transparent; }
+.kw button:hover { border-bottom-color: var(--grid); }
+.kw button.on { border-bottom-color: var(--text); font-weight: 650; }
+.kw .c { font-size: 11px; color: var(--text-2); margin-left: 3px; font-weight: 400; }
+.kw-clear { font-size: 12px; font-weight: 400; margin-left: 8px; }
+/* sortable columns and multi-select filter menus in the literature index header */
+.lit-idx .thc { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.lit-idx .th-sort, .lev-head .th-sort { font: inherit; font-weight: 600; color: var(--text-2); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+.lit-idx .th-sort:hover, .lit-idx .th-sort.on, .lev-head .th-sort:hover, .lev-head .th-sort.on { color: var(--text); }
+.lev-head .th-sort { font-size: inherit; text-align: left; width: 100%; }
+.lev-head .th-sort:nth-child(n+3) { text-align: right; }
+#lov-tiles .tile { cursor: help; }
+#lov-tiles .tile:hover, #lov-tiles .tile:focus-visible { border-color: var(--text-2); }
+#topbtn { position: fixed; right: 20px; bottom: 20px; z-index: 60; font: inherit; font-size: 13px; font-weight: 650; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 9px 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.22); }
+#topbtn:hover { background: var(--wash); }
+.ms { position: relative; display: inline-block; }
+.ms > summary { list-style: none; cursor: pointer; font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; line-height: 18px; }
+.ms > summary::-webkit-details-marker { display: none; }
+.ms.on > summary { color: var(--surface); background: var(--s1); border-color: var(--s1); }
+.ms-pop { position: fixed; z-index: 20; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0,0,0,0.14); border-radius: 8px; padding: 8px; min-width: 190px; max-height: 320px; overflow: auto; text-align: left; font-weight: 400; }
+.ms-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; font-size: 12px; }
+.ms-top button, .ms-act button { font: inherit; font-size: 12px; color: var(--s1); background: none; border: 0; padding: 0; cursor: pointer; }
+.ms-act { display: flex; gap: 14px; font-size: 12px; padding: 2px 2px 6px; border-bottom: 1px solid var(--grid); margin-bottom: 4px; }
+.ms-sort { display: grid; gap: 2px; padding: 2px 2px 6px; border-bottom: 1px solid var(--grid); margin-bottom: 4px; }
+.ms-sort button { text-align: left; font: inherit; font-size: 12px; color: var(--text); background: none; border: 0; border-radius: 4px; padding: 3px 4px; cursor: pointer; }
+.ms-sort button:hover { background: var(--wash); }
+.ms-sort button.on { font-weight: 650; background: var(--wash); }
+.ms-h { font-size: 11px; color: var(--text-2); font-weight: 600; padding: 2px 2px 2px; }
+.lit-idx .th-sort .hint { color: var(--muted); font-weight: 400; }
+.ms-opt { display: flex; align-items: center; gap: 8px; padding: 3px 2px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.ms-opt .ms-n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* pipeline */
 .pipe svg { display: block; width: 100%; height: auto; }
 .pipe .node { cursor: pointer; }
@@ -264,6 +347,7 @@ a:hover { text-decoration: underline; }
 <body>
 <div id="errors" role="alert"></div>
 <button type="button" id="backbtn" hidden></button>
+<button type="button" id="topbtn" hidden title="Back to the top of the Literature page">↑ Back to top</button>
 <header>
   <h1>NBN Forecast Explorer</h1>
   <p class="sub" id="subtitle"></p>
@@ -300,21 +384,9 @@ a:hover { text-decoration: underline; }
     <option value="dev">Per-cell deviance (backtest years)</option>
   </select></label>
   <label class="inline" data-tabs="results"><input type="checkbox" id="f-dots" checked> Recorded cells</label>
-  <label data-tabs="literature">Species <select id="f-lit-species"></select></label>
-  <label data-tabs="literature">Topic <select id="f-lit-topic"></select></label>
-  <label data-tabs="literature">Relevance <select id="f-lit-rel">
-    <option value="all">All</option>
-    <option value="direct">Direct</option>
-    <option value="indirect">Indirect</option>
-  </select></label>
   <label data-tabs="literature">Search <input type="search" id="f-lit-q" placeholder="Title, author, point…"></label>
   <label data-tabs="sources">Search providers <input type="search" id="f-src-q" placeholder="Name, UID, licence…"></label>
-  <label data-tabs="literature">Sort <select id="f-lit-sort">
-    <option value="year">Newest first</option>
-    <option value="species">Species</option>
-    <option value="relevance">Direct first</option>
-    <option value="points">Most points</option>
-  </select></label>
+  <label data-tabs="literature" class="inline"><button class="btn" id="f-lit-clear" type="button">Clear filters and sort</button></label>
 </div>
 
 <main>
@@ -335,6 +407,13 @@ a:hover { text-decoration: underline; }
     <div id="sub-profile">
       <div class="banner" id="res-note" hidden></div>
       <div class="tiles" id="tiles"></div>
+
+      <div class="card" id="fig-sp-lit-layers" style="margin-bottom:16px">
+        <h2 id="t-lev"></h2>
+        <p class="note">Each block is one literature finding about an environment layer, coloured by evidence strength. Layers are ranked by strong findings, then findings from papers noted as Direct, then moderate and weak. Hover a block for the paper; click a row to show that layer on the Environment map below.</p>
+        <div class="lev-legend" id="lev-legend"></div>
+        <div id="lev"></div>
+      </div>
 
       <div class="pwrap">
         <aside class="card rail" aria-label="Years and view">
@@ -372,6 +451,7 @@ a:hover { text-decoration: underline; }
             <label style="flex:1 1 0;min-width:0">Layer <select id="env-layer" style="width:100%"></select></label>
             <label>Year <select id="env-year"></select></label>
           </div>
+          <div class="layer-lit" id="env-lit"></div>
           <div class="mapwrap" id="m-env"></div>
           <div class="ramp" id="r-env"></div>
           <div class="lit" data-fig="sp-env-map"></div>
@@ -503,6 +583,7 @@ a:hover { text-decoration: underline; }
           <label>Grid <span class="seg" id="p-grid"></span></label>
           <label>Records <span class="inl" style="min-height:29px"><input type="checkbox" id="p-rec"> Apply <select id="p-rec-year"></select></span></label>
         </div>
+        <div class="layer-lit" id="p-env-lit"></div>
         <div class="mapwrap" id="m-penv"></div>
         <div class="ramp" id="r-penv"></div>
         <div class="legend" id="l-penv" style="margin-top:12px"></div>
@@ -510,7 +591,7 @@ a:hover { text-decoration: underline; }
       </div>
       <div class="card" id="fig-pred-candidates">
         <h2>Candidate features from the literature</h2>
-        <p class="note">Ideas for new predictors from the papers in the Literature tab. None of them is in the pipeline yet. "Closest we have" names existing data that measures something similar: click a layer to show it on the map.</p>
+        <p class="note">Ideas for new predictors from the papers in the Literature tab, strongest evidence first. None of them is in the pipeline yet. "Closest we have" names existing data that measures something similar: click a layer to show it on the map.</p>
         <div id="cand"></div>
         <div class="lit" data-fig="pred-candidates"></div>
       </div>
@@ -579,9 +660,39 @@ a:hover { text-decoration: underline; }
 
   <!-- ============================================================ Literature -->
   <section id="tab-literature" hidden>
+    <details class="card evdef" style="margin-bottom:16px">
+      <summary>How evidence is rated for feature selection</summary>
+      <dl>
+        <dt>Study species</dt><dd><b>Target</b>: a study of this species. <b>Multi-species</b>: several species, results for this one reported separately. <b>Other</b>: results only for other species, or pooled.</dd>
+        <dt>Study region</dt><dd><b>Contest region</b>: Scotland for Osprey, South East England for the others. <b>Elsewhere in UK</b>. <b>UK and abroad</b>: data from both. <b>Outside UK</b>. <b>Not stated</b>.</dd>
+        <dt>Scale</dt><dd><b>Site</b>: under 1 km (pond, street, nest, transect). <b>Landscape</b>: 1–10 km, like our 5 and 10 km cells. <b>Regional</b>: over 10 km.</dd>
+        <dt>Evidence (per finding)</dt><dd><b>Tested predictor</b>: the paper tested the variable statistically against occurrence, activity or distribution. <b>Mechanism</b>: ecology or biology suggests it matters, not tested as a predictor. <b>Data / bias</b>: about records, detection or effort. <b>Context</b>: no modelling use.</dd>
+        <dt>Strength (computed)</dt><dd><b>Strong</b>: tested predictor, target or multi-species, contest region, UK or UK-and-abroad, landscape or regional scale. <b>Moderate</b>: tested predictor where the region or the scale fits, or a mechanism for this species in that region set. <b>Weak</b>: everything else from other species or from outside the UK. <b>Bias / data</b> and <b>Context</b> are not evidence for a predictor. A proposed feature takes the strongest of the findings it is based on.</dd>
+        <dt>Layers</dt><dd><b>Same variable</b>: the paper measured the same quantity as our layer (units, season or resolution may differ). <b>Proxy</b>: the paper measured something else; our layer is the nearest we have.</dd>
+        <dt>Note</dt><dd>The earlier Direct / Indirect label is kept as a note on each paper.</dd>
+      </dl>
+    </details>
+    <div class="card" style="margin-bottom:16px" id="lit-overview">
+      <h2 id="t-lov"></h2>
+      <p class="note">Follows the search, column filters and keyword below. Best evidence is the strongest finding in each paper.</p>
+      <div class="tiles" id="lov-tiles"></div>
+      <div class="lov-grid">
+        <div>
+          <h3 class="lov-h">Papers by species and best evidence</h3>
+          <p class="note">One square per paper. Click a species to filter to it; click again to show all.</p>
+          <div class="lev-legend" id="lov-legend"></div>
+          <div id="lov-sp"></div>
+        </div>
+        <div>
+          <h3 class="lov-h" id="t-lov-kw">Keywords</h3>
+          <p class="note">Words in the titles and findings, sized by the number of papers that use them (at least 3 papers when 15 or more are shown, else 2). Only words used for at least two species are shown, unless one species is selected. Click a word to filter the papers.</p>
+          <div class="kw" id="lov-kw"></div>
+        </div>
+      </div>
+    </div>
     <div class="card" style="margin-bottom:16px">
       <h2 id="t-lit-index"></h2>
-      <p class="note">One row per paper. Click a row to open its summary below; the filters above apply to both.</p>
+      <p class="note">One row per publication. Click a row to open its summary below, where publications are grouped by species; ★ marks core publications. Search, column filters and the keyword apply to both.</p>
       <div class="tablewrap" id="lit-index"></div>
     </div>
     <div id="lit-list"></div>
@@ -1032,8 +1143,10 @@ const state = {
   run: null, year: String(D.forecast_year), view: "p", dots: true,
   from: Math.max(Y0, Y1 - 9), to: Y1, recMode: "any", extent: "uk",
   env: "tasmax", envYear: "auto", ovStyle: "dots", ovAlpha: 0.7, predEnv: "tasmax",
-  litSpecies: "all", litTopic: "all", litRel: "all", pipeNode: "download",
-  predGrid: "5", predRec: false, predRecYear: Y1, litQuery: "", litSort: "year", litOpen: new Set(),
+  // Literature index: multi-select header filters (empty set = all) and a sortable column.
+  litF: { type: new Set(), species: new Set(), best: new Set(), spm: new Set(), reg: new Set(), scale: new Set(), topic: new Set() },
+  litSort: { key: "year", dir: -1 }, lovSort: { key: "evidence", dir: -1 }, litMenu: null, litKw: null, pipeNode: "download",
+  predGrid: "5", predRec: false, predRecYear: Y1, litQuery: "", litOpen: new Set(),
   precMax: 5000, precMode: "share", cap: 100, effScope: "target", effFrom: 1990, dsMode: "count",
   expModel: null, expYears: "search", expSet: null, expFor: null,
 };
@@ -1140,14 +1253,140 @@ function litForFig(fig) {
   return out;
 }
 function relBadge(e) { return el("span", { className: `badge ${e.relevance === "direct" ? "direct" : ""}`, textContent: e.relevance === "direct" ? "Direct" : "Indirect", title: e.relevance_note || "" }); }
+// Evidence axes for feature selection (definitions in forecast/literature.yaml).
+const STRENGTH = {
+  strong: { label: "Strong", tip: "Tested as a predictor of this species, in or near the UK, at a scale like our cells" },
+  moderate: { label: "Moderate", tip: "Tested with a region or scale mismatch, or an ecological mechanism for this species in the UK" },
+  weak: { label: "Weak", tip: "Other species, or outside the UK at a finer scale, or a mechanism from elsewhere" },
+  bias: { label: "Bias / data", tip: "About records, detection or effort; use for bias handling, not as a predictor" },
+  none: { label: "Context", tip: "Background only; no modelling use" },
+};
+const STRENGTH_ORDER = ["strong", "moderate", "weak", "bias", "none"];
+const EVIDENCE = {
+  tested_predictor: { label: "Tested predictor", tip: "The paper tested this variable statistically against the species' occurrence, activity or distribution" },
+  mechanism: { label: "Mechanism", tip: "Ecology or biology suggests it matters; not tested as a predictor" },
+  data_bias: { label: "Data / bias", tip: "About records, detection or effort, not a predictor" },
+  context: { label: "Context", tip: "No modelling use" },
+};
+const SPECIES_MATCH = { target: "Target species", multi: "Multi-species", other: "Other species" };
+const REGION_MATCH = { contest: "Contest region", uk: "Elsewhere in UK", mixed: "UK and abroad", outside_uk: "Outside UK" };
+const SCALE = { site: "Site scale (< 1 km)", landscape: "Landscape scale (1–10 km)", regional: "Regional scale (> 10 km)" };
+const LAYER_MATCH = {
+  same: { label: "same variable", tip: "The paper measured the same quantity as this layer (units, season or resolution may differ)" },
+  proxy: { label: "proxy", tip: "The paper measured something else; this layer is the nearest we have" },
+};
+const strengthBadge = (s, prefix) => el("span", { className: `badge str-${s}`, textContent: `${prefix || ""}${STRENGTH[s].label}`, title: STRENGTH[s].tip });
+const bestStrength = (e) => e.points.map((p) => p.strength).sort((a, b) => STRENGTH_ORDER.indexOf(a) - STRENGTH_ORDER.indexOf(b))[0] || "none";
+function axisBadges(e) {
+  return [e.species_match ? el("span", { className: "badge", textContent: SPECIES_MATCH[e.species_match] }) : null,
+    e.region_match ? el("span", { className: "badge", textContent: REGION_MATCH[e.region_match] }) : null,
+    e.scale ? el("span", { className: "badge", textContent: SCALE[e.scale].split(" (")[0] }) : null];
+}
+// Literature findings about one environment layer, for the current species.
+function litForLayer(layer, sp) {
+  const out = [];
+  for (const e of LIT) {
+    if (e.species && e.species.length && !e.species.includes(sp)) continue;
+    for (const p of e.points) for (const l of p.layers || []) if (l.layer === layer) out.push([e, p, l.match]);
+  }
+  return out;
+}
+// Layer select grouped into layers with literature for this species and the rest.
+function fillLayerSelect(sel, layers, value, sp) {
+  const withLit = [], rest = [];
+  for (const v of layers) {
+    const hits = litForLayer(v, sp);
+    if (!hits.length) { rest.push(el("option", { value: v, textContent: envLabel(v) })); continue; }
+    const papers = new Set(hits.map(([e]) => e.id)).size;
+    const n = (m) => hits.filter(([, , x]) => x === m).length;
+    const kinds = [n("same") ? `${n("same")} same` : null, n("proxy") ? `${n("proxy")} proxy` : null].filter(Boolean).join(", ");
+    withLit.push(el("option", { value: v, textContent: `${envLabel(v)} · ${papers} paper${papers === 1 ? "" : "s"} (${kinds})` }));
+  }
+  const groups = [];
+  if (withLit.length) groups.push(el("optgroup", { label: `In the literature for ${D.short[sp] || sp}` }, ...withLit));
+  groups.push(withLit.length ? el("optgroup", { label: "Other layers" }, ...rest) : null, ...(withLit.length ? [] : rest));
+  sel.replaceChildren(...groups.filter(Boolean));
+  if (layers.includes(value)) sel.value = value;
+}
+// Infographic: environment layers ranked by the literature evidence about them, for one species.
+const LEV_BANDS = [
+  { key: "strong", label: "Strong", color: "--seq5" },
+  { key: "moderate", label: "Moderate", color: "--seq3" },
+  { key: "weak", label: "Weak", color: "--seq1" },
+  { key: "other", label: "Bias / context", color: "--context-2" },
+];
+const levBand = (s) => (s === "strong" || s === "moderate" || s === "weak" ? s : "other");
+function renderLayerEvidence(layers, sp) {
+  $("#t-lev").textContent = `Literature evidence by environment layer · ${D.short[sp] || sp}`;
+  $("#lev-legend").replaceChildren(...LEV_BANDS.map((b) => {
+    const k = el("span", { className: "lev-key" }); k.style.background = css(b.color);
+    return el("span", { className: "lev-li" }, k, el("span", { textContent: b.label }));
+  }));
+  const rows = [], none = [];
+  for (const v of layers) {
+    const hits = litForLayer(v, sp);
+    if (!hits.length) { none.push(v); continue; }
+    const cnt = { strong: 0, moderate: 0, weak: 0, other: 0 };
+    for (const [, p] of hits) cnt[levBand(p.strength)]++;
+    const direct = hits.filter(([e]) => e.relevance === "direct").length;
+    const same = hits.filter(([, , m]) => m === "same").length;
+    rows.push({ v, hits, cnt, direct, same, proxy: hits.length - same, papers: new Set(hits.map(([e]) => e.id)).size });
+  }
+  rows.sort((a, b) => b.cnt.strong - a.cnt.strong || b.direct - a.direct || b.cnt.moderate - a.cnt.moderate
+    || b.cnt.weak - a.cnt.weak || b.same - a.same || envLabel(a.v).localeCompare(envLabel(b.v)));
+  const box = $("#lev"); box.replaceChildren();
+  if (!rows.length) { box.appendChild(el("p", { className: "empty", textContent: `No literature on any environment layer for ${D.short[sp] || sp} yet.` })); return; }
+  box.appendChild(el("div", { className: "lev-row lev-head" }, ...["Layer", "Findings by strength", "Strong", "Direct", "Same / proxy", "Papers"].map((h) => el("span", { textContent: h }))));
+  for (const r of rows) {
+    const bar = el("span", { className: "lev-bar" });
+    const ordered = r.hits.slice().sort(([, a], [, b]) => LEV_BANDS.findIndex((x) => x.key === levBand(a.strength)) - LEV_BANDS.findIndex((x) => x.key === levBand(b.strength)));
+    for (const [e, p, m] of ordered) {
+      const band = LEV_BANDS.find((x) => x.key === levBand(p.strength));
+      const seg = el("span", { className: "lev-seg" });
+      seg.style.background = css(band.color);
+      seg.addEventListener("mousemove", (ev) => showTip(ev, e.short, [
+        { value: STRENGTH[p.strength].label, label: ` · ${EVIDENCE[p.evidence].label}`, color: css(band.color) },
+        { value: p.title, label: "" },
+        { value: LAYER_MATCH[m].label, label: e.relevance === "direct" ? " · paper noted as Direct" : "" }]));
+      seg.addEventListener("mouseleave", hideTip);
+      bar.appendChild(seg);
+    }
+    const row = el("div", { className: `lev-row${state.env === r.v ? " on" : ""}`, role: "button", tabIndex: 0, title: "Show this layer on the Environment map" },
+      el("span", { className: "lev-name", textContent: envLabel(r.v) }), bar,
+      el("span", { className: "lev-num", textContent: String(r.cnt.strong || "–") }),
+      el("span", { className: "lev-num", textContent: String(r.direct || "–") }),
+      el("span", { className: "lev-num", textContent: `${r.same} / ${r.proxy}` }),
+      el("span", { className: "lev-num", textContent: String(r.papers) }));
+    const pick = () => { state.env = r.v; render(); flash($("#fig-sp-env-map")); };
+    row.addEventListener("click", pick);
+    row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    box.appendChild(row);
+  }
+  if (none.length) box.appendChild(el("p", { className: "lev-none", textContent: `No literature for ${D.short[sp] || sp}: ${none.map(envLabel).join(", ")}.` }));
+}
+// The line under a layer select: which papers discuss this layer, and the same/proxy definitions.
+function renderLayerLit(box, layer, sp) {
+  box.replaceChildren();
+  const hits = litForLayer(layer, sp);
+  const line = el("div", { className: "ll-line" }, el("span", { className: "ll-h", textContent: "Literature:" }));
+  if (!hits.length) line.appendChild(el("span", { className: "ll-none", textContent: ` none for ${D.short[sp] || sp} on this layer.` }));
+  for (const [e, p, m] of hits) {
+    const a = el("a", { href: `#literature/${e.id}`, textContent: e.short, title: p.title });
+    a.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: e.id }, a); });
+    line.append(el("span", { className: "ll-item" }, a, el("span", { className: `ll-m ll-${m}`, textContent: LAYER_MATCH[m].label, title: LAYER_MATCH[m].tip }), strengthBadge(p.strength)));
+  }
+  box.append(line, el("div", { className: "ll-def" },
+    el("span", {}, el("b", { textContent: "Same variable" }), ": the paper measured the same quantity as this layer (units, season or resolution may differ). "),
+    el("span", {}, el("b", { textContent: "Proxy" }), ": the paper measured something else; this layer is the nearest we have.")));
+}
 function renderLitCards(root) {
   for (const box of root.querySelectorAll(".lit")) {
     box.replaceChildren();
     for (const [e, p] of litForFig(box.dataset.fig)) {
       const d = el("details", {},
-        el("summary", {}, el("span", { textContent: `📄 ${p.title} ` }), el("span", { className: "who", textContent: `· ${e.short}` }), relBadge(e)),
+        el("summary", {}, el("span", { textContent: `📄 ${p.title} ` }), el("span", { className: "who", textContent: `· ${e.short}` }), strengthBadge(p.strength)),
         el("p", { textContent: p.text }),
-        el("p", { className: "cmp", textContent: `→ ${p.compare}` }));
+        el("p", { className: "cmp", textContent: `→ Our reading: ${p.compare}`, title: "Literature-informed interpretation for this project, not a finding of the paper" }));
       const links = el("div", { className: "links" });
       const toLit = el("a", { href: `#literature/${e.id}`, textContent: "Literature summary" });
       toLit.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: e.id }, toLit); });
@@ -1304,7 +1543,9 @@ function renderProfile() {
   for (const b of $("#ov-style").children) b.setAttribute("aria-pressed", String(b.dataset.v === state.ovStyle));
   $("#rec-mode").value = state.recMode; $("#ov-alpha").value = Math.round(state.ovAlpha * 100);
   const ev = D.profile.env.vars[state.env];
-  fillSelect($("#env-layer"), D.env.vars.filter((v) => D.profile.env.vars[v]).map((v) => [v, envLabel(v)]), state.env);
+  fillLayerSelect($("#env-layer"), D.env.vars.filter((v) => D.profile.env.vars[v]), state.env, sp);
+  renderLayerLit($("#env-lit"), state.env, sp);
+  renderLayerEvidence(D.env.vars.filter((v) => D.profile.env.vars[v]), sp);
   fillSelect($("#env-year"), ev.static ? [["auto", "Static (all years)"]] :
     [["auto", `Auto (${envYearFor(state.env)})`], ...D.profile.env.years.map((y) => [String(y), String(y)])], ev.static ? "auto" : state.envYear);
   $("#env-year").disabled = ev.static;
@@ -1665,7 +1906,8 @@ function predRecNote(sp) {
 function renderPredictors() {
   const sp = state.species, reg = regionOf(sp), v = state.predEnv, vals = D.env.map[v];
   const ten = state.predGrid === "10", real = ten && realTen(sp, "10");
-  fillSelect($("#p-env-layer"), D.env.vars.map((x) => [x, envLabel(x)]), v);
+  fillLayerSelect($("#p-env-layer"), D.env.vars, v, sp);
+  renderLayerLit($("#p-env-lit"), v, sp);
   segButtons($("#p-grid"), [["5", "5 km"], ["10", "10 km"]], state.predGrid, (g) => { state.predGrid = g; });
   $("#p-rec").checked = state.predRec;
   fillSelect($("#p-rec-year"), YEARS.slice().reverse().map((y) => [String(y), String(y)]), String(state.predRecYear));
@@ -1727,6 +1969,7 @@ function renderPredictors() {
     for (const f of e.features || []) rows.push([e, f]);
   }
   if (!rows.length) { empty($("#cand"), `No literature-based candidates for ${D.short[sp]} yet.`); return; }
+  rows.sort(([, a], [, b]) => STRENGTH_ORDER.indexOf(a.strength) - STRENGTH_ORDER.indexOf(b.strength));
   const boxes = [];
   for (const [e, f] of rows) {
     const src = el("a", { href: `#literature/${e.id}`, textContent: e.short });
@@ -1746,7 +1989,8 @@ function renderPredictors() {
     }
     if (!(f.closest || []).length) near.appendChild(el("div", { className: "near-note", textContent: "Nothing similar in the current data." }));
     boxes.push(el("div", { className: "cand" },
-      el("div", { className: "cand-h" }, el("code", { textContent: f.name }), el("span", { className: "badge", textContent: f.status || "" }), el("span", { className: "cand-src" }, src)),
+      el("div", { className: "cand-h" }, el("code", { textContent: f.name }), strengthBadge(f.strength, "Evidence: "),
+        el("span", { className: "badge", textContent: f.status || "" }), el("span", { className: "cand-src" }, src)),
       el("p", { textContent: f.rationale }), near));
   }
   $("#cand").replaceChildren(...boxes);
@@ -1873,66 +2117,378 @@ function renderPipeline() {
 // ------------------------------------------------------------------ Literature tab
 const topicName = (t) => t[0].toUpperCase() + t.slice(1);
 function litText(e) {
-  return [e.title, e.authors, e.short, e.journal, e.scope, e.methods, ...(e.species || []).map((s) => D.short[s] || s),
+  return [e.title, e.authors, e.short, e.journal, e.region, e.period, e.scope, e.methods, PUB_TYPE[e.pub_type], ...(e.species || []).map((s) => D.short[s] || s),
     ...e.points.flatMap((p) => [p.title, p.text, p.compare]), ...(e.features || []).map((f) => f.name)].join(" ").toLowerCase();
+}
+// Multi-select filter menu for a literature index column. state.litF[key] holds the chosen values;
+// an empty set means no filter (every box ticked).
+const MS_NONE = "__none__";   // in a filter set: every box unticked, so no paper passes
+function msMenu(key, label, opts, valuesOf, sortable) {
+  const set = state.litF[key], all = opts.map(([v]) => v);
+  const nOn = set.has(MS_NONE) ? 0 : set.size;
+  const d = el("details", { className: `ms${set.size ? " on" : ""}` });
+  d.appendChild(el("summary", { title: `Sort or filter by ${label.toLowerCase()}`, textContent: set.size ? `▾ ${nOn}` : "▾" }));
+  const pop = el("div", { className: "ms-pop" });
+  pop.appendChild(el("div", { className: "ms-top" }, el("strong", { textContent: label })));
+  if (sortable && opts.length > 1) {
+    // Sort in the order the options are listed, or the reverse.
+    const first = opts[0][1], last = opts[opts.length - 1][1];
+    const box = el("div", { className: "ms-sort" }, el("div", { className: "ms-h", textContent: "Sort" }));
+    for (const [dir, txt] of [[1, `${first} → ${last}`], [-1, `${last} → ${first}`]]) {
+      const on = state.litSort.key === key && state.litSort.dir === dir;
+      const b = el("button", { type: "button", className: on ? "on" : "", textContent: `${dir === 1 ? "▲" : "▼"} ${txt}` });
+      b.addEventListener("click", () => { state.litSort = { key, dir }; state.litMenu = null; render(); });
+      box.appendChild(b);
+    }
+    pop.appendChild(box);
+  }
+  const act = el("div", { className: "ms-act" });
+  const allBtn = el("button", { type: "button", textContent: "Select all" });
+  allBtn.addEventListener("click", () => { set.clear(); render(); });
+  const noneBtn = el("button", { type: "button", textContent: "Deselect all" });
+  noneBtn.addEventListener("click", () => { set.clear(); set.add(MS_NONE); render(); });
+  act.append(allBtn, noneBtn);
+  pop.appendChild(el("div", { className: "ms-h", textContent: "Filter" }));
+  pop.appendChild(act);
+  for (const [v, l] of opts) {
+    const n = LIT.filter((e) => valuesOf(e).includes(v)).length;
+    const cb = el("input", { type: "checkbox", checked: !set.size || set.has(v) });
+    cb.addEventListener("change", () => {
+      if (!set.size) for (const x of all) set.add(x);   // from "all": start from every value ticked
+      set.delete(MS_NONE);
+      if (cb.checked) set.add(v); else set.delete(v);
+      if (set.size === all.length) set.clear();         // every box ticked: no filter
+      else if (!set.size) set.add(MS_NONE);             // no box ticked: no paper
+      render();
+    });
+    pop.appendChild(el("label", { className: "ms-opt" }, cb, el("span", { textContent: l }), el("span", { className: "ms-n", textContent: String(n) })));
+  }
+  d.appendChild(pop);
+  d.addEventListener("toggle", () => {
+    if (d.open) { for (const o of $$(".ms[open]")) if (o !== d) o.open = false; state.litMenu = key; placeMenus(); }
+    else if (state.litMenu === key) state.litMenu = null;
+  });
+  d.dataset.key = key;
+  if (state.litMenu === key) d.open = true;
+  return d;
+}
+// Menus sit inside a scrolling table, so their pop-ups use fixed positions.
+function placeMenus() {
+  for (const d of $$(".ms[open]")) {
+    const r = d.querySelector("summary").getBoundingClientRect(), pop = d.querySelector(".ms-pop");
+    pop.style.top = `${r.bottom + 4}px`;
+    pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`;
+  }
+}
+// ---- Literature overview: tiles, papers by species and best evidence, keyword cloud ----
+// Keywords come from each paper's title and finding summaries. Plurals are merged ("habitats" → "habitat"),
+// and common words, species names and reporting verbs are dropped. A keyword is counted once per paper.
+const KW_STOP = new Set(`a an the and or but nor of in on at to for from by with without as is are was were be been being this that these those
+it its their they them there than then thus into onto over under between within across during after before about above below beyond near not no
+only also more most less least both each other such which who whom whose what when where while how per via vs can could may might will would should
+one two three four five six ten first second new high low higher lower highest lowest large small larger smaller big little main many much some very
+well whether including include includes included up out like even still has have had having do does did done made make makes get got
+increase increased increasing decrease decreased decreasing decline declined declining rise rose fell fall reached reach due based using used use
+effect effects result results study studies found find finding findings show shows showed shown suggest suggests suggested evidence data
+our we us model models modelled modelling species population populations among number numbers rate rates year years period area areas site sites
+level levels uk britain british england english scotland scottish wales welsh ireland great common significant significantly
+author authors paper report reported reports predicted predicts predict predicting estimated estimate estimates affected affect affects
+negative positive differ differed difference differences different limited strong strongly weak weakly likely key whole part parts most
+per cent percent km total mean around almost nearly over usually often rarely already known unclear clear related relation relationship
+relationships compared compare across around way ways time times
+place places correlated correlation individual individuals national index future southern northern eastern western size ground environment all any active annual appeared`.split(/\s+/));
+const KW_NAMES = new Set(`moth moths tiger jersey puffin eagle eagles white-tailed otter osprey pipistrelle squirrel newt crested adder adders viper
+bat bats lepidoptera erebidae euplagia quadripunctaria fratercula arctica haliaeetus albicilla lutra pandion haliaetus pipistrellus sciurus vulgaris
+triturus cristatus vipera berus`.split(/\s+/));
+const kwStem = (w) => (w.endsWith("ies") && w.length > 4 ? `${w.slice(0, -3)}y` : /[^su]s$/.test(w) && !w.endsWith("is") && w.length > 3 ? w.slice(0, -1) : w);
+const KW_LABEL = new Map(), KW_CACHE = new Map(), KW_SURF = new Map();
+function litTerms(e) {
+  if (KW_CACHE.has(e.id)) return KW_CACHE.get(e.id);
+  const names = new Set([...KW_NAMES, ...Object.values(D.short).flatMap((s) => s.toLowerCase().split(/[\s-]+/))]);
+  const keep = (w) => w && w.length > 2 && !KW_STOP.has(w) && !names.has(w) && !KW_STOP.has(kwStem(w)) && !names.has(kwStem(w));
+  const out = new Set();
+  // Each keyword is labelled with its most frequent written form.
+  const note = (k, w) => { const m = KW_SURF.get(k) || new Map(); m.set(w, (m.get(w) || 0) + 1); KW_SURF.set(k, m); };
+  for (const s of [e.title, ...e.points.flatMap((p) => [p.title, p.text])]) {
+    // Split into runs between punctuation so a word pair never spans a sentence or clause break.
+    for (const run of (s || "").toLowerCase().split(/[.,;:()\[\]!?"“”]+/)) {
+      const ws = run.match(/[a-z][a-z-]*[a-z]/g) || [];
+      ws.forEach((w, i) => {
+        if (!keep(w)) return;
+        const k = kwStem(w); out.add(k); note(k, w);
+        const n = ws[i + 1];
+        if (n && keep(n)) { const b = `${k} ${kwStem(n)}`; out.add(b); note(b, `${w} ${n}`); }
+      });
+    }
+  }
+  for (const k of out) KW_LABEL.set(k, [...KW_SURF.get(k)].sort((a, b) => b[1] - a[1])[0][0]);
+  KW_CACHE.set(e.id, out);
+  return out;
+}
+function renderLitOverview(shown, base, order) {
+  $("#lit-overview").hidden = false;
+  const f = shown.length < LIT.length ? ` · ${shown.length} of ${LIT.length} papers` : ` · ${LIT.length} papers`;
+  $("#t-lov").textContent = `Literature overview${f}`;
+  // Each tile counts papers (or findings); hovering it lists the papers behind the number.
+  const nTested = (e) => e.points.filter((p) => p.evidence === "tested_predictor").length;
+  const tiles = [
+    ["Papers", shown],
+    ["Core papers (★)", shown.filter((e) => e.core)],
+    ["Papers with strong evidence", shown.filter((e) => bestStrength(e) === "strong")],
+    ["Papers noted as Direct", shown.filter((e) => e.relevance === "direct")],
+    ["Studies of the target species", shown.filter((e) => e.species_match === "target")],
+    ["Findings tested as predictors", shown.filter((e) => nTested(e)), nTested],
+  ];
+  const spOf = (e) => (e.species || []).map((x) => D.short[x] || x).join(", ") || "General";
+  $("#lov-tiles").replaceChildren(...tiles.map(([label, ps, per]) => {
+    const v = per ? ps.reduce((n, e) => n + per(e), 0) : ps.length;
+    const t = el("div", { className: "tile", tabIndex: 0 }, el("div", { className: "v", textContent: String(v) }), el("div", { className: "l", textContent: label }));
+    const MAX = 18, list = ps.slice().sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0) || (b.year || 0) - (a.year || 0));
+    const rows = list.slice(0, MAX).map((e) => ({ value: `${e.core ? "★ " : ""}${e.short}`,
+      label: ` · ${spOf(e)}${per ? ` · ${per(e)} finding${per(e) === 1 ? "" : "s"}` : ""}`, color: css(LEV_BANDS.find((x) => x.key === levBand(bestStrength(e))).color) }));
+    if (list.length > MAX) rows.push({ value: `+${list.length - MAX} more`, label: " (use the table below)" });
+    if (!list.length) rows.push({ value: "None", label: "" });
+    const showList = (ev) => showTip(ev, `${label} · ${v}`, rows);
+    t.addEventListener("mousemove", showList);
+    t.addEventListener("mouseleave", hideTip);
+    t.addEventListener("focus", () => { const r = t.getBoundingClientRect(); showList({ clientX: r.left, clientY: r.bottom }); });
+    t.addEventListener("blur", hideTip);
+    return t;
+  }));
+
+  // Species rows: papers passing every filter except species, one square per paper in best-evidence order.
+  $("#lov-legend").replaceChildren(...LEV_BANDS.map((b) => {
+    const k = el("span", { className: "lev-key" }); k.style.background = css(b.color);
+    return el("span", { className: "lev-li" }, k, el("span", { textContent: b.label }));
+  }), el("span", { className: "lev-li" }, el("span", { className: "lev-key paper-core", style: `background:${css("--seq3")}` }), el("span", { textContent: "Core paper" })));
+  const box = $("#lov-sp"); box.replaceChildren();
+  const spSet = state.litF.species;
+  const rows = order.map((sp) => {
+    const ps = base.filter((e) => (e.species || []).includes(sp));
+    const cnt = { strong: 0, moderate: 0, weak: 0, other: 0 };
+    for (const e of ps) cnt[levBand(bestStrength(e))]++;
+    return { sp, ps, cnt, direct: ps.filter((e) => e.relevance === "direct").length, core: ps.filter((e) => e.core).length };
+  }).filter((r) => r.ps.length);
+  // Sortable columns; "Papers by best evidence" sorts by strong, then moderate, then weak papers.
+  const LOV_COLS = [
+    { key: "species", label: "Species", val: (r) => (D.short[r.sp] || r.sp).toLowerCase(), dir: 1 },
+    { key: "evidence", label: "Papers by best evidence", val: (r) => r.cnt.strong * 1e6 + r.cnt.moderate * 1e4 + r.cnt.weak * 1e2 + r.cnt.other, dir: -1 },
+    { key: "strong", label: "Strong", val: (r) => r.cnt.strong, dir: -1 },
+    { key: "direct", label: "Direct", val: (r) => r.direct, dir: -1 },
+    { key: "core", label: "Core", val: (r) => r.core, dir: -1 },
+    { key: "papers", label: "Papers", val: (r) => r.ps.length, dir: -1 },
+  ];
+  const ls = state.lovSort, lc = LOV_COLS.find((c) => c.key === ls.key) || LOV_COLS[1];
+  rows.sort((a, b) => { const x = lc.val(a), y = lc.val(b); return (x < y ? -1 : x > y ? 1 : 0) * ls.dir
+    || b.cnt.strong - a.cnt.strong || b.cnt.moderate - a.cnt.moderate || b.ps.length - a.ps.length || order.indexOf(a.sp) - order.indexOf(b.sp); });
+  if (!rows.length) { box.appendChild(el("p", { className: "empty", textContent: "No papers match these filters." })); }
+  else box.appendChild(el("div", { className: "lev-row lov-row lev-head" }, ...LOV_COLS.map((c) => {
+    const on = ls.key === c.key;
+    const b = el("button", { type: "button", className: `th-sort${on ? " on" : ""}`, title: `Sort by ${c.label.toLowerCase()}`,
+      textContent: `${c.label}${on ? (ls.dir === 1 ? " ▲" : " ▼") : ""}` });
+    b.addEventListener("click", () => { state.lovSort = on ? { key: c.key, dir: -ls.dir } : { key: c.key, dir: c.dir }; render(); });
+    return b;
+  })));
+  for (const r of rows) {
+    const bar = el("span", { className: "lev-bar" });
+    const ps = r.ps.slice().sort((a, b) => LEV_BANDS.findIndex((x) => x.key === levBand(bestStrength(a))) - LEV_BANDS.findIndex((x) => x.key === levBand(bestStrength(b)))
+      || (b.core ? 1 : 0) - (a.core ? 1 : 0) || (b.year || 0) - (a.year || 0));
+    for (const e of ps) {
+      const s = bestStrength(e), band = LEV_BANDS.find((x) => x.key === levBand(s));
+      const seg = el("span", { className: `lev-seg${e.core ? " paper-core" : ""}` });
+      seg.style.background = css(band.color);
+      seg.addEventListener("mousemove", (ev) => showTip(ev, `${e.core ? "★ " : ""}${e.short}`, [
+        { value: STRENGTH[s].label, label: " best evidence", color: css(band.color) },
+        { value: e.title, label: "" },
+        { value: `${SPECIES_MATCH[e.species_match] || "–"} · ${REGION_MATCH[e.region_match] || "Region not stated"}`, label: e.relevance === "direct" ? " · noted as Direct" : "" }]));
+      seg.addEventListener("mouseleave", hideTip);
+      seg.addEventListener("click", (ev) => { ev.stopPropagation(); hideTip(); state.litOpen.add(e.id); render({ lit: e.id }); });
+      bar.appendChild(seg);
+    }
+    const on = spSet.size === 1 && spSet.has(r.sp);
+    const row = el("div", { className: `lev-row lov-row${on ? " on" : ""}${spSet.size && !spSet.has(r.sp) ? " dim" : ""}`, role: "button", tabIndex: 0,
+      title: on ? "Show all species" : `Show only ${D.short[r.sp] || r.sp}` },
+      el("span", { className: "lev-name", textContent: D.short[r.sp] || r.sp }), bar,
+      el("span", { className: "lev-num", textContent: String(r.cnt.strong || "–") }),
+      el("span", { className: "lev-num", textContent: String(r.direct || "–") }),
+      el("span", { className: "lev-num", textContent: String(r.core || "–") }),
+      el("span", { className: "lev-num", textContent: String(r.ps.length) }));
+    const pick = () => { spSet.clear(); if (!on) spSet.add(r.sp); render(); };
+    row.addEventListener("click", pick);
+    row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    box.appendChild(row);
+  }
+
+  // Keyword cloud over the papers shown; with a keyword chosen it lists the words that go with it.
+  const pool = shown;
+  const nSp = new Set(pool.flatMap((e) => e.species && e.species.length ? e.species : ["general"])).size;
+  const df = new Map();
+  for (const e of pool) for (const t of litTerms(e)) {
+    const d = df.get(t) || { n: 0, sp: new Set(), papers: [] };
+    d.n++; d.papers.push(e.short); for (const s of e.species && e.species.length ? e.species : ["general"]) d.sp.add(s);
+    df.set(t, d);
+  }
+  const minSp = Math.min(2, nSp), minN = pool.length >= 15 ? 3 : pool.length >= 3 ? 2 : 1;
+  let terms = [...df].filter(([t, d]) => d.n >= minN && d.sp.size >= minSp);
+  // A word pair only shows when it is as common as its rarer word, so it adds information.
+  terms = terms.filter(([t, d]) => !t.includes(" ") || (d.n >= 2 && d.n >= 0.6 * Math.min(...t.split(" ").map((w) => (df.get(w) || { n: 0 }).n))));
+  terms.sort((a, b) => b[1].n - a[1].n || b[1].sp.size - a[1].sp.size || a[0].localeCompare(b[0]));
+  terms = terms.slice(0, 40);
+  if (state.litKw && !terms.some(([t]) => t === state.litKw) && df.has(state.litKw)) terms.push([state.litKw, df.get(state.litKw)]);
+  const hdr = $("#t-lov-kw"); hdr.replaceChildren(document.createTextNode("Keywords"));
+  if (state.litKw) {
+    const x = el("button", { type: "button", className: "btn kw-clear", textContent: `“${KW_LABEL.get(state.litKw) || state.litKw}” ×`, title: "Clear the keyword filter" });
+    x.addEventListener("click", () => { state.litKw = null; render(); });
+    hdr.appendChild(x);
+  }
+  const kw = $("#lov-kw"); kw.replaceChildren();
+  if (!terms.length) { kw.appendChild(el("p", { className: "empty", textContent: "No keyword is shared by enough papers here." })); return; }
+  const ns = terms.map(([, d]) => d.n), lo = Math.min(...ns), hi = Math.max(...ns);
+  for (const [t, d] of terms) {
+    const size = 12 + (hi > lo ? Math.sqrt((d.n - lo) / (hi - lo)) : 0.5) * 14;
+    const b = el("button", { type: "button", className: state.litKw === t ? "on" : "" },
+      document.createTextNode(KW_LABEL.get(t) || t), el("span", { className: "c", textContent: String(d.n) }));
+    b.style.fontSize = `${size.toFixed(1)}px`;
+    if (d.n === hi) b.style.fontWeight = "650";
+    b.addEventListener("mousemove", (ev) => showTip(ev, KW_LABEL.get(t) || t, [
+      { value: `${d.n} paper${d.n === 1 ? "" : "s"}`, label: ` · ${d.sp.size} species` },
+      { value: d.papers.slice(0, 6).join(", ") + (d.papers.length > 6 ? ` +${d.papers.length - 6}` : ""), label: "" }]));
+    b.addEventListener("mouseleave", hideTip);
+    b.addEventListener("click", () => { hideTip(); state.litKw = state.litKw === t ? null : t; render(); });
+    kw.appendChild(b);
+  }
 }
 function renderLiterature(focus) {
   const topics = [...new Set(LIT.flatMap((e) => e.points.map((p) => p.topic)))].sort();
   const spp = [...new Set(LIT.flatMap((e) => e.species || []))];
-  fillSelect($("#f-lit-species"), [["all", "All species"], ...spp.map((s) => [s, D.short[s] || s])], state.litSpecies);
-  fillSelect($("#f-lit-topic"), [["all", "All topics"], ...topics.map((t) => [t, topicName(t)])], state.litTopic);
-  $("#f-lit-rel").value = state.litRel; $("#f-lit-sort").value = state.litSort;
+  const order = [...D.species.filter((s) => spp.includes(s)), ...spp.filter((s) => !D.species.includes(s))];
   if ($("#f-lit-q").value !== state.litQuery) $("#f-lit-q").value = state.litQuery;
   if (focus) state.litOpen.add(focus);
-  const q = state.litQuery.trim().toLowerCase();
-  const shown = LIT.filter((e) => (state.litSpecies === "all" || (e.species || []).includes(state.litSpecies)) && (state.litRel === "all" || e.relevance === state.litRel)
-    && (state.litTopic === "all" || e.points.some((p) => p.topic === state.litTopic)) && (!q || q.split(/\s+/).every((w) => litText(e).includes(w))));
   const spName = (e) => (e.species || []).map((s) => D.short[s] || s).join(", ") || "General";
-  const sorters = {
-    year: (a, b) => (b.year || 0) - (a.year || 0) || a.short.localeCompare(b.short),
-    species: (a, b) => spName(a).localeCompare(spName(b)) || (b.year || 0) - (a.year || 0),
-    relevance: (a, b) => (a.relevance === "direct" ? 0 : 1) - (b.relevance === "direct" ? 0 : 1) || (b.year || 0) - (a.year || 0),
-    points: (a, b) => b.points.length - a.points.length || (b.year || 0) - (a.year || 0),
-  };
-  shown.sort(sorters[state.litSort] || sorters.year);
-  $("#t-lit-index").textContent = `Papers: ${shown.length} of ${LIT.length}`;
+  const idx = (obj, v) => { const i = Object.keys(obj).indexOf(v); return i < 0 ? 99 : i; };
+  const present = (keys, get) => keys.filter((k) => LIT.some((e) => [].concat(get(e)).includes(k)));
+  // Columns of the index. `sort` gives the sort key; `filter` makes the header a multi-select menu.
+  const COLS = [
+    { key: "paper", label: "Paper", sort: (e) => e.short.toLowerCase(), dir: 1 },
+    { key: "year", label: "Year", sort: (e) => e.year || 0, dir: -1 },
+    { key: "type", label: "Type", sort: (e) => idx(PUB_TYPE, e.pub_type), dir: 1,
+      filter: present(Object.keys(PUB_TYPE), (e) => e.pub_type).map((k) => [k, PUB_TYPE[k]]), val: (e) => [e.pub_type] },
+    { key: "species", label: "Species", sort: (e) => Math.min(...(e.species || []).map((s) => order.indexOf(s)), 99), dir: 1,
+      filter: order.map((s) => [s, D.short[s] || s]), val: (e) => e.species || [] },
+    { key: "best", label: "Best evidence", sort: (e) => STRENGTH_ORDER.indexOf(bestStrength(e)), dir: 1,
+      filter: present(STRENGTH_ORDER, bestStrength).map((k) => [k, STRENGTH[k].label]), val: (e) => [bestStrength(e)] },
+    { key: "spm", label: "Study species", sort: (e) => idx(SPECIES_MATCH, e.species_match), dir: 1,
+      filter: present(Object.keys(SPECIES_MATCH), (e) => e.species_match).map((k) => [k, SPECIES_MATCH[k]]), val: (e) => [e.species_match] },
+    { key: "reg", label: "Study region", sort: (e) => idx(REGION_MATCH, e.region_match), dir: 1,
+      filter: [...present(Object.keys(REGION_MATCH), (e) => e.region_match).map((k) => [k, REGION_MATCH[k]]), ...(LIT.some((e) => !e.region_match) ? [["", "Not stated"]] : [])],
+      val: (e) => [e.region_match || ""] },
+    { key: "scale", label: "Scale", sort: (e) => idx(SCALE, e.scale), dir: 1,
+      filter: [...present(Object.keys(SCALE), (e) => e.scale).map((k) => [k, SCALE[k].split(" (")[0]]), ...(LIT.some((e) => !e.scale) ? [["", "Not applicable"]] : [])],
+      val: (e) => [e.scale || ""] },
+    { key: "topic", label: "Topics", filter: topics.map((x) => [x, topicName(x)]), val: (e) => e.points.map((p) => p.topic) },
+    { key: "points", label: "Points", sort: (e) => e.points.length, dir: -1 },
+  ];
+  const q = state.litQuery.trim().toLowerCase();
+  // A paper passes every column filter (bar `skip`), the search and the keyword.
+  const pass = (e, skip) => COLS.every((c) => c.key === skip || !c.filter || !state.litF[c.key].size || c.val(e).some((v) => state.litF[c.key].has(v)))
+    && (!q || q.split(/\s+/).every((w) => litText(e).includes(w))) && (!state.litKw || litTerms(e).has(state.litKw));
+  const shown = LIT.filter((e) => pass(e));
+  const sc = COLS.find((c) => c.key === state.litSort.key && c.sort) || COLS[1];
+  const cmp = (a, b) => { const x = sc.sort(a), y = sc.sort(b); return x < y ? -1 : x > y ? 1 : 0; };
+  shown.sort((a, b) => cmp(a, b) * state.litSort.dir || (b.year || 0) - (a.year || 0) || a.short.localeCompare(b.short));
+  const nFilters = COLS.filter((c) => c.filter && state.litF[c.key].size).length;
+  $("#t-lit-index").textContent = `Papers: ${shown.length} of ${LIT.length}${nFilters ? ` · ${nFilters} column filter${nFilters === 1 ? "" : "s"} on` : ""}`
+    + (state.litKw ? ` · keyword “${KW_LABEL.get(state.litKw) || state.litKw}”` : "");
   const list = $("#lit-list"); list.replaceChildren();
-  if (!shown.length) { empty($("#lit-index"), LIT.length ? "No papers match these filters." : "No literature yet. Add entries to forecast/literature.yaml."); return; }
+  if (!LIT.length) { $("#lit-overview").hidden = true; empty($("#lit-index"), "No literature yet. Add entries to forecast/literature.yaml."); return; }
+  renderLitOverview(shown, LIT.filter((e) => pass(e, "species")), order);
 
-  // Index: one row per paper
-  const t = el("table");
-  t.appendChild(el("tr", {}, ...["Paper", "Year", "Species", "Relevance", "Topics", "Points", "Figures"].map((h) => el("th", { textContent: h }))));
+  // Index header: click a column name to sort (again to reverse); ▾ opens a multi-select filter.
+  const head = el("tr");
+  for (const c of COLS) {
+    const th = el("th"), wrapc = el("div", { className: "thc" });
+    if (c.sort) {
+      const on = state.litSort.key === c.key;
+      const b = el("button", { type: "button", className: `th-sort${on ? " on" : ""}`, title: `Sort by ${c.label.toLowerCase()} (click again to reverse)` },
+        document.createTextNode(c.label), on ? document.createTextNode(state.litSort.dir === 1 ? " ▲" : " ▼") : el("span", { className: "hint", textContent: " ↕" }));
+      b.addEventListener("click", () => { state.litSort = on ? { key: c.key, dir: -state.litSort.dir } : { key: c.key, dir: c.dir }; render(); });
+      wrapc.appendChild(b);
+    } else wrapc.appendChild(el("span", { className: "th-lbl", textContent: c.label }));
+    if (c.filter) wrapc.appendChild(msMenu(c.key, c.label, c.filter, (e) => c.val(e), !!c.sort));
+    th.appendChild(wrapc); head.appendChild(th);
+  }
+  const t = el("table", { className: "lit-idx" }, head);
+  if (!shown.length) {
+    t.appendChild(el("tr", {}, el("td", { colSpan: COLS.length, className: "empty", textContent: "No papers match these filters." })));
+    $("#lit-index").replaceChildren(t);
+    placeMenus();
+    return;
+  }
   for (const e of shown) {
-    const figs = new Set(e.points.flatMap((p) => p.figures));
+    const wrap = "white-space:normal";
     const tr = el("tr", { className: `row${state.litOpen.has(e.id) ? " open" : ""}` },
-      el("td", { className: "t" }, el("strong", { textContent: e.short }), el("div", { textContent: e.title, style: "color:var(--text-2);font-size:12px" })),
-      el("td", { textContent: String(e.year || "–") }), el("td", { textContent: spName(e) }),
-      el("td", {}, relBadge(e)), el("td", { textContent: [...new Set(e.points.map((p) => topicName(p.topic)))].join(", "), style: "white-space:normal" }),
-      el("td", { textContent: String(e.points.length) }), el("td", { textContent: String(figs.size) }));
+      el("td", { className: "t" }, el("strong", { textContent: `${e.core ? "★ " : ""}${e.short}` }), el("div", { textContent: e.title, style: "color:var(--text-2);font-size:12px" })),
+      el("td", { textContent: String(e.year || "–") }), el("td", { textContent: PUB_TYPE[e.pub_type] || "–", style: wrap }),
+      el("td", { textContent: spName(e) }), el("td", {}, strengthBadge(bestStrength(e))),
+      el("td", { textContent: SPECIES_MATCH[e.species_match] || "–", style: wrap }), el("td", { textContent: REGION_MATCH[e.region_match] || "Not stated", style: wrap }),
+      el("td", { textContent: e.scale ? SCALE[e.scale].split(" (")[0].replace(" scale", "") : "–" }),
+      el("td", { textContent: [...new Set(e.points.map((p) => topicName(p.topic)))].join(", "), style: wrap }),
+      el("td", { textContent: String(e.points.length) }));
     tr.addEventListener("click", () => { state.litOpen.add(e.id); render({ lit: e.id }); });
     t.appendChild(tr);
   }
   $("#lit-index").replaceChildren(t);
+  placeMenus();
 
-  // Paper cards: collapsed unless opened
-  for (const e of shown) {
-    const open = state.litOpen.has(e.id);
-    const card = el("article", { className: "card paper", id: `lit-${e.id}` });
-    card.style.marginBottom = "12px";
-    const head = el("div", { className: "head", role: "button", tabIndex: 0 },
-      el("span", { className: "caret", textContent: open ? "▾" : "▸" }),
-      el("div", {}, el("h2", { textContent: e.title }),
-        el("p", { className: "cite", textContent: `${e.authors} (${e.year}). ${e.journal}.` }),
-        el("div", { className: "meta" }, relBadge(e), el("span", { className: "badge", textContent: spName(e) }), el("span", { className: "badge", textContent: `${e.points.length} points` }))));
-    head.setAttribute("aria-expanded", String(open));
-    const toggle = () => { if (state.litOpen.has(e.id)) state.litOpen.delete(e.id); else state.litOpen.add(e.id); render(); };
-    head.addEventListener("click", toggle);
-    head.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
-    card.appendChild(head);
-    if (open) card.appendChild(paperBody(e));
-    list.appendChild(card);
+  // Paper cards, grouped by species (a paper on several species appears under each); core papers first,
+  // then the index's sort order.
+  const groups = order.map((s) => [s, shown.filter((e) => (e.species || []).includes(s))]);
+  groups.push(["", shown.filter((e) => !(e.species || []).length)]);
+  const placed = new Set();
+  for (const [sp, papers] of groups) {
+    if (!papers.length || (state.litF.species.size && !state.litF.species.has(sp))) continue;
+    papers.sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
+    const nCore = papers.filter((e) => e.core).length;
+    list.appendChild(el("h2", { className: "lit-sp" }, el("span", { textContent: sp ? (D.short[sp] || sp) : "General" }),
+      sp ? el("i", { className: "n", textContent: sp.replace("_", " ") }) : null,
+      el("span", { className: "n", textContent: `· ${papers.length} publication${papers.length === 1 ? "" : "s"}${nCore ? `, ${nCore} core` : ""}` })));
+    for (const e of papers) {
+      const open = state.litOpen.has(e.id);
+      // The first card of a paper keeps the anchor id that links jump to.
+      const card = el("article", { className: `card paper${e.core ? " core" : ""}` });
+      if (!placed.has(e.id)) { card.id = `lit-${e.id}`; placed.add(e.id); }
+      card.style.marginBottom = "12px";
+      const cite = [e.authors, e.year ? `(${e.year})` : null].filter(Boolean).join(" ") + (e.journal ? `. ${e.journal}.` : ".");
+      const head = el("div", { className: "head", role: "button", tabIndex: 0 },
+        el("span", { className: "caret", textContent: open ? "▾" : "▸" }),
+        el("div", {}, el("h2", { textContent: e.title }),
+          el("p", { className: "cite", textContent: cite }),
+          el("div", { className: "meta" },
+            e.core ? el("span", { className: "badge core", textContent: "★ Core" }) : null,
+            strengthBadge(bestStrength(e), "Best evidence: "),
+            el("span", { className: "badge", textContent: PUB_TYPE[e.pub_type] || "Unknown type" }),
+            ...axisBadges(e), verifyBadge(e),
+            el("span", { className: "badge", textContent: `${e.points.length} findings` }))));
+      head.setAttribute("aria-expanded", String(open));
+      const toggle = () => { if (state.litOpen.has(e.id)) state.litOpen.delete(e.id); else state.litOpen.add(e.id); render(); };
+      head.addEventListener("click", toggle);
+      head.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+      card.appendChild(head);
+      if (open) card.appendChild(paperBody(e));
+      list.appendChild(card);
+    }
   }
   if (focus) { const tgt = document.getElementById(`lit-${focus}`); if (tgt) { tgt.scrollIntoView({ behavior: "smooth", block: "start" }); flash(tgt); } }
+}
+const PUB_TYPE = {
+  peer_reviewed_article: "Peer-reviewed article", government_report: "Government research report",
+  conference_proceedings: "Conference proceedings", genome_article: "Genome research article",
+};
+function verifyBadge(e) {
+  const v = e.verification_status || "unverified";
+  const txt = { verified: "Metadata verified", partially_verified: "Partly verified", unverified: "Not verified" }[v];
+  return el("span", { className: `badge${v === "verified" ? "" : " warn"}`, textContent: txt,
+    title: e.last_verified ? `Bibliographic metadata last checked against the source on ${e.last_verified}` : "Bibliographic metadata not yet checked against the source" });
 }
 function paperBody(e) {
   const body = el("div", { className: "body" });
@@ -1941,13 +2497,20 @@ function paperBody(e) {
   body.appendChild(links);
   const dl = el("dl");
   const add = (k, v, extra) => { if (v) dl.append(el("dt", { textContent: k }), el("dd", {}, document.createTextNode(v), extra || null)); };
-  add("Relevance", e.relevance_note || "", relBadge(e));
+  add("Type", PUB_TYPE[e.pub_type]);
+  add("Study species", SPECIES_MATCH[e.species_match]);
+  add("Study region", [REGION_MATCH[e.region_match] || "Not stated", e.region].filter(Boolean).join(" · "));
+  add("Scale", SCALE[e.scale]);
+  add("Study period", e.period);
+  if (e.relevance) add("Note", ` ${e.relevance_note || ""}`, null), dl.lastChild.prepend(relBadge(e));
   add("Scope", e.scope); add("Methods", e.methods); add("Limitations", e.limitations); add("Reading note", e.read_note);
+  add("Verification", `${{ verified: "Verified", partially_verified: "Partly verified", unverified: "Not verified" }[e.verification_status || "unverified"]}${e.last_verified ? ` (last checked ${e.last_verified})` : ""}`);
   body.appendChild(dl);
-  body.appendChild(el("h3", { textContent: "Key points" }));
+  body.appendChild(el("h3", { textContent: "Findings and our interpretation" }));
+  body.appendChild(el("p", { className: "caveat", textContent: "Each item gives what the paper reports, then our own literature-informed reading for this project. The reading is not a result of the paper." }));
   const ol = el("ol");
   for (const p of e.points) {
-    if (state.litTopic !== "all" && p.topic !== state.litTopic) continue;
+    if (state.litF.topic.size && !state.litF.topic.has(p.topic)) continue;
     const used = el("div", { className: "usedin" }, el("span", { className: "lbl", textContent: "Used in" }));
     for (const f of p.figures) {
       const fig = FIGS[f]; if (!fig) continue;
@@ -1961,15 +2524,25 @@ function paperBody(e) {
       });
       used.appendChild(a);
     }
+    const ev = EVIDENCE[p.evidence];
+    const layers = (p.layers || []).length ? el("div", { className: "ptags" }, el("span", { className: "lbl2", textContent: "Layers" }),
+      ...p.layers.map((l) => el("span", { className: `ll-m ll-${l.match}`, textContent: `${envLabel(l.layer)} · ${LAYER_MATCH[l.match].label}`, title: LAYER_MATCH[l.match].tip }))) : null;
     ol.appendChild(el("li", {}, el("strong", { textContent: p.title }), el("span", { className: "tag", textContent: p.topic }),
-      el("div", { textContent: p.text }), el("div", { textContent: `→ ${p.compare}`, style: "color:var(--text-2)" }), used));
+      el("div", { className: "ptags" }, el("span", { className: "lbl2", textContent: "Evidence" }),
+        el("span", { className: "badge", textContent: ev.label, title: ev.tip }), strengthBadge(p.strength)),
+      layers,
+      el("div", {}, el("span", { className: "lbl2", textContent: "Published finding" }), document.createTextNode(p.text)),
+      p.compare ? el("div", { style: "color:var(--text-2)" }, el("span", { className: "lbl2", textContent: "Our interpretation" }), document.createTextNode(p.compare)) : null,
+      p.figures.length ? used : null));
   }
   body.appendChild(ol);
   if ((e.features || []).length) {
-    body.appendChild(el("h3", { textContent: "Candidate features" }));
+    body.appendChild(el("h3", { textContent: "Proposed ML features" }));
+    body.appendChild(el("p", { className: "caveat", textContent: "Ideas drawn from this paper. None is in the pipeline, and none has been tested as a predictor." }));
     const ul = el("ul", { className: "feat" });
     for (const f of e.features) {
-      const li = el("li", {}, el("code", { textContent: f.name }), document.createTextNode(` · ${f.rationale} (${f.status})`));
+      const li = el("li", {}, el("code", { textContent: f.name }), document.createTextNode(` · ${f.rationale} (${f.status}) `),
+        strengthBadge(f.strength, "Evidence: "));
       const near = (f.closest || []).map((c) => c.layer ? envLabel(c.layer) : c.label).filter(Boolean);
       if (near.length) li.appendChild(el("div", { textContent: `Closest we have: ${near.join(", ")}`, style: "color:var(--text-2);font-size:12px" }));
       ul.appendChild(li);
@@ -2362,6 +2935,7 @@ function fromHash() {
 }
 
 function render(opts) {
+  $("#topbtn").hidden = state.tab !== "literature" || scrollY < 500;
   for (const b of $$(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
   for (const b of $$(".subtabs button")) b.setAttribute("aria-selected", String(b.dataset.sub === state.sub));
   for (const t of Object.keys(TAB_NAMES)) $(`#tab-${t}`).hidden = state.tab !== t;
@@ -2371,6 +2945,11 @@ function render(opts) {
   $(".filters").hidden = state.tab === "pipeline";
   $(".subtabs").hidden = state.tab !== "data";
   $("#f-res").closest("label").hidden = state.tab !== "data" || state.sub === "bias";
+  // Only Osprey and Adder have their own 10 km records; the other species stay on their 5 km cells.
+  if (!isTen(state.species)) state.res = "5";
+  $("#f-res").disabled = !isTen(state.species);
+  $("#f-res").value = state.res;
+  $("#f-res").closest("label").title = isTen(state.species) ? "" : `${D.short[state.species]} has only 5 km data: a 10 km view would just merge 5 km cells.`;
   // Precision only matters for the 10 km species on 5 km cells.
   const sp5 = isTen(state.species) && VIEWS[state.species];
   $("#lab-prec").hidden = !(sp5 && ((state.tab === "data" && state.sub === "profile" && state.res === "5") || (state.tab === "predictors" && state.predGrid === "5" && state.predRec)));
@@ -2434,6 +3013,9 @@ function render(opts) {
   syncFilters();
   for (const b of $$(".tabs button")) b.addEventListener("click", () => { backTo = null; $("#backbtn").hidden = true; go({ tab: b.dataset.tab }); });
   $("#backbtn").addEventListener("click", goBack);
+  const syncTop = () => { $("#topbtn").hidden = state.tab !== "literature" || scrollY < 500; };
+  addEventListener("scroll", syncTop, { passive: true });
+  $("#topbtn").addEventListener("click", () => { hideTip(); scrollTo({ top: 0, behavior: "smooth" }); });
   for (const b of $$(".subtabs button")) b.addEventListener("click", () => go({ sub: b.dataset.sub }));
   $("#f-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
   $("#f-res").addEventListener("change", (e) => { state.res = e.target.value; render(); });
@@ -2445,12 +3027,15 @@ function render(opts) {
   $("#x-model").addEventListener("change", (e) => { state.expModel = +e.target.value; render(); });
   $("#x-start").addEventListener("click", () => { xReset(); render(); });
   $("#x-best").addEventListener("click", () => { xReset("best"); render(); });
-  $("#f-lit-species").addEventListener("change", (e) => { state.litSpecies = e.target.value; render(); });
-  $("#f-lit-topic").addEventListener("change", (e) => { state.litTopic = e.target.value; render(); });
-  $("#f-lit-rel").addEventListener("change", (e) => { state.litRel = e.target.value; render(); });
-  $("#f-lit-q").addEventListener("input", (e) => { state.litQuery = e.target.value; render(); });
   $("#f-src-q").addEventListener("input", () => render());
-  $("#f-lit-sort").addEventListener("change", (e) => { state.litSort = e.target.value; render(); });
+  $("#f-lit-q").addEventListener("input", (e) => { state.litQuery = e.target.value; render(); });
+  $("#f-lit-clear").addEventListener("click", () => {
+    for (const k of Object.keys(state.litF)) state.litF[k].clear();
+    state.litSort = { key: "year", dir: -1 }; state.litQuery = ""; state.litKw = null; render();
+  });
+  // Close an open header filter menu on a click outside it, or when the page scrolls.
+  addEventListener("click", (ev) => { if (state.litMenu && !ev.target.closest(".ms")) { state.litMenu = null; for (const d of $$(".ms[open]")) d.open = false; } });
+  addEventListener("scroll", () => { if (state.litMenu) { state.litMenu = null; for (const d of $$(".ms[open]")) d.open = false; } }, true);
   addEventListener("popstate", () => { const h = fromHash(); Object.assign(state, h.update || {}); syncFilters(); render(h.opts); });
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => render(), 150); });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());
