@@ -26,6 +26,8 @@ import pandas as pd
 import yaml
 
 LITERATURE = Path(__file__).with_name("literature.yaml")
+SOURCES = Path(__file__).resolve().parent.parent / "data_sources.yaml"
+NO_DATA_GROUPS = {"species", "trend"}    # one-hot species id and the year itself: no dataset behind them
 ENV_NODE_STEP = 5      # environment layers kept every 5 years, plus the last year
 NA_BYTE = 255          # quantised value used for a missing environment value
 
@@ -485,6 +487,51 @@ def literature_csv(entries: list[dict], path: Path, short: dict[str, str] | None
     df = pd.DataFrame(rows)
     df.to_csv(path, index=False, encoding="utf-8-sig")
     return path
+
+
+def load_sources(data_dir: str | Path | None = None, path: Path = SOURCES) -> dict:
+    """data_sources.yaml, checked: every feature group and every extra_data/ file must have a source.
+    With data_dir, also the NBN Atlas data partners and their record counts per species, from
+    each species download's citation.csv (data_citations.csv when those are missing)."""
+    from .features import FEATURE_GROUPS
+
+    with open(path, encoding="utf-8") as f:
+        sources = yaml.safe_load(f) or []
+    for e in sources:
+        for key in ("id", "name", "kind", "citation", "licence"):
+            if not e.get(key):
+                raise ValueError(f"data_sources.yaml: entry {e.get('id', '?')!r} has no {key!r}")
+    covered = {g for e in sources for g in e.get("groups") or []}
+    missing = set(FEATURE_GROUPS) - NO_DATA_GROUPS - covered
+    if missing:
+        raise ValueError(f"data_sources.yaml: no source for feature group(s) {sorted(missing)}")
+    extra = path.parent / "extra_data"
+    listed = {f for e in sources for f in e.get("files") or []}
+    unlisted = [f"extra_data/{p.name}" for p in sorted(extra.glob("*")) if p.is_file() and p.name != "SOURCES.md"
+                and f"extra_data/{p.name}" not in listed]
+    if unlisted:
+        raise ValueError(f"data_sources.yaml: no source for {unlisted}")
+    for e in sources:
+        if "accessed" in e:
+            e["accessed"] = str(e["accessed"])
+
+    providers = []
+    files = sorted(Path(data_dir).glob("NBN-atlas/species/*/citation.csv")) if data_dir else []
+    if files:
+        cit = pd.concat([pd.read_csv(f, encoding="utf-8-sig").assign(species=f.parent.name) for f in files])
+        n = cit.pivot_table(index="UID", columns="species", values="Number of Records in Download", aggfunc="sum")
+        first = cit.drop_duplicates("UID").set_index("UID")
+    else:
+        first = pd.read_csv(path.parent / "data_citations.csv", encoding="utf-8-sig").set_index("UID")
+        n = pd.DataFrame(index=first.index)
+    for uid, r in first.iterrows():
+        counts = {sp: int(v) for sp, v in n.loc[uid].items() if pd.notna(v) and v > 0} if len(n.columns) else {}
+        providers.append({"uid": uid, "name": r["Name"], "citation": r["Citation"] if pd.notna(r["Citation"]) else "",
+                          "doi": r["DOI"] if pd.notna(r["DOI"]) else "",
+                          "rights": " ".join(str(r["Rights"]).split()) if pd.notna(r["Rights"]) else "",
+                          "records": counts})
+    providers.sort(key=lambda p: -sum(p["records"].values()))
+    return {"sources": sources, "providers": providers}
 
 
 def run_settings(cfg: dict) -> dict:

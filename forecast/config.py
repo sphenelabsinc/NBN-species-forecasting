@@ -83,7 +83,9 @@ def load_config(paths=(), sets=(), data_dir: str | None = None, species=None) ->
         raise ValueError(f"species_files names unknown species {unknown}")
 
     # Resolve relative paths against the repo root so runs work from any cwd.
-    for key in ("data_dir", "output_dir"):
+    for key in ("data_dir", "output_dir", "extra_data_dir"):
+        if cfg.get(key) is None:
+            continue
         p = Path(cfg[key]).expanduser()
         cfg[key] = str(p if p.is_absolute() else REPO_ROOT / p)
     return cfg

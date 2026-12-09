@@ -20,6 +20,7 @@ You can also point at a copy of the data elsewhere with `--data-dir` or `NBN_DAT
 .venv/bin/python -m forecast run -c configs/hgb_pooled.yaml --publish # also copy CSVs into submission/
 .venv/bin/python -m forecast compare outputs/runs/*                   # compare runs side by side
 .venv/bin/python -m forecast list-features -c configs/hgb_pooled.yaml # see selected features
+.venv/bin/python -m forecast select -c configs/select_hgb.yaml        # per-species feature-group search
 ```
 
 Each run writes to `outputs/runs/<run_name>/`:
@@ -113,7 +114,21 @@ The dashboard's tabs follow the modelling steps, left to right:
   - a skill dot plot and skill by year;
   - a forecast or backtest map that can switch to per-cell deviance (Osprey and Adder on 10 km cells);
   - a calibration chart and feature importances.
+- **Experiments:** every evaluated feature set, from runs, the feature search and `forecast evaluate` (`forecast/experiments.py` collects them):
+  - for one species and model, click feature groups on or off to see that exact set's deviance on the search years, the holdout years or all years, against the start set;
+  - the effect of every one-group change, and the best sets so far;
+  - a run registry: each run's model, whether species share a model, its feature groups and its contest score per set of years.
+
+  Sets nobody has evaluated show the command that evaluates them:
+
+  ```bash
+  python -m forecast evaluate -c configs/select_hgb_mixed.yaml --species Lutra_lutra --groups hist+nbr+rivers --neighbours
+  python -m forecast evaluate -c configs/select_hgb_mixed.yaml --from-selection outputs/selection/hgb_mixed --neighbours
+  ```
+
+  Scores are appended to `outputs/experiments/evaluate.csv`; rebuild the dashboard to see them.
 - **Literature:** an index of the papers in `forecast/literature.yaml`, with search, filters and sorting. Each paper opens to a summary. Each point links to the figures it relates to, and those figures link back.
+- **Sources:** every dataset the forecasts use (from `data_sources.yaml`): its provider, the feature groups it feeds, its licence and citation. Below it, the 306 NBN Atlas data partners behind the contest downloads, with their records per species and their citations (searchable). The dashboard will not build if a feature group or an `extra_data/` file has no entry in `data_sources.yaml`, so new data must be cited before it can be used. Hovering a feature group on the Experiments tab also names its data.
 
 Skill comparisons need a `prevalence` run. The dashboard needs no internet connection and has no dependencies; rebuild it after new runs.
 
@@ -146,9 +161,29 @@ Feature groups live in `forecast/features.py`, and each column is named `<group>
 | `nbr` | Share of the 8 neighbouring cells with records |
 | `region` | Species prevalence in the cell's region and across the UK last year(s) |
 | `effort` | Records of all nine species in and around the cell (a recording-effort proxy), at the panel's resolution |
+| `taxeff` | NBN Atlas records of all species and of the species' own taxon group (moths, birds, mammals, bats, amphibians, reptiles): counts over the last 1, 3 and 5 years, the cell's share of its region's records, and the neighbours' counts. Needs `extra_data/` |
+| `rivers` | Kilometres of river in the cell (OS Open Rivers). Needs `extra_data/` |
+| `range` | Distance to the nearest cell recorded in the last 1, 3, 5 years; share of cells within 15 / 30 km recorded |
+| `climchg` | Climate anomaly (last year against the 10 before) and 5-year trend, per climate layer |
+| `lucchg` | Change in anthropogenic land use over 5 and 10 years |
+| `coast` | Sea neighbours and distance to the coast |
+| `recorders` | Distinct recorders and datasets per cell (contest raw records). Needs `extra_data/` |
+| `trend` | The label year |
+| `landcover` | Share of the cell that is woodland, surface water, foreshore, urban, greenspace or national park; number of ponds (OS Open Zoomstack). Needs `extra_data/` |
+| `access` | Road length, all roads and major roads (OS Open Zoomstack); residents in 2021 (UKCEH). Needs `extra_data/` |
+| `protected` | Share of the cell inside an SSSI (England, Scotland, Wales). Needs `extra_data/` |
+| `gcnsurvey` | Natural England great crested newt eDNA pond surveys (2017–2019) before the year: ponds surveyed, positive, share positive, mean habitat suitability. Needs `extra_data/` |
 | `species` | One-hot species id, for pooled models |
 
+`taxeff`, `rivers`, `recorders`, `landcover`, `access`, `protected` and `gcnsurvey` read `extra_data/` (set by `extra_data_dir`), built with `python code/get_extra_covariates.py`. The built files are committed; sources are in `extra_data/SOURCES.md`.
+
 Choose groups with `features.groups`, then filter columns with globs in `features.include` and `features.exclude`. Window lengths and lags are set in `features.params`. To add a feature, return another column from a group function, or register a new group with `@feature_group("name")`.
+
+### Per-species feature sets and automatic selection
+
+`features.per_species` gives a species its own list of groups and its own model. With `model.pooled: false`, the other species each get a model on `features.groups`. With `model.pooled: true`, they share one pooled model on `features.groups`, which trains on every species. Run outputs then include `features_by_species.yaml`.
+
+`python -m forecast select -c configs/select_hgb.yaml` chooses those lists: a greedy add/drop search over feature groups per species, scored on backtest years 2021–2023, then checked on 2024–2025, which the search does not see. It writes `outputs/selection/<run_name>/` and a run config (`configs/hgb_selected.yaml`). `configs/select_hgb_mixed.yaml` also lets each species choose, on 2021–2023, between its own model and a pooled one. The method, its safeguards against fitting noise and the candidate groups are in [docs/feature_selection.md](docs/feature_selection.md).
 
 ## Overriding config values
 

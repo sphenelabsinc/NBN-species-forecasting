@@ -2272,3 +2272,355 @@
         The Predictors profile documents the predictor part of ODMAP's Data section: source, native data,
         aggregation to 5 km, years covered, and whether each layer is static or dynamic.
       figures: [pred-profile]
+
+- id: isaacpocock2015
+  short: Isaac & Pocock 2015
+  authors: Isaac, N.J.B. & Pocock, M.J.O.
+  year: 2015
+  title: Bias and information in biological records
+  journal: Biological Journal of the Linnean Society 115(3), 522–531
+  pub_type: peer_reviewed_article
+  doi: 10.1111/bij.12532
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/bij.12532"}
+    - {label: Open access (NORA), url: "https://nora.nerc.ac.uk/id/eprint/511158/"}
+  species: []
+  relevance: direct
+  relevance_note: UK biological records (Biological Records Centre), the same kind of data as NBN.
+  scope: Conceptual review of how UK biological records are collected and what they can tell us.
+  methods: Describes hypothetical recording "syndromes" (patterns of recorder behaviour), each with different information content.
+  limitations: Conceptual; no model or benchmark.
+  read_note: Abstract and repository summary only.
+  points:
+    - id: presence-only-no-effort
+      topic: bias
+      evidence: data_bias
+      title: Records are presence-only and rarely state effort
+      text: >-
+        Biological records are typically presence-only and rarely include the sampling protocol or effort,
+        so how much a record tells you depends on the question and on how recorders behaved.
+      compare: >-
+        Our target treats "not recorded" as 0. Check the dataset mix per species: cells covered by structured
+        surveys carry more information about absence than cells with only casual records.
+      figures: [bias-overview, bias-datasets]
+
+- id: isaac2014
+  short: Isaac et al. 2014
+  authors: Isaac, N.J.B., van Strien, A.J., August, T.A., de Zeeuw, M.P. & Roy, D.B.
+  year: 2014
+  title: "Statistics for citizen science: extracting signals of change from noisy ecological data"
+  journal: Methods in Ecology and Evolution 5(10), 1052–1060
+  pub_type: peer_reviewed_article
+  doi: 10.1111/2041-210X.12254
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/2041-210X.12254"}
+    - {label: Open access (NORA), url: "https://nora.nerc.ac.uk/id/eprint/508444/"}
+  species: []
+  relevance: direct
+  relevance_note: Methods built for UK opportunistic records.
+  scope: Simulation comparing methods for trends from unstructured records.
+  methods: Data filters and correction factors for recorder activity, compared by simulation under realistic recording scenarios.
+  limitations: About trend estimation, not one-year-ahead cell forecasts.
+  read_note: Abstract and repository summary only.
+  points:
+    - id: simple-methods-biased
+      topic: methods
+      evidence: data_bias
+      title: Simple methods can hide or invent change
+      text: >-
+        Simple methods are vulnerable to several biases that can hide real change or create false trends.
+        Methods that model the recording process (Frescalo, occupancy-detection) did best.
+      compare: >-
+        Rises in cells recorded per year may reflect recorder activity rather than spread. Effort features
+        partly absorb this; an explicit detection term would go further.
+      figures: [sp-cells-year, bias-effort]
+    - id: list-length-effort
+      topic: features
+      evidence: data_bias
+      title: Record effort when it is collected
+      text: The authors suggest recording sampling intensity at the point of collection to improve these methods.
+      compare: >-
+        Visit-level effort (e.g. list length: species recorded per visit) could be derived from the NBN download
+        and would be a sharper effort covariate than our cell-year counts.
+      figures: [pred-candidates, bias-effort]
+  features:
+    - name: list_length
+      evidence_points: [list-length-effort]
+      rationale: Number of species recorded on the same date and site, as a per-visit effort measure.
+      status: needs_data (all-taxa records)
+      closest:
+        - fig: bias-effort
+          label: effort feature group
+          note: Counts records of the nine target species per cell and year, not per visit.
+
+- id: vanstrien2013
+  short: van Strien et al. 2013
+  authors: van Strien, A.J., van Swaay, C.A.M. & Termaat, T.
+  year: 2013
+  title: Opportunistic citizen science data of animal species produce reliable estimates of distribution trends if analysed with occupancy models
+  journal: Journal of Applied Ecology 50(6), 1450–1458
+  pub_type: peer_reviewed_article
+  doi: 10.1111/1365-2664.12158
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/1365-2664.12158"}
+  species: []
+  relevance: indirect
+  relevance_note: Dutch butterflies and dragonflies, not the contest species.
+  scope: Occupancy trends from opportunistic records compared with standardised monitoring, in the same squares and years.
+  methods: Occupancy-detection models on opportunistic records.
+  limitations: Trends, not forecasts; insect groups only.
+  read_note: Abstract only.
+  points:
+    - id: occupancy-matches-monitoring
+      topic: methods
+      evidence: data_bias
+      title: Occupancy models recover trends from opportunistic data
+      text: >-
+        Distribution trends from opportunistic data matched standardised monitoring, and strong trends were rarely
+        missed, when analysed with occupancy models.
+      compare: >-
+        Supports a detection-aware model as an alternative to treating unrecorded cells as absences.
+        Our forecast target is "recorded", not "present", so detection is part of what is scored.
+      figures: [scoring, bias-effort]
+
+- id: phillips2009
+  short: Phillips et al. 2009
+  authors: Phillips, S.J., Dudík, M., Elith, J., Graham, C.H., Lehmann, A., Leathwick, J. & Ferrier, S.
+  year: 2009
+  title: "Sample selection bias and presence-only distribution models: implications for background and pseudo-absence data"
+  journal: Ecological Applications 19(1), 181–197
+  pub_type: peer_reviewed_article
+  doi: 10.1890/07-2153.1
+  links:
+    - {label: DOI, url: "https://doi.org/10.1890/07-2153.1"}
+  species: []
+  relevance: indirect
+  relevance_note: Static presence-only models; general method.
+  scope: Theory and tests of sampling bias in presence-only distribution models.
+  methods: Proposes target-group background, i.e. background points that share the presences' survey bias.
+  limitations: Static distributions, not year-to-year forecasts.
+  read_note: Abstract and secondary summaries only.
+  points:
+    - id: target-group-background
+      topic: features
+      evidence: data_bias
+      title: Use other species' records to model where people record
+      text: >-
+        Spatial survey bias turns into environmental bias. Background data drawn with the same bias as the
+        presences, e.g. records of related species, corrects much of it.
+      compare: >-
+        Our effort group is a target-group measure built from the nine species. Weighting or sampling
+        training zeros by effort is the closer analogue of the paper's approach.
+      figures: [bias-effort, pred-candidates]
+
+- id: fithian2015
+  short: Fithian et al. 2015
+  authors: Fithian, W., Elith, J., Hastie, T. & Keith, D.A.
+  year: 2015
+  title: "Bias correction in species distribution models: pooling survey and collection data for multiple species"
+  journal: Methods in Ecology and Evolution 6(4), 424–438
+  pub_type: peer_reviewed_article
+  doi: 10.1111/2041-210X.12242
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/2041-210X.12242"}
+    - {label: Preprint (arXiv), url: "https://arxiv.org/abs/1403.7274"}
+  species: []
+  relevance: indirect
+  relevance_note: 36 eucalypt species in south-east Australia.
+  scope: Joint model of presence-only and presence-absence data across species.
+  methods: Shared sampling-bias term across species in a point-process model.
+  limitations: Needs some survey (presence-absence) data.
+  read_note: Abstract only.
+  points:
+    - id: shared-bias-across-species
+      topic: methods
+      evidence: data_bias
+      title: Estimate recording bias jointly across species
+      text: >-
+        Assuming the sampling bias is shared across species lets the model borrow strength, and improved
+        out-of-sample prediction most where a species had little survey data.
+      compare: >-
+        Our pooled models already share information across the nine species. Rare targets (Puffin, Osprey,
+        eagle) are where a shared bias term should help most.
+      figures: [bias-effort, scoring]
+
+- id: valavi2021
+  short: Valavi et al. 2021
+  authors: Valavi, R., Elith, J., Lahoz-Monfort, J.J. & Guillera-Arroita, G.
+  year: 2021
+  title: Modelling species presence-only data with random forests
+  journal: Ecography 44(12), 1731–1742
+  pub_type: peer_reviewed_article
+  doi: 10.1111/ecog.05615
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/ecog.05615"}
+    - {label: Code and tutorial, url: "https://rvalavi.github.io/SDMwithRFs"}
+  species: []
+  relevance: indirect
+  relevance_note: Presence-background data, not presence/absence by year.
+  scope: Default and adapted random forests on simulated and real presence-only data.
+  methods: Compares default RF with weighting, down-sampling and shallow-tree variants.
+  limitations: Static models; ranked by AUC and correlation, not deviance.
+  read_note: Abstract and supporting information summary only.
+  points:
+    - id: rf-default-poor
+      topic: methods
+      evidence: context
+      title: Default random forests struggle with imbalanced presence data
+      text: >-
+        Random forests with default settings perform poorly on presence-background data. Class overlap and
+        imbalance drive it; down-sampling and shallow trees were among the most stable fixes.
+      compare: >-
+        Our random_forest run limits depth with min_samples_leaf and subsamples rows. A balanced down-sampling
+        variant (then recalibrated, since deviance needs honest probabilities) is worth a backtest.
+      figures: [pipeline, scoring]
+
+- id: roberts2017
+  short: Roberts et al. 2017
+  authors: Roberts, D.R., Bahn, V., Ciuti, S., ... & Dormann, C.F.
+  year: 2017
+  title: Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure
+  journal: Ecography 40(8), 913–929
+  pub_type: peer_reviewed_article
+  doi: 10.1111/ecog.02881
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/ecog.02881"}
+  species: []
+  relevance: indirect
+  relevance_note: General guidance for structured data.
+  scope: Review, simulations and case studies of cross-validation for dependent data.
+  methods: Block cross-validation versus random splits.
+  limitations: Blocking can force extrapolation and overstate error.
+  read_note: Abstract and summaries only.
+  points:
+    - id: block-cv
+      topic: methods
+      evidence: context
+      title: Random splits underestimate error on structured data
+      text: >-
+        Ignoring temporal or spatial structure leads to large underestimates of predictive error and rewards
+        non-causal predictors. Block cross-validation was nearly always more appropriate.
+      compare: >-
+        Our rolling-origin backtest already blocks by year, matching the contest. Spatial dependence remains:
+        neighbouring cells share records, so feature selection decisions may still be optimistic.
+      figures: [scoring, pipeline]
+
+- id: araujonew2007
+  short: Araújo & New 2007
+  authors: Araújo, M.B. & New, M.
+  year: 2007
+  title: Ensemble forecasting of species distributions
+  journal: Trends in Ecology & Evolution 22(1), 42–47
+  pub_type: peer_reviewed_article
+  doi: 10.1016/j.tree.2006.09.010
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/j.tree.2006.09.010"}
+  species: []
+  relevance: indirect
+  relevance_note: Climate-change projections; general method.
+  scope: Review of ensemble forecasting for species distributions.
+  methods: Consensus and probabilistic ways to combine models.
+  limitations: Predates modern stacking and probability calibration.
+  read_note: Abstract and summaries only.
+  points:
+    - id: ensembles
+      topic: methods
+      evidence: context
+      title: Combine models rather than pick one
+      text: Forecasts become more robust when several models are combined and analysed together.
+      compare: >-
+        Our runs win on different species (forests on Pipistrelle and Newt, boosting on Jersey tiger and Otter),
+        so a per-species blend scored on the backtest is a direct test.
+      figures: [scoring]
+
+- id: lawson2014
+  short: Lawson et al. 2014
+  authors: Lawson, C.R., Hodgson, J.A., Wilson, R.J. & Richards, S.A.
+  year: 2014
+  title: Prevalence, thresholds and the performance of presence–absence models
+  journal: Methods in Ecology and Evolution 5, 54–64
+  pub_type: peer_reviewed_article
+  links:
+    - {label: Repository record, url: "https://ecite.utas.edu.au/118707"}
+  species: []
+  relevance: indirect
+  relevance_note: General guidance on evaluation metrics.
+  scope: Framework for classifying model performance metrics.
+  methods: Sorts metrics by prevalence dependence and by whether they need thresholds.
+  limitations: Conceptual; no contest-style deviance comparisons.
+  read_note: Abstract only.
+  points:
+    - id: prevalence-dependent-metrics
+      topic: methods
+      evidence: context
+      title: Use likelihood-based metrics when absolute probabilities matter
+      text: >-
+        When the absolute predicted probability matters, use prevalence-dependent, continuous metrics such as
+        likelihood-based ones, rather than threshold metrics.
+      compare: >-
+        The contest's binomial deviance is such a metric, so totals differ across species with prevalence.
+        Compare against the prevalence baseline, and use AUC only to separate ranking from calibration.
+      figures: [scoring]
+
+# ---- Species-specific
+
+- id: biggs2015
+  short: Biggs et al. 2015
+  authors: Biggs, J., Ewald, N., Valentini, A., Gaboriaud, C., Dejean, T. et al.
+  year: 2015
+  title: Using eDNA to develop a national citizen science-based monitoring programme for the great crested newt (Triturus cristatus)
+  journal: Biological Conservation 183, 19–28
+  pub_type: peer_reviewed_article
+  doi: 10.1016/j.biocon.2014.11.029
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/j.biocon.2014.11.029"}
+    - {label: Open access (Kent), url: "https://kar.kent.ac.uk/54245/"}
+  species: [Triturus_cristatus]
+  relevance: direct
+  relevance_note: Great crested newt in England.
+  scope: Pond eDNA sampling by volunteers, compared with torch counts, bottle trapping and egg searches.
+  methods: Field comparison of detection methods.
+  limitations: Detection study, not a distribution model.
+  read_note: Abstract and summaries only.
+  points:
+    - id: edna-detection
+      topic: bias
+      evidence: data_bias
+      title: eDNA detects newts better than traditional surveys
+      text: >-
+        eDNA was more effective than standard methods at detecting presence, and volunteers could collect samples
+        after limited training. It led to the PondNet scheme (2015–2017).
+      compare: >-
+        The spread of eDNA surveys, including for development licensing, can raise records without any change in
+        newts. Check records by dataset for survey-driven jumps.
+      figures: [bias-datasets, sp-cells-year]
+
+- id: barlow2015
+  short: Barlow et al. 2015
+  authors: Barlow, K.E., Briggs, P.A., Haysom, K.A., Hutson, A.M., Lechiara, N.L., Racey, P.A., Walsh, A.L. & Langton, S.D.
+  year: 2015
+  title: "Citizen science reveals trends in bat populations: the National Bat Monitoring Programme in Great Britain"
+  journal: Biological Conservation (2015)
+  pub_type: peer_reviewed_article
+  doi: 10.1016/j.biocon.2014.11.022
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/j.biocon.2014.11.022"}
+  species: [Pipistrellus_pipistrellus]
+  relevance: direct
+  relevance_note: British bats including common pipistrelle, 1997–2012.
+  scope: Population trends for 10 bat species or groups from 3,500+ volunteers.
+  methods: Standardised volunteer surveys (field and roost counts).
+  limitations: Later work questions how robust the trends are to site-selection bias.
+  read_note: Abstract and summaries only.
+  points:
+    - id: structured-bat-surveys
+      topic: bias
+      evidence: data_bias
+      title: Structured volunteer surveys drive bat records
+      text: >-
+        The National Bat Monitoring Programme uses standardised surveys and trained volunteers; trends were
+        stable or increasing for all species in at least one survey type.
+      compare: >-
+        Pipistrelle records follow survey schemes, e.g. the 2016 spike. Check records by dataset, and treat
+        scheme years as effort, not range change.
+      figures: [bias-datasets, sp-cells-year]

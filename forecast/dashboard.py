@@ -13,10 +13,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import SPECIES_REGIONS, SPECIES_RESOLUTION_KM
+from .config import REPO_ROOT, SPECIES_REGIONS, SPECIES_RESOLUTION_KM, load_config
 from .data import CLIMATE, LANDUSE, TERRAIN, data_options
 from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, env_profile, literature_csv, load_literature,
-                       monthly_counts, raw_summary, record_views, run_settings)
+                       load_sources, monthly_counts, raw_summary, record_views, run_settings)
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
@@ -35,6 +35,37 @@ def _sig(a: np.ndarray, digits: int = 4) -> list:
         else:
             out.append(float(f"{v:.{digits}g}"))
     return out
+
+
+def experiments_payload(run_dirs) -> dict:
+    """Every evaluated (model, feature set, species) with its deviance per year, the feature groups
+    with a one-line description, and the run registry, for the Experiments tab."""
+    from .experiments import collect, run_registry
+    from .features import FEATURE_GROUPS
+
+    root = Path(run_dirs[0]).resolve().parent.parent if run_dirs else REPO_ROOT / "outputs"
+    ev = collect(root)
+    models = sorted(ev[["model", "pooled"]].drop_duplicates().itertuples(index=False, name=None))
+    m_idx = {m: i for i, m in enumerate(models)}
+    sp_idx = {sp: i for i, sp in enumerate(SPECIES_REGIONS)}
+    evals = []
+    for (model, pooled, sp, groups), g in ev.groupby(["model", "pooled", "species", "groups"], sort=False):
+        if sp not in sp_idx:
+            continue
+        evals.append([m_idx[(model, pooled)], sp_idx[sp], groups,
+                      {str(int(y)): round(float(d), 3) for y, d in zip(g["year"], g["deviance"])},
+                      sorted(set(g["source"]))])
+    sel = load_config()["selection"]
+    doc = lambda fn: ((fn.__doc__ or "").strip().split("\n\n")[0]).replace("\n", " ").replace("    ", " ")
+    return {
+        "models": [{"label": m, "pooled": bool(p)} for m, p in models],
+        "groups": [[g, " ".join(doc(fn).split())] for g, fn in FEATURE_GROUPS.items() if g != "species"],
+        "start": list(sel["start_groups"]),
+        "search_years": list(sel["search_years"]),
+        "holdout_years": list(sel["holdout_years"]),
+        "evals": evals,
+        "registry": run_registry(root / "runs"),
+    }
 
 
 def build_payload(run_dirs, data_dir: str) -> dict:
@@ -187,6 +218,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
         "region_sizes": {r: int((cells["region"] == r).sum()) for r in regions},
         "ten_km": TEN_KM,
         "literature": load_literature(),
+        "sources": load_sources(data_dir),
+        "experiments": experiments_payload([str(d) for d in run_dirs]),
     }
 
 

@@ -36,6 +36,8 @@ class Panel:
     y: np.ndarray
     meta: pd.DataFrame
     cells: pd.DataFrame                 # Dataset.cells, for the submission files
+    columns: dict[str, list[str]]       # species -> the columns its own model uses (features.per_species,
+                                        # else features.groups); POOLED -> the pooled model's columns
 
 
 def log(msg: str) -> None:
@@ -49,8 +51,27 @@ def species_by_resolution(species: list[str]) -> dict[int, list[str]]:
     return dict(sorted(out.items()))
 
 
-def prepare(cfg: dict) -> list[Panel]:
-    """Load data and build the feature panel for every year the run needs, per resolution."""
+POOLED = "_pooled"
+
+
+def species_groups(cfg: dict, sp: str) -> list[str]:
+    """Feature groups of one species: features.per_species[sp] if given, else features.groups."""
+    f = cfg["features"]
+    return list((f.get("per_species") or {}).get(sp) or f["groups"])
+
+
+def columns_for_groups(columns, groups, cfg) -> list[str]:
+    f = cfg["features"]
+    cols = [c for c in columns if c.split("__", 1)[0] in groups]
+    return select_columns(cols, f.get("include") or [], f.get("exclude") or [])
+
+
+def prepare(cfg: dict, groups: list[str] | None = None) -> list[Panel]:
+    """Load data and build the feature panel for every year the run needs, per resolution.
+
+    The panel holds every group any model uses (or `groups`, if given); Panel.columns says
+    which of them each model sees.
+    """
     first = min([cfg["train_start"], *cfg["backtest_years"]])
     years = list(range(first, cfg["forecast_year"] + 1))
     f = cfg["features"]
@@ -58,10 +79,13 @@ def prepare(cfg: dict) -> list[Panel]:
     for res, species in species_by_resolution(cfg["species"]).items():
         ds = load_dataset(cfg["data_dir"], last_label_year=cfg["forecast_year"] - 1,
                           resolution=res, options=data_options(cfg))
-        pc = Precomputed(ds, cap=f["params"]["years_since_cap"])
-        X, y, meta = build_panel(pc, species, years, f["groups"], f["params"])
-        cols = select_columns(X.columns, f.get("include") or [], f.get("exclude") or [])
-        panels.append(Panel(res, species, X[cols], y, meta, ds.cells))
+        pc = Precomputed(ds, cap=f["params"]["years_since_cap"], extra_dir=cfg.get("extra_data_dir"))
+        use = groups or list(dict.fromkeys([*f["groups"], *(g for sp in species for g in species_groups(cfg, sp))]))
+        X, y, meta = build_panel(pc, species, years, use, f["params"])
+        columns = {sp: columns_for_groups(X.columns, groups or species_groups(cfg, sp), cfg) for sp in species}
+        columns[POOLED] = columns_for_groups(X.columns, groups or f["groups"], cfg)
+        union = [c for c in X.columns if any(c in v for v in columns.values())]
+        panels.append(Panel(res, species, X[union], y, meta, ds.cells, columns))
     return panels
 
 
@@ -95,20 +119,32 @@ def fit_predict(cfg, panel: Panel, last_train_year: int, predict_year: int,
         train &= keep
         weight = np.where(y == 1, 1.0, 1.0 / rate)
 
-    groups = [None] if cfg["model"]["pooled"] else panel.species
+    # model.pooled: one model for all species, except those given their own groups in
+    # features.per_species, which get their own model. Otherwise one model per species.
+    own = set(cfg["features"].get("per_species") or {})
+    if cfg["model"]["pooled"]:
+        units = [None] + [sp for sp in panel.species if sp in own]
+    else:
+        units = list(panel.species)
+    is_own = meta["species"].isin(own).to_numpy()
     out = []
-    for sp in groups:
+    for sp in units:
         tr, te = train.copy(), test.copy()
-        if sp is not None:
+        if sp is None:
+            te &= ~is_own                  # trained on every species, predicts those without their own model
+        else:
             is_sp = (meta["species"] == sp).to_numpy()
             tr &= is_sp
             te &= is_sp
+        if not te.any():
+            continue
+        Xs = X[panel.columns[POOLED if sp is None else sp]]
         model = make_model(cfg["model"], cfg["seed"])
-        model.fit(X[tr], y[tr], meta[tr], None if weight is None else weight[tr])
+        model.fit(Xs[tr], y[tr], meta[tr], None if weight is None else weight[tr])
         imp = getattr(model, "feature_importances", lambda: None)()
         if importances is not None and imp is not None:
-            importances.append((sp or f"pooled_{panel.resolution}km", pd.Series(imp, index=X.columns)))
-        p = np.clip(model.predict(X[te], meta[te]), *cfg["clip"])
+            importances.append((sp or f"pooled_{panel.resolution}km", pd.Series(imp, index=Xs.columns)))
+        p = np.clip(model.predict(Xs[te], meta[te]), *cfg["clip"])
         out.append(meta.loc[te, PRED_COLUMNS].assign(y=y[te], p=p))
     return pd.concat(out, ignore_index=True)
 
@@ -162,10 +198,14 @@ def run(cfg: dict, backtest: bool = True, publish: bool = False) -> Path:
     panels = prepare(cfg)
     for p in panels:
         log(f"Panel {p.resolution} km ({len(p.species)} species): {len(p.X):,} rows x {p.X.shape[1]} features")
-    columns = list(panels[0].X.columns)
-    if any(list(p.X.columns) != columns for p in panels):
-        raise ValueError("The 5 km and 10 km panels have different feature columns")
+    columns = list(dict.fromkeys(c for p in panels for c in p.X.columns))
     (out / "features.txt").write_text("\n".join(columns) + "\n")
+    if cfg["features"].get("per_species"):
+        by_sp = {sp: cols for p in panels for sp, cols in p.columns.items()}
+        if not cfg["model"]["pooled"]:
+            by_sp.pop(POOLED)
+        with open(out / "features_by_species.yaml", "w") as f:
+            yaml.safe_dump(by_sp, f, sort_keys=False)
 
     if backtest:
         preds = []
