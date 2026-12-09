@@ -179,6 +179,22 @@ td.lowkeep { color: var(--bad); font-weight: 600; }
 tr.mean td { font-weight: 650; border-top: 2px solid var(--axis); }
 .empty { color: var(--text-2); font-size: 13px; padding: 24px 0; text-align: center; }
 .planned { color: var(--text-2); font-size: 13px; margin: 0; padding-left: 18px; }
+.ins-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+@media (max-width: 1000px) { .ins-grid { grid-template-columns: 1fr; } }
+.ins { margin: 4px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.ins li { margin: 0 0 6px; }
+.ins li b { font-variant-numeric: tabular-nums; }
+.ins .src { color: var(--text-2); font-size: 12px; }
+.pp-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 12px; padding: 5px 0; font-size: 13px; }
+.pp-sq { display: flex; flex-wrap: wrap; gap: 2px; }
+.pp-sq span { width: 22px; height: 16px; border-radius: 4px; }
+.pp-sq span.dyn { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--surface) 55%, transparent) 3px 5px); }
+.ratio { display: inline-flex; align-items: center; gap: 6px; }
+.ratio i { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); }
+#pp-vars td:first-child, #pp-groups td { white-space: normal; }
+#pp-groups td { text-align: left; vertical-align: top; }
+#pp-groups th { text-align: left; }
+#pp-groups td:first-child { white-space: nowrap; }
 .planned li { margin: 3px 0; }
 /* literature cards next to figures */
 .lit:empty { display: none; }
@@ -479,6 +495,14 @@ a:hover { text-decoration: underline; }
     </div>
 
     <div id="sub-bias" hidden>
+      <div class="card" id="fig-bias-summary" style="margin-bottom:16px">
+        <h2>Summary and insights</h2>
+        <p class="note">Read from the side-by-side table below. Numbers follow its settings (records-per-cell cap and the effort start year). "What it means" is our reading, not a tested result.</p>
+        <div class="ins-grid">
+          <div><h3 class="lov-h">What the data show</h3><ul class="ins" id="bias-ins"></ul></div>
+          <div><h3 class="lov-h">What it means for modelling</h3><ul class="ins" id="bias-imp"></ul></div>
+        </div>
+      </div>
       <div class="card" id="fig-bias-overview" style="margin-bottom:16px">
         <h2>All nine species side by side</h2>
         <p class="note">How each species' records were filtered, how concentrated they are and how closely they follow recording effort. Click a row to show that species below.</p>
@@ -551,6 +575,26 @@ a:hover { text-decoration: underline; }
 
   <!-- ============================================================ 2 Predictors -->
   <section id="tab-predictors" hidden>
+    <div class="card" id="fig-pred-profile" style="margin-bottom:16px">
+      <h2 id="t-pp">Profile of the organisers' predictors</h2>
+      <p class="note">The 26 environment layers in the organisers' gridded files, measured on the data: whether each one changes between years, how much, and how it relates to the others. Grouped with SDM methods papers in mind (Literature › General): static vs dynamic (Stanton et al. 2012), indirect vs direct gradients (Austin 2002), collinearity at |ρ| ≥ 0.7 (Dormann et al. 2013), and predictor reporting (ODMAP, Zurell et al. 2020).</p>
+      <div class="tiles" id="pp-tiles"></div>
+      <div class="ins-grid">
+        <div>
+          <h3 class="lov-h">Static and dynamic layers by group</h3>
+          <p class="note">One square per layer. Static: the same map in every year. Dynamic: a new map each year.</p>
+          <div class="lev-legend" id="pp-legend"></div>
+          <div id="pp-comp"></div>
+        </div>
+        <div><h3 class="lov-h">Summary and insights</h3><ul class="ins" id="pp-ins"></ul></div>
+      </div>
+      <h3 class="lov-h" style="margin-top:14px">By group</h3>
+      <div class="tablewrap" id="pp-groups"></div>
+      <h3 class="lov-h" style="margin-top:14px">By layer</h3>
+      <p class="note">Year-to-year variation compared with differences between places: the mean over cells of each cell's SD across years, divided by the SD of the cells' long-term means. 0 = static; near 1 = a cell's value swings between years about as much as it differs from other cells.</p>
+      <div class="tablewrap" id="pp-vars"></div>
+      <div class="lit" data-fig="pred-profile"></div>
+    </div>
     <div class="grid">
       <div class="card" id="fig-pred-env">
         <h2 id="t-penv"></h2>
@@ -577,7 +621,6 @@ a:hover { text-decoration: underline; }
       <h2>Planned for phase 3</h2>
       <ul class="planned">
         <li>Spearman correlation matrix of the predictors, with an adjustable |ρ| threshold (default 0.7).</li>
-        <li>Static layers marked: terrain and soil are the same in every year.</li>
       </ul>
     </div>
   </section>
@@ -695,6 +738,7 @@ const FIGS = {
   "bias-hotspots": { tab: "data", sub: "bias", label: "Data › Data & bias › Hotspots and the cap" },
   "bias-effort": { tab: "data", sub: "bias", label: "Data › Data & bias › Occupancy vs effort" },
   "bias-datasets": { tab: "data", sub: "bias", label: "Data › Data & bias › Records by dataset" },
+  "pred-profile": { tab: "predictors", label: "Predictors › Profile of the organisers' predictors" },
   "pred-candidates": { tab: "predictors", label: "Predictors › Candidate features" },
   "scoring": { tab: "scoring", label: "Scoring" },
 };
@@ -1677,8 +1721,8 @@ function effortStats(sp, scope, from) {
 // The record file the run models from: the organisers' file at 5 km, the v2 10 km file for the 10 km species.
 const pipelineFile = (sp) => isTen(sp) ? "v2 file, 10 km grid" : "Organisers' processed file";
 
-function renderBiasOverview() {
-  const rows = D.species.map((sp) => {
+function biasRows() {
+  return D.species.map((sp) => {
     const r = B.raw && B.raw.species[sp], c = B.cap && B.cap.species[sp], e = effortStats(sp, "target", state.effFrom);
     const clean = r ? r.steps[4][1] : null, old = r ? r.steps[6][1] : null;
     const blurred = r ? r.prec.reduce((a, row) => a + row[5], 0) : null;
@@ -1687,6 +1731,58 @@ function renderBiasOverview() {
     return { sp, clean, keptOld: clean ? old / clean : null, file: fr ? fr[1] : null, blurred: clean ? blurred / clean : null,
       top1: c ? c.top1 : null, lost: cap ? cap.lost / c.cell_years : null, rhoD: e ? e.rhoD : null };
   });
+}
+// A list item made of plain text and <b> parts: li("Text ", ["bold"], " more").
+const li = (...parts) => el("li", {}, ...parts.map((x) => Array.isArray(x) ? el("b", { textContent: x[0] }) : document.createTextNode(x)));
+const nameList = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+// Summary and insights for the side-by-side table: facts on the left, our reading on the right.
+function renderBiasSummary(rows) {
+  const ins = [], imp = [], nm = (r) => D.short[r.sp];
+  const by = (k, dir = 1) => rows.filter((r) => r[k] != null).sort((a, b) => (a[k] - b[k]) * dir);
+  const rec = by("clean");
+  if (rec.length > 1) {
+    const lo = rec[0], hi = rec[rec.length - 1];
+    ins.push(li("Clean records range from ", [fmtInt(lo.clean)], ` (${nm(lo)}) to `, [fmtInt(hi.clean)], ` (${nm(hi)}), a `, [`${Math.round(hi.clean / lo.clean)}×`], " difference."));
+  }
+  const files = by("file");
+  if (files.length) {
+    const f = files[0];
+    ins.push(li("The smallest file the run reads is ", [nm(f)], "'s: ", [fmtInt(f.file)], ` rows, ${fmtPct(f.file / f.clean)} of its clean records.`));
+  }
+  const blur = by("blurred", -1).filter((r) => r.blurred >= 0.5);
+  if (blur.length) {
+    ins.push(li("Most records are only placed to a 10 km square for ", [nameList(blur.map((r) => `${nm(r)} (${fmtPct(r.blurred)})`))], ", so the organisers' ≤ 5 km rule drops most of them."));
+    const ten = blur.filter((r) => isTen(r.sp)), five = blur.filter((r) => !isTen(r.sp));
+    if (ten.length) imp.push(li(`${nameList(ten.map(nm))} ${ten.length === 1 ? "is" : "are"} already modelled on 10 km cells from the v2 file, which keeps the blurred records.`));
+    if (five.length) imp.push(li(`${nameList(five.map(nm))} ${five.length === 1 ? "loses" : "lose"} as many records but ${five.length === 1 ? "stays" : "stay"} on 5 km cells: a 10 km version, or features built from 10 km squares (as sq10_years_5 in config/features.yaml), would use the dropped records.`));
+  }
+  const hot = by("top1", -1).filter((r) => r.top1 >= 0.35);
+  if (hot.length) {
+    ins.push(li("Records are most concentrated for ", [nameList(hot.map((r) => `${nm(r)} (${fmtPct(r.top1)})`))], ": that share of records sits in the busiest 1% of cells."));
+    imp.push(li("The pipeline models occupancy (recorded or not, per cell and year), not record counts, which already limits the weight of a few busy sites. Hotspots still mark where recorders go: the effort features and the cap below address that."));
+  }
+  const lost = by("lost", -1);
+  if (lost.length && state.cap != null) {
+    const r = lost[0];
+    ins.push(li(`A cap of ${state.cap} records per cell would cost most for `, [nm(r)], ": ", [`${(r.lost * 100).toFixed(1)}%`], " of its recorded cell-years."));
+  }
+  const rho = rows.filter((r) => r.rhoD != null);
+  if (rho.length) {
+    const strong = rho.filter((r) => Math.abs(r.rhoD) >= 0.3);
+    const ext = rho.slice().sort((a, b) => Math.abs(b.rhoD) - Math.abs(a.rhoD))[0];
+    ins.push(strong.length
+      ? li("Year-to-year changes follow other-species recording for ", [nameList(strong.map((r) => `${nm(r)} (ρ ${fmtRho(r.rhoD)})`))], ` (target region, from ${state.effFrom}).`)
+      : li("Year-to-year changes in recorded cells barely follow recording of the other species: every |ρ| < 0.3 ", [`(largest: ${nm(ext)}, ${fmtRho(ext.rhoD)})`], `, target region, from ${state.effFrom}.`));
+    imp.push(strong.length
+      ? li("Keep the effort features in every model, as the pipeline does; for the species above they carry real year-to-year signal.")
+      : li("Keep the effort features (the pipeline always includes them), but do not expect them to explain the swings between years; those come from the species' own records and history."));
+  }
+  $("#bias-ins").replaceChildren(...ins);
+  $("#bias-imp").replaceChildren(...(imp.length ? imp : [li("No species stands out on these measures.")]));
+}
+function renderBiasOverview() {
+  const rows = biasRows();
+  renderBiasSummary(rows);
   const cols = [
     ["Species (target region)", null],
     ["Clean records", "Records 1970–2025 after the year, verification, duplicate and coordinate steps"],
@@ -1845,7 +1941,120 @@ function predRecNote(sp) {
   const src = recSource(sp, state.predGrid);
   return src === "10" ? "; records from the v2 10 km file" : src === "5all" ? "; records of any precision (most only placed to 10 km)" : "; only records placed within 5 km";
 }
+// ------------------------------------------------------------------ Predictors › profile
+// Metadata of the organisers' layers (README and code/env-data-processing.R). Gradient types follow
+// Austin (2002); applying them to these animal species is our reading.
+const PP_GROUPS = [
+  { key: "terrain", label: "Terrain", color: "--s1", source: "SRTM elevation model (Edinburgh DataShare)",
+    native: "DEM resampled to 5 km: mean, and max − min for the range", value: "Metres", gradient: "Indirect" },
+  { key: "soil", label: "Soil", color: "--s2", source: "SoilGrids (ISRIC), 1 km product (“_mean_1000”)",
+    native: "Mean prediction at 3 depths (0–5, 5–15, 15–30 cm), averaged to 5 km", value: "Clay, sand g/kg · nitrogen cg/kg · pH ×10 · organic C dg/kg", gradient: "Indirect for these animals (resource or direct for plants)" },
+  { key: "climate", label: "Climate", color: "--s3", source: "HadUK-Grid v1.3.2 (Met Office, CEDA), annual",
+    native: "1 km yearly grids, averaged to 5 km", value: "Days, %, hPa, mm, hours, °C", gradient: "Direct (temperature, frost, sun); water-related (rain, humidity, vapour pressure)" },
+  { key: "landuse", label: "Land use", color: "--s4", source: "LUH2 land-use states (harmonised), grouped by the organisers",
+    native: "0.25° grid (roughly 28 × 17 km in the UK) averaged onto 5 km", value: "Share of the cell, 0–1", gradient: "Indirect (habitat proxy)" },
+];
+const ppGroup = (v) => /elev/.test(v) ? "terrain" : /_mean_1000$/.test(v) ? "soil" : /_lu$/.test(v) ? "landuse" : "climate";
+const PP_SOIL = { clay: "Clay", sand: "Sand", nitrogen: "Nitrogen", phh2o: "pH (×10)", soc: "Organic carbon" };
+const PP_GRAD = { mean_elevation: "Indirect", elevation_range: "Indirect", groundfrost: "Direct", tasmax: "Direct", tasmin: "Direct", sun: "Direct",
+  rainfall: "Resource (water)", hurs: "Direct (moisture)", pv: "Direct (moisture)", anthrop_lu: "Indirect", nature_lu: "Indirect" };
+function ppLabel(v) {
+  const m = v.match(/^([a-z0-9]+)_(\d+)_(\d+)cm_mean_1000$/);
+  return m ? `${PP_SOIL[m[1]] || m[1]}, ${m[2]}–${m[3]} cm` : envLabel(v);
+}
+function renderPredProfile() {
+  const P = D.profile.env_profile;
+  if (!P) { $("#fig-pred-profile").hidden = true; return; }
+  const depth = (v) => { const m = v.match(/^([a-z0-9]+)_(\d+)_/); return m ? [m[1], +m[2]] : [v, 0]; };
+  const vars = Object.keys(P.vars).sort((a, b) => { const x = depth(a), y = depth(b); return x[0] === y[0] ? x[1] - y[1] : 0; }), V = P.vars;
+  const dyn = (v) => V[v].changes > 0;
+  const nStatic = vars.filter((v) => !dyn(v)).length, nDyn = vars.length - nStatic;
+  const inGroup = (g) => vars.filter((v) => ppGroup(v) === g).sort((a, b) => { const x = depth(a), y = depth(b); return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1]; });
+  const soilRho = Object.values(P.soil_depth_rho || {}).flat().map((x) => x[2]).filter((x) => x != null);
+  const lu = P.landuse;
+  // Layers left after keeping one soil depth per property and one land-use share (|ρ| ≥ 0.7 pairs).
+  const soilProps = Object.keys(P.soil_depth_rho || {}).length;
+  const kept = inGroup("terrain").length + (soilRho.length && Math.min(...soilRho) >= 0.7 ? soilProps : inGroup("soil").length)
+    + inGroup("climate").length + (lu && Math.abs(lu.rho) >= 0.7 ? 1 : inGroup("landuse").length);
+  const tiles = [
+    [String(vars.length), "Environment layers"],
+    [String(nStatic), `Static: ${PP_GROUPS.filter((g) => inGroup(g.key).some((v) => !dyn(v))).map((g) => `${inGroup(g.key).filter((v) => !dyn(v)).length} ${g.label.toLowerCase()}`).join(", ")}`],
+    [String(nDyn), `Dynamic: ${PP_GROUPS.filter((g) => inGroup(g.key).some(dyn)).map((g) => `${inGroup(g.key).filter(dyn).length} ${g.label.toLowerCase()}`).join(", ")}`],
+    [String(inGroup("landuse").length), "Proportions (land-use shares, 0–1)"],
+    [`${P.years[0]}–${P.years[1]}`, "Years in the files"],
+    [String(kept), "Left with one soil depth per property (depths at |ρ| ≥ 0.7)"],
+  ];
+  $("#pp-tiles").replaceChildren(...tiles.map(([v, l]) => el("div", { className: "tile" }, el("div", { className: "v", textContent: v }), el("div", { className: "l", textContent: l }))));
+
+  // Composition: one square per layer, static row and dynamic row, coloured by group.
+  $("#pp-legend").replaceChildren(...PP_GROUPS.map((g) => {
+    const k = el("span", { className: "lev-key" }); k.style.background = css(g.color);
+    return el("span", { className: "lev-li" }, k, el("span", { textContent: `${g.label} (${inGroup(g.key).length})` }));
+  }));
+  const comp = $("#pp-comp"); comp.replaceChildren();
+  for (const [label, test] of [["Static", (v) => !dyn(v)], ["Dynamic", dyn]]) {
+    const sq = el("div", { className: "pp-sq" });
+    for (const g of PP_GROUPS) for (const v of inGroup(g.key).filter(test)) {
+      const b = el("span"); b.style.background = css(g.color);
+      b.addEventListener("mousemove", (ev) => showTip(ev, ppLabel(v), [
+        { value: g.label, label: ` · ${dyn(v) ? `changes in ${V[v].changes} of ${V[v].n_pairs} years` : "same map every year"}`, color: css(g.color) }]));
+      b.addEventListener("mouseleave", hideTip);
+      sq.appendChild(b);
+    }
+    comp.appendChild(el("div", { className: "pp-row" }, el("span", { textContent: `${label} (${vars.filter(test).length})` }), sq));
+  }
+
+  // Insights, computed from the profile.
+  const ins = [];
+  ins.push(li("", [`${nStatic} of ${vars.length}`], " layers never change between years (terrain and soil), so they can only say ", ["where"], " a species lives. Only the ", [`${nDyn}`], " climate and land-use layers can move a forecast from one year to the next."));
+  const d = (v) => V[v] && V[v].early != null && V[v].late != null ? V[v].late - V[v].early : null;
+  const fx = (x, n = 1) => `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(n)}`;
+  if (d("tasmax") != null) ins.push(li(`Climate has warmed: from ${P.early[0]}s to ${P.late[0]}–${String(P.late[1]).slice(2)}, max temperature `, [`${fx(d("tasmax"))} °C`], ", min temperature ", [`${fx(d("tasmin"))} °C`], ", ground frost ", [`${fx(d("groundfrost"), 0)} days`], ", sunshine ", [`${fx(d("sun"), 0)} h`], " (UK cell means)."));
+  const noisy = vars.filter(dyn).sort((a, b) => V[b].ratio - V[a].ratio);
+  if (noisy.length) ins.push(li("Year-to-year swings are large: for ", [ppLabel(noisy[0]).replace(/ \(.*\)$/, "")], " a cell varies between years ", [`${(V[noisy[0]].ratio * 100).toFixed(0)}%`], " as much as cells differ from each other. Single-year values are noisy; multi-year means or lags may be steadier (our suggestion)."));
+  if (lu) ins.push(li("The two land-use shares barely change over time (variation ratio ", [`${V.anthrop_lu.ratio.toFixed(2)}`], " and ", [`${V.nature_lu.ratio.toFixed(2)}`], "), add up to nearly 1 in most cells (median sum ", [lu.sum_median.toFixed(3)], ") and are negatively correlated (ρ ", [lu.rho.toFixed(2)], Math.abs(lu.rho) >= 0.7 ? "), above the 0.7 rule: keep one." : "), just inside the 0.7 rule, so both can stay but they overlap.", " LUH2's 0.25° grid also makes them coarse at 5 km."));
+  if (soilRho.length) ins.push(li("Soil depths of the same property are near duplicates: ρ between depths is ", [`${Math.min(...soilRho).toFixed(2)}–${Math.max(...soilRho).toFixed(2)}`], `, above the 0.7 collinearity rule (Dormann et al. 2013). One depth per property keeps ${soilProps} of the 15 soil layers.`));
+  const miss = vars.filter((v) => V[v].missing > 0.01);
+  if (miss.length) ins.push(li("Missing values: ", [nameList(miss.map((v) => `${ppLabel(v).replace(/ \(.*\)$/, "")} ${(V[v].missing * 100).toFixed(1)}%`))], " of cells, mostly Northern Ireland, which is outside every target region."));
+  ins.push(li("Elevation and land use are indirect gradients (Austin 2002): their fitted effects can be region-specific. None of the layers maps water bodies, rivers, coast or woodland, which several species papers point to (see the candidate features below; Mod et al. 2016 on missing predictors)."));
+  ins.push(li("No 2026 layer exists: with the one-year lag the 2026 forecast uses 2025 climate and land use, i.e. holds them fixed, as Stanton et al. (2012) found acceptable for land use."));
+  $("#pp-ins").replaceChildren(...ins);
+
+  // By group.
+  const gt = el("table");
+  gt.appendChild(el("tr", {}, ...["Group", "Layers", "Static / dynamic", "Source", "Native data → 5 km", "Values", "Gradient (Austin 2002; our reading)"].map((h) => el("th", { textContent: h }))));
+  for (const g of PP_GROUPS) {
+    const vs = inGroup(g.key), nd = vs.filter(dyn).length;
+    const key = el("span", { className: "lev-key", style: "margin-right:6px;vertical-align:-1px" }); key.style.background = css(g.color);
+    gt.appendChild(el("tr", {}, el("td", {}, key, el("strong", { textContent: g.label })), el("td", { textContent: String(vs.length) }),
+      el("td", { textContent: nd === 0 ? "Static" : nd === vs.length ? `Dynamic (yearly, ${P.years[0]}–${P.years[1]})` : `${vs.length - nd} static, ${nd} dynamic` }),
+      el("td", { textContent: g.source }), el("td", { textContent: g.native }), el("td", { textContent: g.value }), el("td", { textContent: g.gradient })));
+  }
+  $("#pp-groups").replaceChildren(gt);
+
+  // By layer.
+  const maxR = Math.max(...vars.map((v) => V[v].ratio), 0.01);
+  const vt = el("table");
+  vt.appendChild(el("tr", {}, ...["Layer", "Group", "Type", "Changes between years", "Time vs space variation", `Mean ${P.early[0]}–${String(P.early[1]).slice(2)} → ${P.late[0]}–${String(P.late[1]).slice(2)}`, "Typical range (1st–99th pct)", "Missing", "Gradient"].map((h) => el("th", { textContent: h }))));
+  const f3 = (x) => x == null ? "–" : Math.abs(x) >= 100 ? fmtInt(x) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2);
+  for (const g of PP_GROUPS) for (const v of inGroup(g.key)) {
+    const r = V[v], bar = el("span", { className: "ratio" });
+    const w = el("i"); w.style.width = `${Math.max(1, (r.ratio / maxR) * 80)}px`; w.style.background = css(g.color);
+    bar.append(r.ratio ? w : document.createTextNode(""), document.createTextNode(r.ratio ? r.ratio.toFixed(2) : "0 (static)"));
+    const soil = g.key === "soil";
+    vt.appendChild(el("tr", {}, el("td", { textContent: ppLabel(v) }), el("td", { textContent: g.label }),
+      el("td", { textContent: dyn(v) ? "Dynamic" : "Static" }),
+      el("td", { textContent: `${r.changes} of ${r.n_pairs}` }),
+      el("td", { style: "text-align:left" }, bar),
+      el("td", { textContent: dyn(v) ? `${f3(r.early)} → ${f3(r.late)}` : `${f3(r.late)} (fixed)` }),
+      el("td", { textContent: `${f3(r.p1)} – ${f3(r.p99)}` }),
+      el("td", { textContent: !r.missing ? "0" : r.missing < 0.001 ? "< 0.1%" : `${(r.missing * 100).toFixed(1)}%` }),
+      el("td", { textContent: soil ? "Indirect" : PP_GRAD[v] || "–", style: "text-align:left" })));
+  }
+  $("#pp-vars").replaceChildren(vt);
+}
 function renderPredictors() {
+  renderPredProfile();
   const sp = state.species, reg = regionOf(sp), v = state.predEnv, vals = D.env.map[v];
   const ten = state.predGrid === "10", real = ten && realTen(sp, "10");
   fillLayerSelect($("#p-env-layer"), D.env.vars, v, sp);
