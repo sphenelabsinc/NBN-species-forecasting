@@ -58,6 +58,17 @@ greedy search tries about 50–150 sets per species, and the two acceptance rule
 show a consistent gain. With more backtest years a wider search could pay off; the code would
 only need a different `search_species`.
 
+## Pooled or own model
+
+One pooled model (all species, with a species one-hot) borrows strength across species, which
+matters for rare ones. With `selection.pooled_groups` set (`configs/select_hgb_mixed.yaml`), the
+search also backtests that pooled model on the same years. Each species then keeps its own
+model (with its adopted groups) only if that beat the pooled model on the **search years**;
+the rest use the pooled model. The holdout years play no part in this choice, so they still
+give an honest score for the combination. In the run config this is `model.pooled: true` plus
+`features.per_species` for the species with their own model; the pooled model still trains
+on every species.
+
 ## Holdout check
 
 The search never sees 2024 and 2025. After it finishes, the chosen set and the start set are
@@ -98,6 +109,10 @@ The nine start groups are described in `PIPELINE.md`. The new candidates:
 | `coast` | Number of the 8 neighbours that are sea (not in the grid); distance to the nearest such coastal cell | Grid | Puffin, White-tailed eagle and Otter use the coast |
 | `recorders` | Distinct recorders and datasets in the cell last year, and summed over 5 years (log) | `extra_data/recorders_5km.csv.gz` (the contest's raw records) | Effort as people and schemes, not record counts: one survey can file hundreds of records |
 | `trend` | The label year | — | Lets trees separate eras of recording |
+| `landcover` | Share of the cell that is woodland, surface water, foreshore, urban, greenspace, national park; log number of ponds (water bodies under 1 ha) | `extra_data/landcover_5km.csv` (OS Open Zoomstack) | Habitat: woodland for Red squirrel and bats, ponds for Newt, water for Osprey and Otter, foreshore for Puffin and eagle. A current snapshot, the same every year |
+| `access` | log km of road, and of A / B roads and motorways; log residents (2021) | Same; UKCEH 1 km population | Records follow people: access drives effort, mainly for Pipistrelle |
+| `protected` | Share of the cell inside an SSSI | Natural England, NatureScot, Natural Resources Wales | Habitat quality, and where recorders go |
+| `gcnsurvey` | Newt eDNA pond surveys (2017–2019) before the year: log ponds surveyed and positive, share positive, mean Habitat Suitability Index, neighbours' positives | Natural England District Level Licensing surveys | Newt, directly: a systematic survey, not opportunistic records |
 
 All features for label year t use data up to t−1 only. At 10 km, values built on 5 km cells
 are summed over the 10 km cell's children (for `recorders`, distinct counts are summed, which
@@ -173,3 +188,35 @@ Otter, Red squirrel, Newt and Adder, and scores **275.8** on 2024–2025 (agains
 - Let the pooled model take per-species groups by zeroing a species' unused columns, so rare
   species keep pooling while the others drop noisy groups.
 - More search years (e.g. 2016–2023) would make each decision less noisy.
+
+## Results: all 21 groups and the pooled-or-own choice (8 December 2026)
+
+`configs/select_hgb_mixed.yaml` → `outputs/selection/hgb_mixed/`: 21 candidate groups, including
+the outside data added the same day (`landcover`, `access`, `protected`, `gcnsurvey`), 757
+backtests in about 65 minutes. Run: `outputs/runs/hgb_mixed`.
+
+- **Own model or pooled** (2021–23 only): pooled for White-tailed eagle and Pipistrelle; own for
+  the others.
+- **Adopted own sets:** Jersey tiger (+ range, + landcover), Otter (+ landcover, + taxeff,
+  + range, + recorders), Osprey (+ landcover, + range, + recorders, − loc), Adder (− soil,
+  − effort, + recorders). `protected`, `gcnsurvey`, `access`, `climchg`, `lucchg` and `coast`
+  were never adopted.
+
+| Run | 2021–23 | 2024–25 (honest) | 2021–25 |
+|---|---|---|---|
+| hgb_pooled | 286.2 | 278.6 | 283.2 |
+| hgb_taxeff | 284.9 | **276.6** | 281.6 |
+| hgb_selected | 279.4 | 283.1 | 280.9 |
+| hgb_mixed | 276.7 | 279.7 | 277.9 |
+| hgb_taxeff and hgb_mixed, probabilities averaged 50/50 | 278.4 | 276.1 | 277.5 |
+
+`hgb_mixed` is best on the years that chose it and worse on the holdout. The own-or-pooled rule
+picks the own model on small margins: Osprey's own model won 2021–23 by 0.6% (463.0 against
+465.6) and lost 2024–25 by 5% (678.7 against 645.5). Newt and Adder show the same pattern on a
+smaller scale. Changing the rule now (say, a minimum margin) would be fitted to the holdout,
+so it is left as it is. The 50/50 average was checked once, as a choice-free option; its gain
+(276.1 against 276.6) is within noise.
+
+**Conclusion:** with five backtest years, per-species choices do not beat one pooled model
+with `taxeff` and `rivers` by more than the noise. The clear, repeated gains are species-level:
+Jersey tiger (`range`), Otter (`range`, `taxeff`, `rivers` or `landcover`), and Red squirrel.

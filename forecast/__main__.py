@@ -36,6 +36,14 @@ def main(argv=None):
     p_sel = sub.add_parser("select", help="per-species greedy feature-group search (see forecast/select.py)")
     common(p_sel)
 
+    p_eval = sub.add_parser("evaluate", help="backtest feature-group sets per species (see forecast/experiments.py)")
+    common(p_eval)
+    p_eval.add_argument("--groups", action="append", default=[], metavar="G1+G2+...",
+                        help="a feature-group set, groups joined by + (repeatable)")
+    p_eval.add_argument("--from-selection", metavar="DIR",
+                        help="use each species' adopted set from a selection folder (outputs/selection/<name>)")
+    p_eval.add_argument("--neighbours", action="store_true", help="also every set one group away")
+
     p_feat = sub.add_parser("list-features", help="print the feature columns a config selects")
     common(p_feat)
 
@@ -97,6 +105,21 @@ def main(argv=None):
         cols = select_columns(X.columns, f.get("include") or [], f.get("exclude") or [])
         print("\n".join(cols))
         print(f"\n{len(cols)} features")
+        return
+
+    if args.cmd == "evaluate":
+        import yaml
+        from .experiments import evaluate
+        cand = cfg["selection"]["candidate_groups"]
+        sets = [g.split("+") for g in args.groups]
+        if args.from_selection:
+            info = yaml.safe_load((Path(args.from_selection) / "selection.yaml").read_text())["species"]
+            for sp in cfg["species"]:
+                evaluate(cfg, [sp], [info[sp]["use"], *sets], args.neighbours, cand)
+        else:
+            if not sets:
+                raise SystemExit("Give --groups or --from-selection")
+            evaluate(cfg, cfg["species"], sets, args.neighbours, cand)
         return
 
     if args.cmd == "select":

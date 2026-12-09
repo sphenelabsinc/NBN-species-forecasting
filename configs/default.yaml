@@ -52,6 +52,10 @@ features:
   #   coast                                     sea neighbours and distance to the coast
   #   recorders                                 distinct recorders / datasets per cell (contest raw records)
   #   trend                                     the label year
+  #   landcover                                 woodland / water / foreshore / urban / greenspace / national park share, ponds (OS Open Zoomstack)
+  #   access                                    road length (OS Open Zoomstack), population (UKCEH)
+  #   protected                                 share of the cell in an SSSI
+  #   gcnsurvey                                 Natural England newt eDNA pond surveys before the year
   #   species                                   one-hot species id (for pooled models)
   groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort, species]
   per_species: {}           # species -> its own list of groups (needs model.pooled: false);
@@ -73,8 +77,8 @@ model:
 # docs/feature_selection.md). Writes outputs/selection/<run_name>/ and a run config.
 selection:
   start_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort]
-  candidate_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort,
-                     taxeff, rivers, range, climchg, lucchg, coast, recorders, trend]
+  candidate_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort, protected, gcnsurvey,
+                     taxeff, rivers, range, climchg, lucchg, coast, recorders, trend, landcover, access]
   search_years: [2021, 2022, 2023]   # the search chooses on these
   holdout_years: [2024, 2025]        # never seen by the search; a chosen set must win here too
   min_gain_pct: 0.2         # a move must cut the species' mean search deviance by this much (%)
@@ -82,4 +86,5 @@ selection:
   max_rounds: 10
   n_jobs: 5                 # backtests run in parallel
   threads_per_job: 4
+  pooled_groups: null       # groups of a pooled model to compare against per species (null: no pooled option)
   write_config: null        # path of the run config to write (default: in the selection folder)

@@ -156,6 +156,37 @@ class Precomputed:
             self._extras["river_km"] = self._to_cells(r).astype(np.float32)
         return self._extras["river_km"]
 
+    def landcover(self) -> pd.DataFrame:
+        """Static habitat / access columns per cell (OS Open Zoomstack). Area shares are averaged
+        over a 10 km cell's four 5 km children; counts and lengths are summed."""
+        if "landcover" not in self._extras:
+            df = pd.read_csv(self._extra_file("landcover_5km.csv")).set_index("grid_id")
+            k = (self.ds.resolution // 5) ** 2
+            self._extras["landcover"] = pd.DataFrame(
+                {c: self._to_cells(df[c]) / (k if c.endswith("_frac") else 1) for c in df.columns})
+        return self._extras["landcover"]
+
+    def static(self, name: str, col: str) -> np.ndarray:
+        """One column of a per-5 km-cell file in extra_data/ (summed over a 10 km cell's children)."""
+        key = ("static", name, col)
+        if key not in self._extras:
+            df = pd.read_csv(self._extra_file(name)).set_index("grid_id")
+            self._extras[key] = self._to_cells(df[col])
+        return self._extras[key]
+
+    def by_year(self, name: str, col: str) -> np.ndarray:
+        """[C, Y] one column of a per-cell-and-year file in extra_data/ (0 where absent)."""
+        key = ("by_year", name, col)
+        if key not in self._extras:
+            df = pd.read_csv(self._extra_file(name))
+            a = np.zeros((len(self.ds.cells), self.ds.n_years))
+            for year, dy in df.groupby("year"):
+                i = self.ds.year_index(int(year))
+                if 0 <= i < self.ds.n_years:
+                    a[:, i] = self._to_cells(dy.set_index("grid_id")[col])
+            self._extras[key] = a
+        return self._extras[key]
+
     def recorders(self, col: str) -> np.ndarray:
         """[C, Y] distinct recorders or datasets per cell and year, over the nine contest species."""
         if "recorders" not in self._extras:
@@ -198,26 +229,31 @@ def _env(pc: Precomputed, t: int, cols: list[str], prefix: str) -> dict[str, np.
 
 @feature_group("climate")
 def climate(pc, s, t, params):
+    """Last year's climate in the cell (HadUK): frost, humidity, vapour pressure, rain, sun, max and min temperature."""
     return _env(pc, t, CLIMATE, "climate")
 
 
 @feature_group("landuse")
 def landuse(pc, s, t, params):
+    """Last year's land use in the cell (LUH2): anthropogenic and natural fractions."""
     return _env(pc, t, LANDUSE, "landuse")
 
 
 @feature_group("terrain")
 def terrain(pc, s, t, params):
+    """Elevation in the cell: mean and range."""
     return _env(pc, t, TERRAIN, "terrain")
 
 
 @feature_group("soil")
 def soil(pc, s, t, params):
+    """Soil (SoilGrids): clay, nitrogen, pH, sand and organic carbon at three depths."""
     return _env(pc, t, pc.ds.soil_cols, "soil")
 
 
 @feature_group("loc")
 def loc(pc, s, t, params):
+    """The cell centre's longitude and latitude."""
     c = pc.ds.cells
     return {"loc__lon": c["lon"].values, "loc__lat": c["lat"].values}
 
@@ -366,6 +402,50 @@ def recorders(pc, s, t, params):
         out[f"recorders__{name}_lag1"] = a[:, i - 1] if i >= 1 else np.zeros(len(a))
         out[f"recorders__log_{name}_5y"] = np.log1p(a[:, max(i - 5, 0):i].sum(1))
     return out
+
+
+@feature_group("landcover")
+def landcover(pc, s, t, params):
+    """Habitat from OS Open Zoomstack (current snapshot, so the same every year): share of the
+    cell that is woodland, surface water, foreshore, urban, greenspace or national park, and the
+    number of ponds (water bodies under 1 ha). Needs extra_data/."""
+    lc = pc.landcover()
+    out = {f"landcover__{c}": lc[c].to_numpy() for c in lc.columns if c.endswith("_frac")}
+    out["landcover__log_n_ponds"] = np.log1p(lc["n_ponds"].to_numpy())
+    return out
+
+
+@feature_group("access")
+def access(pc, s, t, params):
+    """How easy the cell is to reach, a driver of where people record: km of road, and of A / B
+    roads and motorways (OS Open Zoomstack), and residents in 2021 (UKCEH). Needs extra_data/."""
+    lc = pc.landcover()
+    return {"access__log_road_km": np.log1p(lc["road_km"].to_numpy()),
+            "access__log_major_road_km": np.log1p(lc["major_road_km"].to_numpy()),
+            "access__log_population": np.log1p(pc.static("population_5km.csv", "population"))}
+
+
+@feature_group("protected")
+def protected(pc, s, t, params):
+    """Share of the cell inside a Site of Special Scientific Interest (England, Scotland, Wales):
+    habitat quality, and places recorders visit. Needs extra_data/."""
+    k = (pc.ds.resolution // 5) ** 2
+    return {"protected__sssi_frac": pc.static("sssi_5km.csv", "sssi_frac") / k}
+
+
+@feature_group("gcnsurvey")
+def gcnsurvey(pc, s, t, params):
+    """Natural England great crested newt eDNA pond surveys (England, 2017-2019) done before year
+    t: ponds surveyed, ponds with newt eDNA, the share positive and the mean Habitat Suitability
+    Index (NaN where no pond was surveyed). Needs extra_data/."""
+    i = pc.ds.year_index(t)
+    f = "gcn_ponds_5km.csv"
+    n, pos, hsi = (pc.by_year(f, c)[:, :i].sum(1) for c in ("n_surveyed", "n_present", "hsi_sum"))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return {"gcnsurvey__log_n_surveyed": np.log1p(n), "gcnsurvey__log_n_present": np.log1p(pos),
+                "gcnsurvey__share_present": np.where(n > 0, pos / n, np.nan),
+                "gcnsurvey__mean_hsi": np.where(n > 0, hsi / n, np.nan),
+                "gcnsurvey__nbr_log_present": np.log1p(pc.nbr_mean(pos))}
 
 
 @feature_group("trend")

@@ -154,6 +154,13 @@ th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--bo
 th { color: var(--text-2); font-weight: 600; font-size: 12px; }
 th:first-child, td:first-child { text-align: left; }
 td.cell { cursor: pointer; }
+td.wrap { white-space: normal; text-align: left; min-width: 220px; max-width: 460px; }
+td.wrap.narrow { min-width: 140px; max-width: 220px; }
+#tab-sources th { text-align: left; }
+#tab-sources td { vertical-align: top; }
+td.wrap code { word-break: break-all; }
+.chip.static { cursor: default; }
+.chip.static:hover { background: var(--surface); }
 td.cell:hover { background: var(--wash); }
 td.sel { box-shadow: inset 0 0 0 2px var(--s1); border-radius: 4px; }
 td .skill { display: block; font-size: 11px; color: var(--text-2); }
@@ -177,6 +184,19 @@ td.best::before { content: "✓ "; color: var(--good); }
 td.sel-row { background: var(--wash); font-weight: 600; }
 td.lowkeep { color: var(--bad); font-weight: 600; }
 tr.mean td { font-weight: 650; border-top: 2px solid var(--axis); }
+.xchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.xchips .chip { color: var(--text-2); font-weight: 500; }
+.xchips .chip[aria-pressed="true"] { color: var(--text); font-weight: 650; background: var(--wash); border-color: var(--s1); }
+.xchips .chip[aria-pressed="true"]::before { content: "✓ "; color: var(--s1); }
+.xchips .chip.new { border-style: dashed; }
+.delta-good { color: var(--good); font-weight: 650; }
+.delta-bad { color: var(--bad); font-weight: 650; }
+td.xl { text-align: left; white-space: normal; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--wash); }
+tr.cur td { background: var(--wash); font-weight: 650; }
+tr.na td { color: var(--muted); }
+code.cmd { display: block; white-space: pre-wrap; word-break: break-all; background: var(--wash); border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
 .empty { color: var(--text-2); font-size: 13px; padding: 24px 0; text-align: center; }
 .planned { color: var(--text-2); font-size: 13px; margin: 0; padding-left: 18px; }
 .planned li { margin: 3px 0; }
@@ -253,7 +273,9 @@ a:hover { text-decoration: underline; }
     <button role="tab" data-tab="predictors">Predictors</button>
     <button role="tab" data-tab="scoring">Scoring</button>
     <button role="tab" data-tab="results">Results</button>
+    <button role="tab" data-tab="experiments">Experiments</button>
     <button role="tab" data-tab="literature">Literature</button>
+    <button role="tab" data-tab="sources">Sources</button>
   </nav>
   <div class="subtabs" role="tablist" aria-label="Data views">
     <button role="tab" data-sub="profile">Species profile</button>
@@ -262,7 +284,7 @@ a:hover { text-decoration: underline; }
 </header>
 
 <div class="filters">
-  <label data-tabs="data predictors scoring results">Species <select id="f-species"></select></label>
+  <label data-tabs="data predictors scoring results experiments">Species <select id="f-species"></select></label>
   <label data-tabs="data">Resolution <select id="f-res">
     <option value="5">5 km</option>
     <option value="10">10 km</option>
@@ -286,6 +308,7 @@ a:hover { text-decoration: underline; }
     <option value="indirect">Indirect</option>
   </select></label>
   <label data-tabs="literature">Search <input type="search" id="f-lit-q" placeholder="Title, author, point…"></label>
+  <label data-tabs="sources">Search providers <input type="search" id="f-src-q" placeholder="Name, UID, licence…"></label>
   <label data-tabs="literature">Sort <select id="f-lit-sort">
     <option value="year">Newest first</option>
     <option value="species">Species</option>
@@ -534,6 +557,26 @@ a:hover { text-decoration: underline; }
     <div class="card"><h2 id="t-imp"></h2><p class="note">Impurity importance in the run's final model, by feature group and for the top features. Only tree models that expose importances report them.</p><div class="grid" style="margin:0"><div class="chart" id="c-imp-g"></div><div class="chart" id="c-imp-f"></div></div></div>
   </section>
 
+  <!-- ============================================================ Experiments -->
+  <section id="tab-experiments" hidden>
+    <div class="card" style="margin-bottom:16px" id="fig-exp">
+      <h2 id="t-exp"></h2>
+      <p class="note">Every feature set backtested so far for this species and model: in a run, in the feature search, or with <code>python -m forecast evaluate</code>. Click a group to switch it on or off. The score shows when that exact set has been evaluated on the chosen years. Lower deviance is better. Dashed groups are not in the start set.</p>
+      <div class="ctl">
+        <label>Model <select id="x-model"></select></label>
+        <div><div style="font-size:12px;color:var(--text-2);margin-bottom:3px">Score on</div><div class="seg" id="x-years"></div></div>
+        <div class="ctlbar"><button class="btn" id="x-start" type="button">Reset to start set</button><button class="btn" id="x-best" type="button">Load best evaluated</button></div>
+      </div>
+      <div class="xchips" id="x-chips"></div>
+      <div id="x-score"></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>One change from this set</h2><p class="note">Add or drop one group. Δ is against the set above, on the same years; "better" counts the years it wins. Click a row to make that change.</p><div class="tablewrap" id="x-near"></div></div>
+      <div class="card"><h2 id="t-x-top"></h2><p class="note">Sets evaluated on every chosen year, best first, shown as changes from the start set. The search-year scores of sets the search chose are optimistic. Click a row to load it.</p><div class="tablewrap" id="x-top"></div></div>
+    </div>
+    <div class="card"><h2>Run registry</h2><p class="note">Every run: its model, whether species share one model, its feature groups (as changes from the start set) and its contest score (mean over the nine species) on each set of years. The 2024–2025 column is the honest comparison for runs whose settings were chosen on 2021–2023. ✓ marks the best. Click a run to open it in Results.</p><div class="tablewrap" id="x-runs"></div></div>
+  </section>
+
   <!-- ============================================================ Literature -->
   <section id="tab-literature" hidden>
     <div class="card" style="margin-bottom:16px">
@@ -542,6 +585,20 @@ a:hover { text-decoration: underline; }
       <div class="tablewrap" id="lit-index"></div>
     </div>
     <div id="lit-list"></div>
+  </section>
+
+  <!-- ============================================================ Sources -->
+  <section id="tab-sources" hidden>
+    <div class="card" style="margin-bottom:16px">
+      <h2>Data sources</h2>
+      <p class="note">Every dataset behind the forecasts: what it feeds, its licence and how to cite it. Kept in <code>data_sources.yaml</code>; the dashboard will not build if a feature group or an <code>extra_data/</code> file has no entry there. Build details: <code>extra_data/SOURCES.md</code>.</p>
+      <div class="tablewrap" id="src-table"></div>
+    </div>
+    <div class="card">
+      <h2 id="t-src-prov"></h2>
+      <p class="note">The NBN Atlas data partners whose records make up the contest downloads (accessed 4 August 2026), with records per species, most records first. Each must be cited when the data are used; the full list is <code>data_citations.csv</code>. The search box above filters this table.</p>
+      <div class="tablewrap" id="src-prov"></div>
+    </div>
   </section>
 </main>
 <div id="tip" role="tooltip"></div>
@@ -978,6 +1035,7 @@ const state = {
   litSpecies: "all", litTopic: "all", litRel: "all", pipeNode: "download",
   predGrid: "5", predRec: false, predRecYear: Y1, litQuery: "", litSort: "year", litOpen: new Set(),
   precMax: 5000, precMode: "share", cap: 100, effScope: "target", effFrom: 1990, dsMode: "count",
+  expModel: null, expYears: "search", expSet: null, expFor: null,
 };
 const runs = D.runs;
 const baseRun = runs.find((r) => r.baseline);
@@ -1741,7 +1799,7 @@ const PIPE = (() => {
     ],
   };
 })();
-const TAB_NAMES = { pipeline: "Pipeline", data: "Data", predictors: "Predictors", scoring: "Scoring", results: "Results", literature: "Literature" };
+const TAB_NAMES = { pipeline: "Pipeline", data: "Data", predictors: "Predictors", scoring: "Scoring", results: "Results", experiments: "Experiments", literature: "Literature", sources: "Sources" };
 
 function renderPipeline() {
   const W = 1240, H = 300, nw = 132, nh = 58, gap = (W - 24 - nw) / 7;
@@ -1924,6 +1982,223 @@ function paperBody(e) {
 }
 
 // ------------------------------------------------------------------ 4 Results
+// ------------------------------------------------------------------ experiments
+const X = D.experiments || { models: [], groups: [], evals: [], registry: [], start: [], search_years: [], holdout_years: [] };
+const X_INDEX = new Map(X.evals.map((e) => [`${e[0]}|${e[1]}|${e[2]}`, e]));
+const X_GROUPS = X.groups.map((g) => g[0]);
+const X_DOC = Object.fromEntries(X.groups);
+const X_YEARS = {
+  search: [X.search_years, `search years ${X.search_years[0]}–${X.search_years[X.search_years.length - 1]}`],
+  holdout: [X.holdout_years, `holdout ${X.holdout_years[0]}–${X.holdout_years[X.holdout_years.length - 1]}`],
+  all: [[...X.search_years, ...X.holdout_years], "all backtest years"],
+};
+const xKey = (set) => [...set].filter((g) => g !== "species").sort().join("+");
+const xEval = (m, sp, set) => X_INDEX.get(`${m}|${D.species.indexOf(sp)}|${xKey(set)}`) || null;
+function xScore(e, years) {
+  if (!e) return null;
+  const v = years.map((y) => e[3][String(y)]);
+  return v.some((d) => d == null) ? null : { mean: mean(v), years: v };
+}
+function xDiff(set, ref) {
+  const add = [...set].filter((g) => !ref.includes(g)).sort(), drop = ref.filter((g) => !set.has(g));
+  return add.length + drop.length ? [...add.map((g) => `+${g}`), ...drop.map((g) => `−${g}`)].join(" ") : "start set";
+}
+function xDelta(d, base) {
+  if (d == null || base == null) return el("span", { textContent: "–" });
+  const diff = d - base, pct = base ? Math.abs(diff / base) : 0, sign = diff < 0 ? "−" : "+";
+  if (Math.abs(diff) < 0.005) return el("span", { textContent: "±0" });
+  return el("span", { className: diff < 0 ? "delta-good" : "delta-bad",
+    textContent: `${diff < 0 ? "▼" : "▲"} ${sign}${fmtN(Math.abs(diff))} (${sign}${(pct * 100).toFixed(1)}%)` });
+}
+function xSetsFor(m, sp) { const i = D.species.indexOf(sp); return X.evals.filter((e) => e[0] === m && e[1] === i); }
+function xBest(m, sp, years) {
+  return xSetsFor(m, sp).map((e) => [e, xScore(e, years)]).filter((x) => x[1]).sort((a, b) => a[1].mean - b[1].mean);
+}
+function xReset(kind) {
+  const m = state.expModel, sp = state.species, years = X_YEARS[state.expYears][0];
+  const start = new Set(X.start);
+  if (kind !== "best" && xEval(m, sp, start)) { state.expSet = start; return; }
+  const b = xBest(m, sp, years)[0] || xBest(m, sp, X.search_years)[0] || xSetsFor(m, sp)[0];
+  state.expSet = b ? new Set(b[0][2].split("+")) : start;
+}
+const SRC = (D.sources && D.sources.sources) || [];
+const SRC_KIND = { contest: "Supplied with the contest", external: "Downloaded by us", derived: "Derived" };
+// Feature group -> names of the sources it is built from (for tooltips elsewhere).
+const GROUP_SRC = {};
+for (const s of SRC) for (const g of s.groups || []) (GROUP_SRC[g] = GROUP_SRC[g] || []).push(s.name);
+
+function linkify(text) {
+  const out = el("span");
+  for (const part of String(text || "").split(/(https?:\/\/[^\s)]+)/)) {
+    if (/^https?:\/\//.test(part)) { const u = part.replace(/[.,;]$/, ""); out.append(el("a", { href: u, target: "_blank", rel: "noopener", textContent: u }), part.slice(u.length)); }
+    else out.append(part);
+  }
+  return out;
+}
+
+function renderSources() {
+  const t = el("table"), h = t.createTHead().insertRow();
+  for (const c of ["Source", "Feeds", "Licence", "Citation"]) h.append(el("th", { textContent: c }));
+  const body = t.createTBody();
+  for (const s of SRC) {
+    const r = body.insertRow();
+    const name = el("td", { className: "wrap narrow" }, el("strong", { textContent: s.name }), el("br"),
+      el("span", { className: "note", textContent: [s.provider, SRC_KIND[s.kind] || s.kind, s.accessed ? `accessed ${s.accessed}` : null].filter(Boolean).join(" · ") }));
+    const feeds = el("td", { className: "wrap narrow" });
+    if (s.target) feeds.append(el("span", { className: "chip static", textContent: "outcome", title: "The records being forecast" }), " ");
+    for (const g of s.groups || []) feeds.append(el("span", { className: "chip static", textContent: g, title: X_DOC[g] || g }), " ");
+    if (s.files && s.files.length) feeds.append(el("div", { className: "note" }, ...s.files.flatMap((f, i) => [i ? el("br") : null, el("code", { textContent: f })])));
+    const cite = el("td", { className: "wrap" }, linkify(s.citation));
+    if (s.notes) cite.append(el("div", { className: "note", textContent: s.notes }));
+    if (s.url && !String(s.citation).includes(s.url)) cite.append(el("div", { className: "note" }, el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.url })));
+    r.append(name, feeds, el("td", { className: "wrap narrow", textContent: s.licence }), cite);
+  }
+  $("#src-table").replaceChildren(t);
+
+  const prov = (D.sources && D.sources.providers) || [];
+  const q = ($("#f-src-q").value || "").trim().toLowerCase();
+  const rows = prov.filter((p) => !q || [p.uid, p.name, p.citation, p.rights, p.doi].join(" ").toLowerCase().includes(q));
+  const total = (p) => Object.values(p.records).reduce((a, b) => a + b, 0);
+  $("#t-src-prov").textContent = `NBN Atlas data partners (${rows.length} of ${prov.length}; ${fmtInt(prov.reduce((a, p) => a + total(p), 0))} records)`;
+  const pt = el("table"), ph = pt.createTHead().insertRow();
+  for (const c of ["Dataset", "Records", ...D.species.map((sp) => D.short[sp]), "Licence / rights", "Citation"]) ph.append(el("th", { textContent: c }));
+  const pb = pt.createTBody();
+  for (const p of rows) {
+    const r = pb.insertRow();
+    const nm = el("td", { className: "wrap narrow" }, el("a", { href: `https://registry.nbnatlas.org/public/show/${p.uid}`, target: "_blank", rel: "noopener", textContent: p.name }),
+      el("div", { className: "note", textContent: p.uid + (p.doi ? ` · ${p.doi}` : "") }));
+    r.append(nm, el("td", { className: "num", textContent: fmtInt(total(p)) }));
+    for (const sp of D.species) r.append(el("td", { className: "num", textContent: p.records[sp] ? fmtInt(p.records[sp]) : "" }));
+    r.append(el("td", { className: "wrap note", textContent: p.rights }), el("td", { className: "wrap note", textContent: p.citation }));
+  }
+  $("#src-prov").replaceChildren(pt);
+}
+
+function renderExperiments() {
+  if (!X.evals.length) { empty($("#x-score"), "No evaluations found. Run `python -m forecast run` or `python -m forecast select` first."); return; }
+  const sp = state.species;
+  if (state.expModel == null || !X.models[state.expModel]) state.expModel = Math.max(0, X.models.findIndex((m) => m.label === "hgb" && !m.pooled));
+  if (!state.expSet || state.expFor !== `${sp}|${state.expModel}`) { xReset(); state.expFor = `${sp}|${state.expModel}`; }
+  const m = state.expModel, [years, yearsLabel] = X_YEARS[state.expYears], set = state.expSet;
+  const model = X.models[m];
+
+  $("#t-exp").textContent = `${D.short[sp]}: feature sets, ${model.label} ${model.pooled ? "(pooled: one model for all species)" : "(own model per species)"}`;
+  fillSelect($("#x-model"), X.models.map((mm, i) => [String(i), `${mm.label} · ${mm.pooled ? "pooled" : "own model"} (${xSetsFor(i, sp).length} sets)`]), String(m));
+  $("#x-years").replaceChildren(...Object.entries(X_YEARS).map(([k, [, lab]]) => {
+    const b = el("button", { type: "button", textContent: lab[0].toUpperCase() + lab.slice(1) });
+    b.setAttribute("aria-pressed", String(k === state.expYears));
+    b.addEventListener("click", () => { state.expYears = k; render(); });
+    return b;
+  }));
+  $("#x-chips").replaceChildren(...X_GROUPS.map((g) => {
+    const b = el("button", { type: "button", className: "chip" + (X.start.includes(g) ? "" : " new"), textContent: g, title: (X_DOC[g] || g) + (GROUP_SRC[g] ? `\nData: ${GROUP_SRC[g].join("; ")}` : "") });
+    b.setAttribute("aria-pressed", String(set.has(g)));
+    b.addEventListener("click", () => { const n = new Set(set); if (n.has(g)) n.delete(g); else n.add(g); if (n.size) { state.expSet = n; render(); } });
+    return b;
+  }));
+
+  // Score of the current set
+  const cur = xEval(m, sp, set), sc = xScore(cur, years);
+  const startE = xEval(m, sp, new Set(X.start)), startSc = xScore(startE, years);
+  const box = $("#x-score"); box.replaceChildren();
+  if (sc) {
+    const better = startSc ? sc.years.filter((d, k) => d < startSc.years[k]).length : null;
+    const stat = el("div", { className: "stat" },
+      el("span", {}, el("strong", { textContent: fmtN(sc.mean) }), `mean deviance, ${yearsLabel}`),
+      el("span", {}, xDelta(sc.mean, startSc && startSc.mean), " vs start set"),
+      better == null ? null : el("span", { textContent: `better than the start set in ${better} of ${years.length} years` }));
+    const tbl = el("table"), h = tbl.createTHead().insertRow();
+    for (const t of ["Year", "This set", "Start set", "Δ"]) h.appendChild(el("th", { textContent: t }));
+    const tb = tbl.createTBody();
+    years.forEach((y, k) => {
+      const r = tb.insertRow(); r.insertCell().textContent = y; r.insertCell().textContent = fmtN(sc.years[k]);
+      r.insertCell().textContent = startSc ? fmtN(startSc.years[k]) : "–"; r.insertCell().appendChild(xDelta(sc.years[k], startSc && startSc.years[k]));
+    });
+    box.append(stat, el("p", { className: "note", textContent: `${xDiff(set, X.start)} · ${set.size} groups · from ${cur[4].join(", ")}` }), el("div", { className: "tablewrap" }, tbl));
+  } else {
+    const have = cur ? Object.keys(cur[3]).sort().join(", ") : null;
+    const b = el("div", { className: "banner info" });
+    b.append(el("strong", { textContent: cur ? `Evaluated only on ${have}. ` : "This set has not been evaluated for this model. " }),
+      model.pooled || model.label !== "hgb" ? "Pooled and non-default models are only scored by full runs (python -m forecast run)."
+        : "Evaluate it (and every set one group away) with:");
+    if (!model.pooled && model.label === "hgb")
+      b.appendChild(el("code", { className: "cmd", textContent: `python -m forecast evaluate -c configs/select_hgb_mixed.yaml --species ${sp} --groups ${xKey(set)} --neighbours` }));
+    box.append(el("p", { className: "note", textContent: `${xDiff(set, X.start)} · ${set.size} groups` }), b);
+  }
+
+  // One change away
+  const near = el("table"), nh = near.createTHead().insertRow();
+  for (const t of ["Change", "Mean", "Δ vs this set", "Better"]) nh.appendChild(el("th", { textContent: t }));
+  const rows = X_GROUPS.map((g) => {
+    const n = new Set(set); const add = !n.has(g); if (add) n.add(g); else n.delete(g);
+    const s2 = n.size ? xScore(xEval(m, sp, n), years) : null;
+    return { g, add, n, s2 };
+  }).sort((a, b) => (a.s2 ? a.s2.mean - (sc ? sc.mean : 0) : 1e9) - (b.s2 ? b.s2.mean - (sc ? sc.mean : 0) : 1e9));
+  const nb = near.createTBody();
+  for (const r of rows) {
+    const tr = nb.insertRow(); tr.className = r.s2 ? "click" : "na";
+    tr.insertCell().textContent = `${r.add ? "+ add" : "− drop"} ${r.g}`;
+    tr.insertCell().textContent = r.s2 ? fmtN(r.s2.mean) : "not evaluated";
+    tr.insertCell().appendChild(r.s2 && sc ? xDelta(r.s2.mean, sc.mean) : el("span", { textContent: "–" }));
+    tr.insertCell().textContent = r.s2 && sc ? `${r.s2.years.filter((d, k) => d < sc.years[k]).length} of ${years.length}` : "–";
+    tr.title = X_DOC[r.g] || "";
+    tr.addEventListener("click", () => { state.expSet = r.n; render(); });
+  }
+  $("#x-near").replaceChildren(near);
+
+  // Best evaluated sets
+  const best = xBest(m, sp, years);
+  $("#t-x-top").textContent = `Best evaluated sets (${best.length} on ${yearsLabel})`;
+  if (!best.length) empty($("#x-top"), "No set has scores for all of these years. Choose other years.");
+  else {
+    const t = el("table"), th = t.createTHead().insertRow();
+    for (const c of ["#", "Mean", "Δ vs start", "Groups"]) th.appendChild(el("th", { textContent: c }));
+    const tb = t.createTBody();
+    best.slice(0, 12).forEach(([e, s2], k) => {
+      const gs = new Set(e[2].split("+")), tr = tb.insertRow();
+      tr.className = "click" + (xKey(gs) === xKey(set) ? " cur" : "");
+      tr.insertCell().textContent = k + 1; tr.insertCell().textContent = fmtN(s2.mean);
+      tr.insertCell().appendChild(xDelta(s2.mean, startSc && startSc.mean));
+      const c = tr.insertCell(); c.className = "xl"; c.textContent = xDiff(gs, X.start);
+      tr.addEventListener("click", () => { state.expSet = gs; render(); });
+    });
+    $("#x-top").replaceChildren(t);
+  }
+
+  // Run registry
+  const cols = [["2021–23", X.search_years], ["2024–25", X.holdout_years], ["2021–25", [...X.search_years, ...X.holdout_years]]];
+  const contest = (run, ys) => {
+    if (!run) return null;
+    const per = D.species.map((s) => { const v = ys.map((y) => devYear(run, s, y)); return v.some((d) => d == null) ? null : mean(v); });
+    return per.some((d) => d == null) ? null : mean(per);
+  };
+  const reg = X.registry.map((r) => ({ r, run: runs.find((x) => x.name === r.name) }))
+    .map((o) => Object.assign(o, { v: cols.map(([, ys]) => contest(o.run, ys)) }));
+  const bestCol = cols.map((_, k) => Math.min(...reg.filter((o) => !o.run || !o.run.baseline).map((o) => o.v[k]).filter((d) => d != null)));
+  const t = el("table"), th = t.createTHead().insertRow();
+  for (const c of ["Run", "Model", "Species share a model?", "Feature groups (vs start set)", ...cols.map((c) => c[0])]) th.appendChild(el("th", { textContent: c }));
+  const tb = t.createTBody();
+  for (const o of reg.sort((a, b) => (a.v[2] ?? 1e9) - (b.v[2] ?? 1e9))) {
+    const { r } = o, tr = tb.insertRow(); tr.className = o.run ? "click" : "";
+    tr.insertCell().textContent = r.name;
+    tr.insertCell().textContent = r.model.length > 28 ? r.model.slice(0, 28) + "…" : r.model;
+    tr.cells[1].title = r.model;
+    const own = Object.keys(r.per_species);
+    tr.insertCell().textContent = r.pooled ? (own.length ? `pooled, ${own.length} species own` : "pooled") : "own model each";
+    const fc = tr.insertCell(); fc.className = "xl";
+    fc.append(document.createTextNode(xDiff(new Set(r.groups), X.start) + (r.exclude.length ? ` (exclude ${r.exclude.join(", ")})` : "")));
+    if (own.length) {
+      const d = el("details"); d.append(el("summary", { textContent: `${own.length} species with own groups` }));
+      for (const s of own) d.append(el("div", { className: "note", textContent: `${D.short[s] || s}: ${xDiff(new Set(r.per_species[s]), X.start)}` }));
+      d.addEventListener("click", (e) => e.stopPropagation());
+      fc.append(d);
+    }
+    o.v.forEach((d, k) => { const c = tr.insertCell(); c.textContent = fmtN(d); if (d != null && d === bestCol[k] && !(o.run && o.run.baseline)) c.classList.add("best"); });
+    if (o.run) tr.addEventListener("click", () => { state.run = r.name; go({ tab: "results" }); });
+  }
+  $("#x-runs").replaceChildren(t);
+}
+
 function renderResults() {
   if (!runs.length) { empty($("#tab-results"), "No runs found. Run `python -m forecast run ...` first."); return; }
   const sp = state.species, run = runs.find((r) => r.name === state.run) || runs[0];
@@ -2104,7 +2379,9 @@ function render(opts) {
   else if (state.tab === "data") { if (state.sub === "profile") renderProfile(); else renderBias(); }
   else if (state.tab === "predictors") renderPredictors();
   else if (state.tab === "results") renderResults();
+  else if (state.tab === "experiments") renderExperiments();
   else if (state.tab === "literature") renderLiterature(opts && opts.lit);
+  else if (state.tab === "sources") renderSources();
   renderLitCards($(`#tab-${state.tab}`));
 }
 
@@ -2165,10 +2442,14 @@ function render(opts) {
   $("#f-year").addEventListener("change", (e) => { state.year = e.target.value; render(); });
   $("#f-view").addEventListener("change", (e) => { state.view = e.target.value; render(); });
   $("#f-dots").addEventListener("change", (e) => { state.dots = e.target.checked; render(); });
+  $("#x-model").addEventListener("change", (e) => { state.expModel = +e.target.value; render(); });
+  $("#x-start").addEventListener("click", () => { xReset(); render(); });
+  $("#x-best").addEventListener("click", () => { xReset("best"); render(); });
   $("#f-lit-species").addEventListener("change", (e) => { state.litSpecies = e.target.value; render(); });
   $("#f-lit-topic").addEventListener("change", (e) => { state.litTopic = e.target.value; render(); });
   $("#f-lit-rel").addEventListener("change", (e) => { state.litRel = e.target.value; render(); });
   $("#f-lit-q").addEventListener("input", (e) => { state.litQuery = e.target.value; render(); });
+  $("#f-src-q").addEventListener("input", () => render());
   $("#f-lit-sort").addEventListener("change", (e) => { state.litSort = e.target.value; render(); });
   addEventListener("popstate", () => { const h = fromHash(); Object.assign(state, h.update || {}); syncFilters(); render(h.opts); });
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => render(), 150); });
