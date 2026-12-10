@@ -342,6 +342,20 @@ a:hover { text-decoration: underline; }
 #errors { display: none; background: var(--bad); color: #fff; padding: 8px 24px; font-size: 13px; white-space: pre-wrap; }
 [hidden] { display: none !important; }
 @media (max-width: 600px) { header, .filters, main { padding-left: 16px; padding-right: 16px; } }
+/* Phone widths: nothing may be wider than the screen. Tables scroll inside .tablewrap; grid rows
+   and controls shrink instead. */
+.ctl > label, .filters label { max-width: 100%; min-width: 0; }
+.ctl select, .filters select { max-width: 100%; }
+.lov-grid > * { min-width: 0; }
+.lev-row > * { min-width: 0; }
+.lev-bar { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .lev-row, .lev-row.lov-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 38px 36px 44px 38px; gap: 5px; padding: 5px 2px; font-size: 12px; }
+  .lev-row.lov-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 44px 42px 32px 44px; }
+  .lev-head { font-size: 10px; }
+  .lev-seg { width: 14px; height: 14px; }
+  .ctl select { width: 100%; }
+}
 </style>
 </head>
 <body>
