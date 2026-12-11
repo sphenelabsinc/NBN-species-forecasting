@@ -1,0 +1,8 @@
+# Weighted average of the member runs, weights per species fitted on the three years before
+# each scored year (forecast/blend.py). Calibration is off: fitted on earlier years it made
+# every variant worse (outputs/runs/blend_all/variants.csv, docs/model_improvements.md).
+# bm_hgb_tuned is left out: tuning kept the default settings, so it equals bm_hgb.
+run_name: blend_all
+blend:
+  members: [bm_hgb, bm_hgb_recency, bm_hgb_detect, bm_hgb_mixed3, bm_hgb_t15, bm_lgbm, bm_rf]
+  calibrate: false

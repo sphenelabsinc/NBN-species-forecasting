@@ -44,6 +44,12 @@ def main(argv=None):
                         help="use each species' adopted set from a selection folder (outputs/selection/<name>)")
     p_eval.add_argument("--neighbours", action="store_true", help="also every set one group away")
 
+    p_tune = sub.add_parser("tune", help="random search over model settings (see forecast/tune.py)")
+    common(p_tune)
+
+    p_blend = sub.add_parser("blend", help="average and calibrate finished runs (see forecast/blend.py)")
+    common(p_blend)
+
     p_feat = sub.add_parser("list-features", help="print the feature columns a config selects")
     common(p_feat)
 
@@ -120,6 +126,16 @@ def main(argv=None):
             if not sets:
                 raise SystemExit("Give --groups or --from-selection")
             evaluate(cfg, cfg["species"], sets, args.neighbours, cand)
+        return
+
+    if args.cmd == "tune":
+        from .tune import run_tuning
+        run_tuning(cfg)
+        return
+
+    if args.cmd == "blend":
+        from .blend import run_blend
+        run_blend(cfg)
         return
 
     if args.cmd == "select":
