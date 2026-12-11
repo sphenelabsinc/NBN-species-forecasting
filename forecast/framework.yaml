@@ -124,15 +124,15 @@ steps:
     n: 5
     title: Feature selection and ablation
     sub: fixed model, years, region and score
-    status: running
+    status: done
     text:
       - >-
         Done: greedy per-species search over feature groups (forecast/select.py), adopted only if it
         also wins on the holdout years.
       - >-
-        Running: ablation ladder (add one block at a time from a history-only baseline) and
-        leave-one-group-out from the full set, both with one hgb model per species, default settings,
-        2021–2025, target regions, deviance.
+        Done: ablation ladder (add one block at a time from a history-only baseline), leave one
+        group out and leave one block out from the full set, all with one hgb model per species,
+        default settings, 2021–2025, target regions, deviance. Results on the Features tab.
     refs: [sousaguedes2026, dormann2013]
     tab: [features]
 
@@ -229,7 +229,7 @@ directions:
         groups: [climlag]
         status: partial
         priority: P1
-        note: "Built on branch feature-engineering (group climlag): the year before last, 3-year means and 3-year extremes. Being tested for newt, adder, Jersey tiger and pipistrelle."
+        note: "Built on branch feature-engineering (group climlag): the year before last, 3-year means and 3-year extremes. Tested (P1-2): no consistent gain, so not in the shared set; stays a candidate for per-species selection."
         refs: [ogle2015]
       - name: Seasonal climate (bioclim-style)
         status: blocked
@@ -244,15 +244,15 @@ directions:
       - {name: "Own-cell lags and windows", groups: [hist], status: done}
       - {name: "Years since last record", groups: [hist], status: done}
       - name: Persistence vs observer test (history with and without effort)
-        status: running
+        status: done
         priority: P0
-        note: ablation ladder compares history alone with history plus detection features.
+        note: "Ladder: adding detection to history and neighbours changes holdout deviance by -1.0 % (5 / 9 species). Dropping hist from the full set costs only +0.3 %: neighbours, range and recorders carry most of the same signal."
         refs: [mackenzie2003, isaac2014]
       - name: Reporting rate (species records / all records in the cell)
         groups: [rrate]
         status: partial
         priority: P1
-        note: "Built on branch feature-engineering (group rrate): share of visited years and of records that are this species. Separates a population that persists from a recorder who keeps coming back."
+        note: "Built on branch feature-engineering (group rrate): share of visited years and of records that are this species. Tested (P1-1): small, mixed gain; stays a candidate for per-species selection."
         refs: [isaac2014]
 
   - id: temporal
@@ -279,9 +279,9 @@ directions:
       - {name: "Range edge (distance, share within 15 / 30 km)", groups: [range], status: done}
       - {name: "Coordinates", groups: [loc], status: done}
       - name: Coordinate reliance check
-        status: running
+        status: done
         priority: P0
-        note: ladder step with and without loc; a large gain from loc alone suggests the model memorises places.
+        note: "Adding loc changes holdout deviance by +1.0 % (worse on average); dropping it from the full set costs +1.3 %. Small either way, so the model is not leaning on coordinates."
         refs: [dormann2007, roberts2017]
 
   - id: ecological
@@ -334,7 +334,8 @@ experiments:
     direction: all
     hypothesis: Each block adds skill beyond the blocks before it.
     test: Add one block at a time from history only; compare search (2021–23) and holdout (2024–25) deviance per species.
-    status: running
+    status: done
+    result: "Holdout (2024–25), mean Δ over 9 species: + Spatial −13.8 % (8 / 9 better), + Temporal +3.9 %, + Detection −1.0 %, + Environment −0.6 %, + Coordinates +1.0 %, + Species-specific −1.1 %. History and neighbours carry most of the skill."
     refs: [sousaguedes2026]
   - id: P0-2
     priority: P0
@@ -342,7 +343,8 @@ experiments:
     direction: all
     hypothesis: A group that does not raise deviance when dropped has no independent contribution.
     test: Drop each group from the full set; a group is kept for a species only if dropping it hurts in most years.
-    status: running
+    status: done
+    result: "Dropping any one group changes holdout deviance by less than 2.1 % on average, because groups overlap. Most consistent: range and protected (dropping hurts 8 / 9 species). climate and rivers add nothing once the rest is in. Whole blocks: dropping Spatial costs most (+3.5 %, 7 / 9), then Detection +1.9 %, Coordinates +1.3 %, Species-specific +1.2 %, Temporal +0.8 %, Environment +0.7 %, History +0.3 %."
     refs: [dormann2013]
   - id: P0-3
     priority: P0
@@ -350,7 +352,8 @@ experiments:
     direction: environmental
     hypothesis: Environment predicts next year's records less well than history does.
     test: Compare the history-only set, the environment-only set and the full set.
-    status: running
+    status: done
+    result: "Environment only is 18.6 % worse than history only on holdout (better for 1 / 9 species). The full set beats history only for 8 / 9 (not sea eagle)."
     refs: [rapacciuolo2014]
   - id: P0-4
     priority: P0
@@ -358,7 +361,8 @@ experiments:
     direction: spatial
     hypothesis: Coordinates add little once neighbours and range are in.
     test: Ladder step + Coordinates; leave-one-out of loc.
-    status: running
+    status: done
+    result: "Coordinates add little: + Coordinates +1.0 % on holdout, and dropping loc from the full set costs +1.3 %."
     refs: [dormann2007, roberts2017]
   - id: P0-5
     priority: P0
@@ -374,7 +378,8 @@ experiments:
     direction: historical
     hypothesis: Part of the history signal is recorders returning, not the population persisting.
     test: Add reporting-rate features; check whether hist's leave-one-out gain shrinks once effort is in.
-    status: planned
+    status: done
+    result: "Adding rrate to the full set: holdout −0.9 % (5 / 9 better; red squirrel −5.7 %, Jersey tiger −2.8 %) but search +0.8 %. Mixed, so not in the shared set; per-species selection may pick it."
     refs: [isaac2014, mackenzie2003]
   - id: P1-2
     priority: P1
@@ -382,7 +387,8 @@ experiments:
     direction: environmental
     hypothesis: Amphibians, reptiles and insects respond to the last 2–3 years, not only last year.
     test: New climate-lag group; ladder and leave-one-out for newt, adder, Jersey tiger and pipistrelle.
-    status: planned
+    status: done
+    result: "Adding climlag to the full set: holdout +1.6 % (worse; 3 / 9 better). For the four target species: newt −0.5 %, Jersey tiger −0.7 %, pipistrelle +0.7 %, adder +3.3 %. Not adopted."
     refs: [ogle2015]
   - id: P2-1
     priority: P2

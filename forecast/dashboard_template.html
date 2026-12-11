@@ -2684,10 +2684,10 @@ function renderFePrio() {
   const order = { P0: 0, P1: 1, P2: 2, P3: 3 };
   const rows = [...FW.experiments].sort((a, b) => (order[a.priority] - order[b.priority]) || a.id.localeCompare(b.id));
   const dirName = (id) => { const d = FW.directions.find((x) => x.id === id); return d ? d.title : "All directions"; };
-  const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Priority", "Experiment", "Direction", "Hypothesis", "How we test it", "Status", "Literature"].map((h) => el("th", { textContent: h }))));
+  const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Priority", "Experiment", "Direction", "Hypothesis", "How we test it", "Status", "Result", "Literature"].map((h) => el("th", { textContent: h }))));
   for (const e of rows) tb.append(el("tr", {},
     el("td", {}, fePrio(e.priority)), el("td", {}, el("b", { textContent: e.id }), ` ${e.title}`), el("td", { textContent: dirName(e.direction) }),
-    el("td", { textContent: e.hypothesis }), el("td", { textContent: e.test }), el("td", {}, fwBadge(e.status)), el("td", {}, refChips(e.refs))));
+    el("td", { textContent: e.hypothesis }), el("td", { textContent: e.test }), el("td", {}, fwBadge(e.status)), el("td", { textContent: e.result || "" }), el("td", {}, refChips(e.refs))));
   $("#fe-prio").replaceChildren(tb);
 }
 
