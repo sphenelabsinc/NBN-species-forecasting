@@ -15,8 +15,8 @@ import pandas as pd
 
 from .config import REPO_ROOT, SPECIES_REGIONS, SPECIES_RESOLUTION_KM, load_config
 from .data import CLIMATE, LANDUSE, TERRAIN, data_options
-from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, load_literature, load_sources, monthly_counts,
-                       raw_summary, record_views, run_settings)
+from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, env_profile, literature_csv, load_literature,
+                       load_sources, monthly_counts, raw_summary, record_views, run_settings)
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
@@ -205,6 +205,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
         "profile": {
             "cy": cell_years(ds),
             "env": env_nodes(ds, env_vars, dynamic),
+            # All 26 organiser predictors (every soil depth), for the Predictors profile.
+            "env_profile": env_profile(ds, TERRAIN + list(ds.soil_cols) + CLIMATE + LANDUSE),
             "months": monthly_counts(data_dir, ds.species, years[0], years[-1], files=ten_km_files),
             "views": views,
         },
@@ -227,4 +229,6 @@ def build_dashboard(run_dirs, data_dir: str, out: Path) -> Path:
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
+    # One row per literature finding, for review outside the dashboard.
+    literature_csv(payload["literature"], out.parent / "literature_evidence.csv", SHORT)
     return out

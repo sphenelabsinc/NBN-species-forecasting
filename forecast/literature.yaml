@@ -4,7 +4,7 @@
 # Figure ids (see FIGS in dashboard_template.html):
 #   sp-records-map, sp-env-map, sp-overlay, sp-env-dist, sp-cells-year, sp-season, sp-uk-records
 #   bias-overview, bias-funnel, bias-precision, bias-hotspots, bias-effort, bias-datasets
-#   pred-candidates, scoring, pipeline
+#   pred-profile, pred-candidates, scoring, pipeline
 # relevance (kept as a note): direct (same region, scale or data) | indirect (other region, scale or data)
 # topic: phenology | bias | climate | habitat | features | methods | dispersal | population
 #
@@ -2014,6 +2014,264 @@
       closest:
         - layer: nature_lu
           note: Natural land use does not separate heathland.
+
+# ---------------------------------------------------------------------------
+# General: species distribution modelling (SDM) methods. No target species;
+# these frame how the predictors are profiled (Predictors tab).
+# ---------------------------------------------------------------------------
+
+- id: austin2002
+  short: Austin 2002
+  authors: Austin, M. P.
+  year: 2002
+  title: "Spatial prediction of species distribution: an interface between ecological theory and statistical modelling"
+  journal: Ecological Modelling 157(2-3), 101-118
+  doi: 10.1016/S0304-3800(02)00205-3
+  pub_type: peer_reviewed_article
+  core: true
+  verification_status: verified
+  last_verified: 2026-12-08
+  region: null
+  period: null
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/S0304-3800(02)00205-3"}
+  species: []
+  relevance: null
+  relevance_note: null
+  species_match: null
+  region_match: null
+  scale: null
+  scope: Conceptual review linking ecological theory, data and statistical models for predicting species distributions.
+  methods: Review.
+  limitations: Plant-focused examples; no test on animal species or on forecasting through time.
+  read_note: >-
+    Metadata checked on Crossref. The abstract is not available through the open APIs used here; the
+    gradient types below summarise the paper's ecological-model section and should be checked against the full text.
+  points:
+    - id: gradient-types
+      topic: methods
+      evidence: context
+      title: Indirect, direct and resource gradients
+      text: >-
+        Separates indirect environmental gradients (e.g. elevation), which have no physiological effect on the
+        species and whose relationship with it is location-specific, from direct gradients (e.g. temperature, pH)
+        and resource gradients (e.g. nutrients, water) that act on the organism.
+      compare: >-
+        Used to label each organiser predictor in the Predictors profile. Elevation and land-use shares are
+        indirect, so their fitted effects may not carry over to another region; temperature, frost and pH are
+        direct. The labels are our reading for animal species, not the paper's.
+      figures: [pred-profile]
+
+- id: elith2009
+  short: Elith & Leathwick 2009
+  authors: Elith, J. & Leathwick, J. R.
+  year: 2009
+  title: "Species Distribution Models: Ecological Explanation and Prediction Across Space and Time"
+  journal: Annual Review of Ecology, Evolution, and Systematics 40, 677-697
+  doi: 10.1146/annurev.ecolsys.110308.120159
+  pub_type: peer_reviewed_article
+  core: false
+  verification_status: verified
+  last_verified: 2026-12-08
+  region: null
+  period: null
+  links:
+    - {label: DOI, url: "https://doi.org/10.1146/annurev.ecolsys.110308.120159"}
+  species: []
+  relevance: null
+  relevance_note: null
+  species_match: null
+  region_match: null
+  scale: null
+  scope: Review of SDM practice across terrestrial, freshwater and marine realms.
+  methods: Review.
+  limitations: General guidance; no results for our species or data.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: predictor-choice
+      topic: methods
+      evidence: context
+      title: Predictor choice, scale and extrapolation shape model realism
+      text: >-
+        Model realism and robustness are influenced by the selection of relevant predictors and of the modelling
+        method, by scale, by how environmental and geographic factors interplay, and by the extent of extrapolation
+        in space and time.
+      compare: >-
+        Our task extrapolates one year ahead in time. Static layers can describe where a species lives, but only
+        the dynamic layers (and the record-history features) can move the forecast from one year to the next.
+      figures: [pred-profile]
+
+- id: stanton2012
+  short: Stanton et al. 2012
+  authors: Stanton, J. C., Pearson, R. G., Horning, N., Ersts, P. & Akçakaya, H. R.
+  year: 2012
+  title: Combining static and dynamic variables in species distribution models under climate change
+  journal: Methods in Ecology and Evolution 3(2), 349-357
+  doi: 10.1111/j.2041-210X.2011.00157.x
+  pub_type: peer_reviewed_article
+  core: true
+  verification_status: verified
+  last_verified: 2026-12-08
+  region: null
+  period: null
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.2041-210X.2011.00157.x"}
+  species: []
+  relevance: null
+  relevance_note: null
+  species_match: null
+  region_match: null
+  scale: null
+  scope: How to combine static predictors (e.g. soil) with dynamic climate predictors when projecting distributions.
+  methods: Simulated species; compared using static variables as masks, as model predictors, or leaving them out.
+  limitations: Simulated species and climate-change projections over decades, not a one-year forecast.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: static-in-model
+      topic: methods
+      evidence: context
+      title: Keep static variables in the model with the dynamic ones
+      text: >-
+        Some predictors change over geological time (e.g. soil type) or have no reliable projections (land use),
+        so they are treated as static. Including static variables in the model with the dynamic variables performed
+        better than, or no worse than, using them as masks or excluding them; the gain was largest when static and
+        dynamic variables interact.
+      compare: >-
+        In the organisers' data, terrain and soil never change between years (static) and climate and land use
+        change every year (dynamic). This supports keeping terrain and soil as predictors next to climate, and
+        letting a tree model find static × dynamic interactions.
+      figures: [pred-profile]
+    - id: land-use-held-fixed
+      topic: methods
+      evidence: context
+      title: Land use is worth including even if held fixed
+      text: >-
+        For variables such as land use, including them in the model was better than excluding them, even under the
+        unrealistic assumption that they will not change in the future.
+      compare: >-
+        No 2026 climate or land-use layer exists. With the one-year lag our 2026 forecast uses 2025 values, the same
+        kind of "hold it fixed" assumption.
+      figures: [pred-profile]
+
+- id: dormann2013
+  short: Dormann et al. 2013
+  authors: Dormann, C. F., Elith, J., Bacher, S. et al. (18 authors)
+  year: 2013
+  title: "Collinearity: a review of methods to deal with it and a simulation study evaluating their performance"
+  journal: Ecography 36(1), 27-46
+  doi: 10.1111/j.1600-0587.2012.07348.x
+  pub_type: peer_reviewed_article
+  core: false
+  verification_status: verified
+  last_verified: 2026-12-08
+  region: null
+  period: null
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.1600-0587.2012.07348.x"}
+  species: []
+  relevance: null
+  relevance_note: null
+  species_match: null
+  region_match: null
+  scale: null
+  scope: Review and simulation study of methods for collinear predictors.
+  methods: Simulated data with five predictor-response relationships and eight levels of collinearity; regression and machine-learning methods compared.
+  limitations: Simulated data; thresholds are a rule of thumb.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: r-07
+      topic: methods
+      evidence: context
+      title: "|r| > 0.7 marks harmful collinearity"
+      text: >-
+        Methods designed for collinearity, including tree-based models, did not outperform GLMs with threshold-based
+        pre-selection. All approaches degraded when the collinearity structure changed between training and
+        prediction, and |r| > 0.7 was an appropriate indicator of when collinearity begins to severely distort
+        model estimation.
+      compare: >-
+        The three soil depths of each property correlate well above 0.7 in our data (ρ 0.76–1.00; see the
+        Predictors profile): keep one depth per soil property, or a depth average. The two land-use shares are
+        just below the threshold (ρ −0.65).
+      figures: [pred-profile]
+
+- id: mod2016
+  short: Mod et al. 2016
+  authors: Mod, H. K., Scherrer, D., Luoto, M. & Guisan, A.
+  year: 2016
+  title: "What we use is not what we know: environmental predictors in plant distribution models"
+  journal: Journal of Vegetation Science 27(6), 1308-1322
+  doi: 10.1111/jvs.12444
+  pub_type: peer_reviewed_article
+  core: false
+  verification_status: verified
+  last_verified: 2026-12-08
+  region: null
+  period: null
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/jvs.12444"}
+  species: []
+  relevance: null
+  relevance_note: null
+  species_match: null
+  region_match: null
+  scale: null
+  scope: Systematic review of the predictors used in plant SDMs.
+  methods: Review of 200 plant SDM studies (2010–2015) and an in-depth review of 40 studies (2000–2015).
+  limitations: About plants; animal SDMs may differ.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: missing-predictors
+      topic: methods
+      evidence: context
+      title: Most SDMs leave out ecophysiologically meaningful predictors
+      text: >-
+        A large majority of plant SDM studies neglected several ecophysiologically meaningful variables
+        (temperature, water, soil nutrients, light, disturbance, biotic interactions), and the number of relevant
+        predictors used stagnated or declined over 15 years. Soil pH and nutrients were among those hard to obtain
+        across whole study extents.
+      compare: >-
+        The organisers' set does include soil pH and nitrogen (SoilGrids). What it lacks for our animal species are
+        habitat-level layers (water bodies, woodland cover, coast), which the species papers ask for; see the
+        candidate features.
+      figures: [pred-profile, pred-candidates]
+
+- id: zurell2020
+  short: Zurell et al. 2020 (ODMAP)
+  authors: Zurell, D., Franklin, J., König, C., Bouchet, P. J., Dormann, C. F., Elith, J. et al. (22 authors)
+  year: 2020
+  title: A standard protocol for reporting species distribution models
+  journal: Ecography 43(9), 1261-1277
+  doi: 10.1111/ecog.04960
+  pub_type: peer_reviewed_article
+  core: false
+  verification_status: verified
+  last_verified: 2026-12-08
+  region: null
+  period: null
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/ecog.04960"}
+  species: []
+  relevance: null
+  relevance_note: null
+  species_match: null
+  region_match: null
+  scale: null
+  scope: The ODMAP protocol (Overview, Data, Model, Assessment, Prediction) for reporting SDMs.
+  methods: Protocol, applied to nine published case studies.
+  limitations: A reporting standard, not a method; says what to document, not which predictors to use.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: odmap
+      topic: methods
+      evidence: context
+      title: Report each modelling step, including the predictors
+      text: >-
+        Proposes ODMAP, whose components reflect the main steps in building SDMs, as a checklist for authors and a
+        structured format for documenting models for transparency and reproducibility.
+      compare: >-
+        The Predictors profile documents the predictor part of ODMAP's Data section: source, native data,
+        aggregation to 5 km, years covered, and whether each layer is static or dynamic.
+      figures: [pred-profile]
 
 - id: isaacpocock2015
   short: Isaac & Pocock 2015

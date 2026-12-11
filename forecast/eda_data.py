@@ -18,6 +18,7 @@ No 2026 data is used: years stop at the last label year (2025).
 from __future__ import annotations
 
 import base64
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -117,10 +118,61 @@ def env_nodes(ds, variables: list[str], dynamic: list[str]) -> dict:
     return out
 
 
+def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
+    ok = np.isfinite(a) & np.isfinite(b)
+    if ok.sum() < 10:
+        return None
+    return float(pd.Series(a[ok]).rank().corr(pd.Series(b[ok]).rank()))
 
 
+def env_profile(ds, variables: list[str], early=(1970, 1979), late=(2016, 2025)) -> dict:
+    """How each organiser-provided predictor behaves over space and time, measured on the data.
+
+    Per variable: in how many consecutive year pairs the map changes (0 = static), the share of
+    cells missing, the temporal/spatial variation ratio (mean over cells of the across-year SD,
+    divided by the SD across cells of each cell's mean), and the UK mean in an early and a late decade.
+    Plus Spearman correlations between soil depths of one property and between the land-use pair.
+    """
+    years = sorted(ds.env)
+    out = {"years": [years[0], years[-1]], "early": list(early), "late": list(late), "vars": {}}
+    for v in variables:
+        stack = np.stack([ds.env[y][v].to_numpy(dtype=float) for y in years])   # [Y, C]
+        changes = sum(not np.allclose(stack[i], stack[i - 1], equal_nan=True) for i in range(1, len(years)))
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)   # cells missing in every year
+            cell_mean = np.nanmean(stack, axis=0)
+            temporal = float(np.nanmean(np.nanstd(stack, axis=0)))
+            spatial = float(np.nanstd(cell_mean))
+            ye = [i for i, y in enumerate(years) if early[0] <= y <= early[1]]
+            yl = [i for i, y in enumerate(years) if late[0] <= y <= late[1]]
+            m_early = float(np.nanmean(stack[ye])) if ye else None
+            m_late = float(np.nanmean(stack[yl])) if yl else None
+        last = stack[-1]
+        fin = last[np.isfinite(last)]
+        out["vars"][v] = {
+            "changes": int(changes), "n_pairs": len(years) - 1,
+            "missing": float(np.mean(~np.isfinite(last))),
+            "ratio": round(temporal / spatial, 4) if spatial else 0.0,
+            "early": _sig1(m_early), "late": _sig1(m_late),
+            "p1": _sig1(float(np.percentile(fin, 1))), "p99": _sig1(float(np.percentile(fin, 99))),
+        }
+    last = ds.env[years[-1]]
+    soil = [v for v in variables if v.endswith("_mean_1000")]
+    depth_rho = {}
+    for prop in sorted({v.split("_")[0] for v in soil}):
+        cols = [v for v in soil if v.startswith(prop + "_")]
+        pairs = [(a, b) for i, a in enumerate(cols) for b in cols[i + 1:]]
+        depth_rho[prop] = [[a, b, _spearman(last[a].to_numpy(float), last[b].to_numpy(float))] for a, b in pairs]
+    out["soil_depth_rho"] = depth_rho
+    if {"anthrop_lu", "nature_lu"} <= set(variables):
+        a, n = last["anthrop_lu"].to_numpy(float), last["nature_lu"].to_numpy(float)
+        s = a + n
+        out["landuse"] = {"rho": _spearman(a, n), "sum_median": float(np.nanmedian(s)), "sum_p25": float(np.nanpercentile(s, 25))}
+    return out
 
 
+def _sig1(v, digits: int = 4):
+    return None if v is None or not np.isfinite(v) else float(f"{v:.{digits}g}")
 
 
 def monthly_counts(data_dir: str | Path, species: list[str], year0: int, year1: int,
@@ -401,6 +453,40 @@ def load_literature(path: Path = LITERATURE) -> list[dict]:
             found = [by_id[i]["strength"] for i in ids]
             f["strength"] = min(found, key=STRENGTH_ORDER.index) if found else "none"
     return entries
+
+
+def literature_csv(entries: list[dict], path: Path, short: dict[str, str] | None = None) -> Path:
+    """Write the evidence classification as a table: one row per finding (point) of each paper.
+
+    UTF-8 with a byte-order mark so Excel shows accents and dashes correctly.
+    """
+    short = short or {}
+    rows = []
+    for e in entries:
+        uses = {}
+        for f in e["features"]:
+            for pid in f["evidence_points"]:
+                uses.setdefault(pid, []).append(f["name"])
+        best = min((p["strength"] for p in e["points"]), key=STRENGTH_ORDER.index, default="none")
+        for p in e["points"]:
+            rows.append({
+                "paper_id": e["id"], "paper": e["short"], "year": e["year"], "authors": e["authors"],
+                "title": e["title"], "journal": e["journal"], "doi": e["doi"], "pub_type": e["pub_type"],
+                "core": e["core"], "verification_status": e["verification_status"], "last_verified": e["last_verified"],
+                "species": "; ".join(e["species"]) or "general",
+                "species_name": "; ".join(short.get(s, s) for s in e["species"]) or "General",
+                "relevance_note_label": e["relevance"], "species_match": e["species_match"],
+                "region_match": e["region_match"], "study_region": e["region"], "scale": e["scale"],
+                "paper_best_strength": best,
+                "point_id": p.get("id"), "topic": p["topic"], "evidence": p["evidence"], "strength": p["strength"],
+                "layers": "; ".join(f"{lay['layer']} ({lay['match']})" for lay in p["layers"]),
+                "finding_title": p["title"], "published_finding": " ".join(str(p["text"]).split()),
+                "our_interpretation": " ".join(str(p.get("compare") or "").split()),
+                "proposed_features": "; ".join(uses.get(p.get("id"), [])),
+            })
+    df = pd.DataFrame(rows)
+    df.to_csv(path, index=False, encoding="utf-8-sig")
+    return path
 
 
 def load_sources(data_dir: str | Path | None = None, path: Path = SOURCES) -> dict:
