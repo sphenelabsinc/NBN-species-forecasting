@@ -49,13 +49,14 @@ def pooled_scores(cfg, panel, groups, years) -> pd.DataFrame:
     return score_predictions(pred).pivot(index="species", columns="year", values="deviance")
 
 
-def _backtest(X, y, year, is_target, cols, years, cfg, threads):
-    """Deviance per year for one species using only columns `cols` (indices into X)."""
+def _backtest(X, y, year, is_target, cols, years, cfg, threads, keep_p=False):
+    """Deviance per year for one species using only columns `cols` (indices into X).
+    With keep_p, also the predicted probability of every target cell, one array per year."""
     from threadpoolctl import threadpool_limits
 
     rule = cfg["train_regions"]
     region_ok = {"all": np.ones_like(is_target), "target": is_target, "exclude_target": ~is_target}[rule]
-    out = []
+    out, ps = [], []
     with threadpool_limits(threads):
         for T in years:
             tr = (year >= cfg["train_start"]) & (year <= T - 1) & (y >= 0) & region_ok
@@ -64,7 +65,8 @@ def _backtest(X, y, year, is_target, cols, years, cfg, threads):
             model.fit(X[np.ix_(tr, cols)], y[tr], None, None)
             p = np.clip(model.predict(X[np.ix_(te, cols)], None), *cfg["clip"])
             out.append(binomial_deviance(y[te], p))
-    return out
+            ps.append(p.astype(np.float32))
+    return (out, ps) if keep_p else out
 
 
 class SpeciesSearch:
@@ -78,6 +80,7 @@ class SpeciesSearch:
         self.y = panel.y[m]
         self.year = panel.meta["year"].to_numpy()[m]
         self.is_target = panel.meta["is_target"].to_numpy()[m]
+        self.cell = panel.meta["cell_id"].to_numpy()[m]
         self.col_group = np.array([c.split("__", 1)[0] for c in panel.X.columns])
         self.cache: dict[tuple, list[float]] = {}
 
@@ -92,6 +95,22 @@ class SpeciesSearch:
                                       self.cfg, self.sel["threads_per_job"]) for g, yrs in todo)
         self.cache.update(zip(todo, res))
         return [self.cache[k] for k in keys]
+
+    def predictions(self, sets, years, pool):
+        """Like score, but not cached and also returning the target-cell predictions: per set,
+        (deviance per year, DataFrame year / cell_id / y / p)."""
+        res = pool(delayed(_backtest)(self.X, self.y, self.year, self.is_target, self.cols(g), list(years),
+                                      self.cfg, self.sel["threads_per_job"], True) for g in sets)
+        out = []
+        for g, (devs, ps) in zip(sets, res):
+            self.cache[(tuple(sorted(g)), tuple(years))] = devs
+            te = [(self.year == T) & self.is_target for T in years]
+            out.append((devs, pd.DataFrame({
+                "year": np.concatenate([np.full(m.sum(), T, np.int16) for T, m in zip(years, te)]),
+                "cell_id": np.concatenate([self.cell[m] for m in te]),
+                "y": np.concatenate([self.y[m] for m in te]).astype(np.int8),
+                "p": np.concatenate(ps)})))
+        return out
 
 
 def search_species(ss: SpeciesSearch, pool, log_rows: list) -> dict:

@@ -30,3 +30,14 @@ $PY -m forecast evaluate -c $C --groups $NOH --groups ${L7/+nbr+range/} --groups
 
 # P1-1 / P1-2: reporting rate and lagged climate, on the full set and on history alone.
 $PY -m forecast evaluate -c $C --groups $L7+rrate --groups $L7+climlag --groups $L7+rrate+climlag --groups $L1+rrate --groups ${L7/hist+/}+rrate
+
+# P0-5: the same sets again with every target cell's prediction kept, then block-bootstrap intervals
+# (forecast/uncertainty.py): each ladder step against the one before, and each removed block against the full set.
+$PY -m forecast evaluate -c $C --save-preds --groups $L1 --groups $L2 --groups $L3 --groups $L4 --groups $L5 --groups $L6 --groups $L7 \
+  --groups $ENV --groups $NOH --groups ${L7/+nbr+range/} --groups ${L7/+region+trend+climchg/} \
+  --groups ${L7/+effort+taxeff+recorders+access/} --groups ${L7/+$ENV/} --groups ${L7/+loc/} --groups $L7+rrate --groups $L7+climlag
+$PY -m forecast uncertainty -c $C --name ladder --pair $L1 $L2 --pair $L2 $L3 --pair $L3 $L4 --pair $L4 $L5 --pair $L5 $L6 \
+  --pair $L6 $L7 --pair $L1 $ENV --pair $L1 $L7
+$PY -m forecast uncertainty -c $C --name remove_block --pair $L7 $NOH --pair $L7 ${L7/+nbr+range/} \
+  --pair $L7 ${L7/+region+trend+climchg/} --pair $L7 ${L7/+effort+taxeff+recorders+access/} --pair $L7 ${L7/+$ENV/} \
+  --pair $L7 ${L7/+loc/} --pair $L7 $L6 --pair $L7 $L7+rrate --pair $L7 $L7+climlag
