@@ -459,6 +459,13 @@ table.abm td.blk div { border-radius: 6px; text-align: center; padding: 6px 0; f
 table.abm td.blk .on { color: #fff; }
 table.abm td.blk .off { background: var(--wash); color: var(--muted); }
 table.abm td.abm-l { font-weight: 600; white-space: nowrap; }
+.ci { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ci-good { color: var(--good); font-weight: 650; }
+.ci-bad { color: var(--bad); font-weight: 650; }
+.ci-ns { color: var(--muted); }
+.ci small { font-weight: 400; opacity: .85; }
+table.ci-t td.marks { letter-spacing: 3px; font-size: 13px; white-space: nowrap; }
+table.ci-t tr.sub td { background: var(--wash); font-weight: 650; font-size: 12px; }
 table.abm td.abm-best { color: var(--good); font-weight: 700; }
 td.heat { text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; }
 td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vertical-align: 1px; }
@@ -806,9 +813,15 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
     </div>
     <div style="margin-top:16px">
       <div class="card" id="fig-fe-ladder"><h2 id="t-fe-ladder"></h2>
-        <p class="note">Each row is a model retrained and backtested on its own with the blocks marked ✓; × marks a removed block. Loss is mean binomial deviance per year (lower is better). <b>Remove one block</b> shows what each block adds on top of all the others; <b>Add blocks</b> builds up from the Historical baseline. Trust the holdout column when the two disagree. The best holdout row is green.</p>
+        <p class="note">Each row is a model retrained and backtested on its own with the blocks marked ✓; × marks a removed block. Loss is mean binomial deviance per year (lower is better). <b>Remove one block</b> shows what each block adds on top of all the others; <b>Add blocks</b> builds up from the Historical baseline. The holdout years were also used to choose settings, so they are validation years, not an untouched test. The last column is the change over all backtest years with its 95% block-bootstrap interval: <span class="ci ci-good">better</span> or <span class="ci ci-bad">worse</span> when the interval does not cross 0, <span class="ci ci-ns">grey</span> when it does.</p>
         <div class="ctl"><label>Species <select id="fe-species"></select></label><div class="seg" id="fe-mode"></div></div>
         <div class="tablewrap" id="fe-ladder"></div></div>
+      <div class="card" id="fig-fe-ci" style="margin-top:16px"><h2>Is the difference real? 95% block-bootstrap intervals</h2>
+        <p class="note">Neighbouring cells are not independent, so target cells are resampled in 50 km blocks (all years of a block together; 2,000 resamples), and both models of a pair are scored on the same resample. Δ is the change in deviance of the second model against the first (negative is better), averaged over the nine species. A difference whose interval crosses 0 cannot be told from noise. Species marks: <span class="ci ci-good">▼</span> better, <span class="ci ci-bad">▲</span> worse, <span class="ci ci-ns">·</span> not distinguishable (Puffin has one record in five years, so its marks mean little). From <code>python -m forecast uncertainty</code>.</p>
+        <div class="tablewrap" id="fe-ci"></div></div>
+      <div class="card" id="fig-fe-strata" style="margin-top:16px"><h2>Where the score comes from: cell history</h2>
+        <p class="note">Each cell-year of the 2021–2025 backtest is put in a stratum by its records up to the year before: <b>persistent</b> (recorded in the last five years), <b>nearby</b> (not, but one of its 8 neighbours was) or <b>new</b> (neither). Each cell shows the stratum's share of the submitted model's deviance and its change against the persistence baseline in the same stratum, with the 95% block-bootstrap interval. Hover for records and mean prediction.</p>
+        <div class="tablewrap" id="fe-strata"></div></div>
       <div class="card" id="fig-fe-loo" style="margin-top:16px"><h2>Independent contribution: leave one group out</h2>
         <p class="note">How much mean deviance rises (%) when one group is dropped from the full set. Green: the group helps that species; red: the model is better without it. Dashed <span class="badge ext">external</span> groups come from extra_data/. ● marks groups the submitted per-species run uses.</p>
         <div class="ctl"><div class="seg" id="fe-years"></div></div>
@@ -2628,12 +2641,86 @@ const feModel = () => X.models.findIndex((m) => m.label === FW.ablation.model &&
 const feScore = (set, years) => { const m = feModel(); return m < 0 ? null : xScore(xEval(m, state.species, set), years); };
 const pctChange = (a, b) => (a == null || b == null) ? null : (a - b) / b * 100;      // % change of a against b
 const fePrio = (p) => el("span", { className: `badge ${(p || "").toLowerCase()}`, textContent: p || "" });
+// Block-bootstrap intervals (python -m forecast uncertainty): pair a -> b, species (or "mean"), years.
+const feKey = (set) => [...set].filter((g) => g !== "species").sort().join("+");
+let FE_CI_MAP = null;                                 // built on first use: X is declared further down
+const feCiMap = () => FE_CI_MAP || (FE_CI_MAP = new Map((X.intervals || []).map(([, a, b, sp, yrs, d, lo, hi]) => [`${a}|${b}|${sp}|${yrs}`, { d, lo, hi }])));
+const feCi = (a, b, sp, yrs = "all") => feCiMap().get(`${a}|${b}|${sp}|${yrs}`) || null;
+const ciCls = (c) => (c.hi < 0 ? "ci-good" : c.lo > 0 ? "ci-bad" : "ci-ns");
+const sgn1 = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+const ciCell = (c) => (c ? el("span", { className: `ci ${ciCls(c)}` }, `${sgn1(c.d)}% `, el("small", { textContent: `[${sgn1(c.lo)}, ${sgn1(c.hi)}]` })) : "–");
 
 function renderFeatures() {
   renderFeHub();
   renderFePrio();
   renderFeMatrix();
+  renderFeCi();
+  renderFeStrata();
   renderFeLoo();
+}
+
+function renderFeCi() {
+  const box = $("#fe-ci");
+  if (!feCiMap().size) { empty(box, "No intervals yet. Run the P0-5 section of code/run_ablation.sh, or python -m forecast uncertainty."); return; }
+  const L = FE_LADDER, full = feKey(FE_FULL), hist = L.length ? feKey(L[0].set) : "";
+  const env = feKey(new Set(FW.ablation.env_only || []));
+  const without = (groups) => feKey(new Set([...FE_FULL].filter((g) => !groups.includes(g))));
+  const finals = [...new Map((X.intervals || []).filter((r) => r[0] === "final").map((r) => [`${r[1]}|${r[2]}`, [`${r[2]} vs ${r[1]}`, r[1], r[2]]])).values()];
+  const sections = [
+    ["Add blocks: each step against the one before", [...L.slice(1).map((st, k) => [st.label, feKey(L[k].set), feKey(st.set)]),
+      ["Environment only vs history only", hist, env], ["Full set vs history only", hist, full]]],
+    ["Remove one block: against the full set", [...(FW.ablation.ladder || []).map((st) => [`w/o ${st.label.replace(/^\+\s*/, "")}`, full, without(st.groups)]),
+      ["+ rrate (P1-1)", full, feKey(new Set([...FE_FULL, "rrate"]))], ["+ climlag (P1-2)", full, feKey(new Set([...FE_FULL, "climlag"]))]]],
+    ["Submitted and baseline models", finals],
+  ];
+  const S = X.search_years, H = X.holdout_years;
+  const tb = el("table", { className: "fe-t ci-t" }, el("tr", {}, el("th", { textContent: "Comparison" }),
+    el("th", { textContent: `All ${X_YEARS.all[0][0]}–${X_YEARS.all[0].slice(-1)[0]}` }), el("th", { textContent: `Search ${S[0]}–${S[S.length - 1]}` }),
+    el("th", { textContent: `Holdout ${H[0]}–${H[H.length - 1]}` }), ...D.species.map((sp) => el("th", { className: "blk-h", textContent: D.short[sp] }))));
+  for (const [title, rows] of sections) {
+    const have = rows.filter(([, a, b]) => feCi(a, b, "mean"));
+    if (!have.length) continue;
+    tb.append(el("tr", { className: "sub" }, el("td", { colSpan: 4 + D.species.length, textContent: title })));
+    for (const [label, a, b] of have) {
+      const tr = el("tr", {}, el("td", { className: "abm-l", textContent: label }),
+        ...["all", "search", "holdout"].map((y) => el("td", {}, ciCell(feCi(a, b, "mean", y)))));
+      for (const sp of D.species) {
+        const c = feCi(a, b, sp);
+        tr.append(el("td", { className: "marks", style: "text-align:center" }, c ? el("span", {
+          className: `ci ${ciCls(c)}`, textContent: c.hi < 0 ? "▼" : c.lo > 0 ? "▲" : "·",
+          title: `${D.short[sp]}: ${sgn1(c.d)}% [${sgn1(c.lo)}, ${sgn1(c.hi)}] (all backtest years)` }) : "–"));
+      }
+      tb.append(tr);
+    }
+  }
+  box.replaceChildren(tb);
+}
+
+function renderFeStrata() {
+  const box = $("#fe-strata"), rows = (X.strata || []).filter((r) => r.baseline);
+  if (!rows.length) { empty(box, "No strata yet. Run python -m forecast uncertainty --baseline <run> --runs <runs>."); return; }
+  const sources = [...new Set(rows.map((r) => r.source))];
+  if (!sources.includes(state.feStrataSrc)) state.feStrataSrc = sources.includes("blend_all") ? "blend_all" : sources[0];
+  const seg = el("div", { className: "seg" }, ...sources.map((s) => {
+    const b = el("button", { type: "button", textContent: s });
+    b.setAttribute("aria-pressed", String(s === state.feStrataSrc));
+    b.addEventListener("click", () => { state.feStrataSrc = s; renderFeStrata(); });
+    return b;
+  }));
+  const mine = rows.filter((r) => r.source === state.feStrataSrc), base = mine[0].baseline;
+  const ST = [["persistent", "Persistent"], ["nearby", "Nearby"], ["new", "New"]];
+  const tb = el("table", { className: "fe-t ci-t" }, el("tr", {}, el("th", { textContent: "Species" }),
+    ...ST.map(([, lab]) => el("th", { textContent: `${lab}: share · Δ vs ${base}` }))));
+  for (const sp of D.species) {
+    const tr = el("tr", {}, el("td", { className: "abm-l", textContent: D.short[sp] }));
+    for (const [k] of ST) {
+      const r = mine.find((x) => x.species === sp && x.stratum === k);
+      tr.append(el("td", { title: r ? `${r.records} records in ${r.cell_years} cell-years (rate ${(100 * r.record_rate).toFixed(1)}%), mean prediction ${(100 * r.mean_p).toFixed(1)}%` : "" },
+        r ? el("span", {}, el("b", { textContent: `${(100 * r.share).toFixed(0)}% ` }), r.delta_pct == null ? "" : ciCell({ d: r.delta_pct, lo: r.lo, hi: r.hi })) : "–"));
+    }
+    tb.append(tr);
+  }
+  box.replaceChildren(el("div", { className: "ctl" }, el("span", { className: "note", textContent: "Model " }), seg), tb);
 }
 
 function renderFeHub() {
@@ -2726,9 +2813,15 @@ function renderFeMatrix() {
   const done = rows.filter((r) => r.h);
   const best = done.length ? done.reduce((a, b) => (b.h.mean < a.h.mean ? b : a)) : null;
 
+  // The interval column: each step against the row before (add), or the full set against the row (remove).
+  rows.forEach((r, k) => {
+    const prev = mode === "add" ? (r.label === "Environment only" ? rows[0] : rows[k - 1]) : rows[0];
+    r.ci = k && prev ? feCi(feKey(setOf(prev.on)), feKey(setOf(r.on)), sp) : null;
+  });
   const head = el("tr", {}, el("th", { textContent: "" }), ...blocks.map((b) => el("th", { className: "blk-h", textContent: b.name })),
     el("th", { className: "num", textContent: `Search ${S[0]}–${S[S.length - 1]}` }), el("th", { className: "num", textContent: `Holdout ${H[0]}–${H[H.length - 1]}` }),
-    el("th", { className: "num", textContent: mode === "add" ? "Δ holdout vs history only" : "Δ holdout vs full" }));
+    el("th", { className: "num", textContent: mode === "add" ? "Δ holdout vs history only" : "Δ holdout vs full" }),
+    el("th", { className: "num", textContent: mode === "add" ? "Δ vs previous row, all years (95% CI)" : "Δ vs full, all years (95% CI)" }));
   const tb = el("table", { className: "abm" }, head);
   for (const r of rows) {
     const tr = el("tr", {}, el("td", { className: "abm-l", textContent: r.label }));
@@ -2738,6 +2831,7 @@ function renderFeMatrix() {
     tr.append(loss(r.s), loss(r.h));
     const dlt = r !== ref && r.h && ref.h ? pctChange(r.h.mean, ref.h.mean) : null;
     tr.append(el("td", { className: `num ${dlt == null ? "" : dlt < 0 ? "delta-good" : "delta-bad"}`, textContent: r === ref ? "reference" : dlt == null ? "–" : `${dlt > 0 ? "+" : ""}${dlt.toFixed(1)}%` }));
+    tr.append(el("td", { className: "num" }, r === ref ? "" : ciCell(r.ci)));
     if (!r.h) tr.classList.add("na");
     tb.append(tr);
   }

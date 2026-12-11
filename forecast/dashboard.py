@@ -67,7 +67,26 @@ def experiments_payload(run_dirs) -> dict:
         "holdout_years": list(sel["holdout_years"]),
         "evals": evals,
         "registry": run_registry(root / "runs"),
+        **uncertainty_payload(root / "experiments" / "uncertainty"),
     }
+
+
+def uncertainty_payload(unc: Path) -> dict:
+    """Block-bootstrap intervals and history strata from `python -m forecast uncertainty`
+    (outputs/experiments/uncertainty/<name>/), for the Features tab."""
+    intervals = []
+    for f in sorted(unc.glob("*/intervals.csv")):
+        d = pd.read_csv(f)
+        intervals += [[f.parent.name, r.a, r.b, r.species, r.years, round(r.delta_pct, 2), round(r.lo, 2), round(r.hi, 2)]
+                      for r in d.itertuples()]
+    strata = []
+    f = unc / "final" / "strata.csv"
+    if f.exists():
+        d = pd.read_csv(f)
+        cols = ["source", "species", "stratum", "cell_years", "records", "record_rate", "mean_p", "share",
+                "baseline", "delta_pct", "lo", "hi"]
+        strata = json.loads(d[[c for c in cols if c in d]].round(4).to_json(orient="records"))
+    return {"intervals": intervals, "strata": strata}
 
 
 def framework_payload(literature: list[dict]) -> dict:
