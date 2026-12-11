@@ -708,13 +708,15 @@
   scale: landscape
   scope: Population growth and range expansion of the reintroduced Scottish population; 90 confirmed territories in 2014.
   methods: >-
-    Density-independent population models with and without extra mortality (persecution, wind farms).
-    Habitat model comparing nest sites with random points. Spatial range expansion from habitat and
-    nearest-neighbour distances of new pairs.
+    Population: Vortex PVA, with and without extra mortality (persecution, wind farms), survival from
+    mark-recapture models (RMark, QAICc). Habitat: binomial GLM (logit) of real versus random territories at
+    1, 2 and 3 km and a multi-scale model, chosen by AIC (a GLMM with territory as random effect did not
+    converge); AUC by ROC (pROC). Range expansion: each year the new pairs from Vortex fill the 1 km squares
+    ranked by habitat probability × nearest-neighbour distance probability.
   limitations: >-
-    Long-term projections are uncertain; density dependence is not modelled. The habitat model explained 25% of
-    the variation.
-  read_note: Report summary read (publisher PDF); main chapters not read.
+    Long-term projections are uncertain; density dependence is not modelled. The habitat model explained 24.8%
+    of the deviance (AUC 0.829, 95% CI 0.780–0.888).
+  read_note: Full report read (PDF via Raptor Persecution UK, 2026-12-11).
   points:
     - id: exponential-growth
       topic: population
@@ -735,7 +737,7 @@
       title: Coastline, inland water, forest and flat ground
       text: >-
         Nest sites were positively associated with length of coastline, area of inland water and forest within
-        1 km, and with flat topography within 3 km. The model explained 25% of the variation.
+        1 km, and with flat topography within 3 km. The binomial GLM explained 24.8% of the deviance (AUC 0.829).
       compare: Elevation range is the nearest proxy for flat ground; there are no coastline or inland-water layers.
       figures: [sp-env-dist, pred-candidates]
     - id: settle-6-10km
@@ -929,6 +931,8 @@
   region_match: outside_uk
   scale: landscape
   scope: Habitat suitability and connecting corridors in part of the central European range gap.
+  # TODO(model algorithm): not in the abstract; Springer full text needs a login (tried 2026-12-11). The reference
+  # list cites MaxEnt, ENMeval, ecospat and Circuitscape, which hints at MaxEnt plus circuit theory: unconfirmed.
   methods: Species distribution models from carcass-based presence records, validated with independent data; corridor analysis.
   limitations: Carcass records are biased towards roads and human areas.
   read_note: Abstract read.
@@ -1156,9 +1160,12 @@
   region_match: uk
   scale: site
   scope: Bat surveys at urban ponds stratified across five classes of built cover at the 1 km² scale.
-  methods: Presence and activity models with land cover at several radii; tree-network connectivity.
+  methods: >-
+    Per species: GLMs, or GAMs where relationships looked non-linear, of activity minutes (negative binomial)
+    and presence (logistic regression, binomial), with land cover at 50–4000 m radii and tree-network
+    connectivity; AIC selection (models within 2 AIC shown), VIF < 3. R (mgcv, nlme) and Brodgar.
   limitations: One conurbation; ponds only.
-  read_note: Abstract read.
+  read_note: Full text read (PLoS PDF, 2026-12-11).
   points:
     - id: built-threshold
       topic: habitat
@@ -1213,9 +1220,11 @@
   region_match: uk
   scale: site
   scope: Acoustic recordings of common and soprano pipistrelles in urban woodland and the surrounding matrix.
-  methods: Models of the probability of soprano relative to common pipistrelle activity.
+  methods: >-
+    Binomial GLMMs (logit link, lme4) of the proportion of soprano to common pipistrelle passes, with site as a
+    random effect; landscape scales screened by single-variable GLMMs (R²).
   limitations: Relative activity of two species, not presence of the common pipistrelle alone.
-  read_note: Abstract and site-selection section read via Europe PMC.
+  read_note: Full text read (PLOS, 2026-12-11).
   points:
     - id: cryptic-partition
       topic: habitat
@@ -1253,9 +1262,11 @@
   region_match: uk
   scale: site
   scope: Static bat detectors on wooded vs non-wooded and bright vs dim residential streets.
-  methods: Bat passes per night modelled for the common pipistrelle.
+  methods: >-
+    Negative binomial GLMM (glmmTMB) of common pipistrelle passes per night, with street and date as random
+    effects; backward selection on P values. Marginal R² 0.368, conditional R² 0.877.
   limitations: Street scale; one city.
-  read_note: Abstract read.
+  read_note: Full text read (publisher, 2026-12-11).
   points:
     - id: wooded-streets
       topic: habitat
@@ -1292,9 +1303,12 @@
   region_match: uk
   scale: landscape
   scope: 19,689 bat passes of seven species or genera along 30 urban waterways.
-  methods: Presence and activity related to local habitat and landscape composition at several spatial scales.
+  methods: >-
+    Local scale: binomial GLMMs (logit, lme4) of presence per point count, with waterway as a random effect.
+    Landscape scale: negative binomial GLMs of passes per waterway, landscape metrics and scales chosen by AIC.
+    Results reported separately for the common pipistrelle.
   limitations: Waterways only.
-  read_note: Abstract read.
+  read_note: Full text read (accepted manuscript, University of Stirling, 2026-12-11).
   points:
     - id: built-3km
       topic: habitat
@@ -1326,13 +1340,16 @@
   species: [Pipistrellus_pipistrellus]
   relevance: indirect
   relevance_note: Eastern England, next to the South East; citizen-science acoustic data like much of NBN.
-  species_match: other
+  species_match: multi
   region_match: uk
   scale: site
   scope: Four years of citizen-science acoustic monitoring in urban areas.
-  methods: Habitat selection against remote-sensing layers of impervious surface, water bodies and tree-cover density; development scenarios.
-  limitations: Eastern England; results reported by genus.
-  read_note: Abstract read.
+  methods: >-
+    Per species (11 species, 22 models): binomial GAMs (complementary log-log link) of presence and negative
+    binomial GAMs of activity (mgcv), with a spatial smooth s(easting, northing, k = 30) and linear or quadratic
+    habitat terms chosen by BIC; development scenarios.
+  limitations: Eastern England; common pipistrelle activity models explained little deviance (about 6%).
+  read_note: Full text read (author manuscript, 2026-12-11).
   points:
     - id: lakes-woodland
       topic: habitat
@@ -1454,9 +1471,11 @@
   region_match: mixed
   scale: regional
   scope: 129,901 GBIF and 28,258 IUCN-derived presence points in Western Europe.
-  methods: Distribution models of bioclimatic variables, projected under future climate.
+  methods: >-
+    MaxEnt 3.4.4 on presence-only GBIF and IUCN-range points with 10,000 background points and WorldClim
+    bioclimatic variables (chosen by correlation and jackknife); 10 replicates, 75/25 split, AUC.
   limitations: Coarse continental scale; grey squirrels not modelled.
-  read_note: Abstract and data section read via Europe PMC.
+  read_note: Full text read (microPublication JATS, 2026-12-11).
   points:
     - id: climate-weak
       topic: climate
@@ -1464,8 +1483,9 @@
       layers: [{layer: tasmax, match: proxy}, {layer: rainfall, match: proxy}]
       title: Climate predicts red squirrel distribution poorly
       text: >-
-        Bioclimatic variables had limited predictive power and no direct climate impact was found. The authors
-        note that indirect effects, such as grey squirrel expansion, may still matter.
+        Bioclimatic variables had limited predictive power (MaxEnt AUC 0.50–0.57, below the 0.7 the authors
+        accept) and no direct climate impact was found. The authors note that indirect effects, such as grey
+        squirrel expansion, may still matter.
       compare: >-
         Expect weak single-variable AUCs for the climate layers. The South East distribution is set by history
         and grey squirrels rather than climate.

@@ -145,13 +145,16 @@ steps:
     tiles:
       - {title: "Prevalence (null)", status: done, refs: [sousaguedes2026], note: "null model: every comparison is also made against it"}
       - {title: "Historical baseline (persistence)", status: done, refs: [rapacciuolo2014]}
-      - {title: "Logistic regression (GLM)", status: done, refs: [guisan2002]}
-      - {title: "GAM", status: planned, refs: [guisan2002], note: "P3: smooth responses for interpretation"}
+      - {title: "Logistic regression (GLM)", status: done, refs: [guisan2002], species_refs: [evans2010, rushton1999, sansom2016, hale2012, lintott2015biocon, lintott2015plos, stephenson2025], note: "the model family most used in studies of the nine species; several add random effects (GLMM), which ours does not"}
+      - {title: "GAM", status: planned, refs: [guisan2002], species_refs: [hale2012, gili2020], note: "P3: smooth responses for interpretation; gili2020 adds a spatial smooth of easting and northing"}
       - {title: "HistGradientBoosting", status: done, refs: [elith2008, ke2017]}
       - {title: "LightGBM", status: done, refs: [ke2017, koldasbayeva2025]}
       - {title: "Random forest", status: done, refs: [breiman2001, cutler2007, valavi2021]}
-      - {title: "MaxEnt", status: dropped, refs: [phillips2006, valavi2022], note: "presence-background method; outputs relative suitability, not the probability deviance scores"}
+      - {title: "MaxEnt", status: dropped, refs: [phillips2006, valavi2022], species_refs: [buchanan2025micro], note: "presence-background method; outputs relative suitability, not the probability deviance scores; for red squirrel it reached only AUC 0.50–0.57"}
       - {title: "CatBoost / XGBoost", status: dropped, refs: [chen2016, koldasbayeva2025], note: "same model family as HGB and LightGBM; little expected gain"}
+      - {title: "Climate envelope (BIOCLIM)", status: dropped, refs: [], species_refs: [stephenson2025], note: "a climate-only model was weak for Jersey tiger (AUC 0.649)"}
+      - {title: "Occupancy-detection model", status: dropped, refs: [mackenzie2003, vanstrien2013], species_refs: [sheehy2018, buxton2022sr], note: "needs repeat visits we do not have; the detection option (taxeff) approximates it; future work"}
+      - {title: "Population / dispersal model", status: dropped, refs: [], species_refs: [sansom2016, rushton1999, maxted2026], note: "spread from occupied cells is covered by the nbr and range features instead; future work"}
     basis: >-
       Chosen from SDM benchmarks (Elith et al. 2006; Valavi et al. 2022), a comparison of tree ensembles under
       spatio-temporal cross-validation (Koldasbayeva & Zaytsev 2025), and the GAM of the organisers' biomod2 training.
@@ -160,6 +163,10 @@ steps:
       - >-
         Boosted trees are the main model. Null models (prevalence, persistence) are kept in every
         comparison so a gain is always measured against "no model" and "last year again".
+      - >-
+        Studies of the nine species themselves mostly use GLMs, GLMMs and GAMs, then occupancy-detection
+        models, habitat indices and population models; none uses boosted trees or random forests. The tree models rest on
+        the general SDM benchmarks instead. "Used for these species" lists the species studies per model.
     refs: [valavi2022, elith2008]
     tab: [results]
 

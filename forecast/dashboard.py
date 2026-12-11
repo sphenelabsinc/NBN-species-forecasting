@@ -84,7 +84,8 @@ def framework_payload(literature: list[dict]) -> dict:
     def check(where, d):
         if d.get("status") and d["status"] not in FW_STATUS:
             problems.append(f"{where}: status {d['status']!r} is not one of {FW_STATUS}")
-        problems.extend(f"{where}: unknown literature id {r!r}" for r in [*(d.get("refs") or []), *(d.get("basis_refs") or [])] if r not in ids)
+        refs = [*(d.get("refs") or []), *(d.get("basis_refs") or []), *(d.get("species_refs") or [])]
+        problems.extend(f"{where}: unknown literature id {r!r}" for r in refs if r not in ids)
 
     for st in fw["steps"]:
         check(f"step {st['id']}", st)

@@ -389,6 +389,8 @@ a:hover { text-decoration: underline; }
 .fw-tile.dirt { border-top: 3px solid var(--c); }
 .chip.sm { font-size: 10.5px; padding: 0 6px; font-weight: 500; }
 .mt-refs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.mt-sp { align-items: baseline; }
+.mt-sp-l { font-size: 11px; color: var(--text-2); }
 .fw-basis { margin-top: 8px; font-size: 12px; color: var(--text-2); text-align: left; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
 .fw-sub-toggle { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--s1); background: none; border: 0; cursor: pointer; margin-top: 6px; padding: 2px 4px; }
 .fw-sub-toggle:hover { text-decoration: underline; }
@@ -2552,7 +2554,8 @@ function renderFramework() {
       box.append(el("div", { className: "fw-row", style: "grid-template-columns: repeat(3, minmax(0, 1fr))" }, ...st.tiles.map((t) =>
         el("div", { className: `fw-tile mt st-${t.status}`, title: `${FW_LABEL[t.status]}${t.note ? `: ${t.note}` : ""}` },
           el("span", { className: "ic", textContent: FW_ICON[t.status] }), " ", el("span", { className: "mt-name", textContent: t.title }),
-          el("div", { className: "mt-refs" }, ...(t.refs || []).map(citeChip))))));
+          el("div", { className: "mt-refs" }, ...(t.refs || []).map(citeChip)),
+          t.species_refs && t.species_refs.length ? el("div", { className: "mt-refs mt-sp", title: "Used in studies of the nine species" }, el("span", { className: "mt-sp-l", textContent: "Species:" }), ...t.species_refs.map(citeChip)) : null))));
       if (st.basis) box.append(el("div", { className: "fw-basis" }, el("b", { textContent: "Why these models: " }), ...(st.basis_refs || []).map(citeChip)));
     }
     if (st.id === "preprocess") {
@@ -2587,8 +2590,8 @@ function renderFramework() {
   const st = FW.steps.find((s) => s.id === state.fwNode);
   det.replaceChildren(el("h3", { textContent: st.n != null ? `${st.n}. ${st.title}` : st.title }), fwBadge(st.status), ...(st.text || []).map((t) => el("p", { textContent: t })));
   if (st.kind === "models") {
-    const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Model", "Status", "Note", "Literature"].map((h) => el("th", { textContent: h }))));
-    for (const t of st.tiles) tb.append(el("tr", {}, el("td", { textContent: t.title }), el("td", {}, fwBadge(t.status)), el("td", { textContent: t.note || "" }), el("td", {}, refChips(t.refs))));
+    const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Model", "Status", "Note", "Literature", "Used for these species"].map((h) => el("th", { textContent: h }))));
+    for (const t of st.tiles) tb.append(el("tr", {}, el("td", { textContent: t.title }), el("td", {}, fwBadge(t.status)), el("td", { textContent: t.note || "" }), el("td", {}, refChips(t.refs)), el("td", {}, refChips(t.species_refs))));
     det.append(el("div", { className: "tablewrap" }, tb));
   }
   if (st.kind === "directions") {
