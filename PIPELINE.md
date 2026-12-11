@@ -127,6 +127,15 @@ The dashboard's tabs follow the modelling steps, left to right:
   ```
 
   Scores are appended to `outputs/experiments/evaluate.csv`; rebuild the dashboard to see them.
+- **Uncertainty** (`forecast/uncertainty.py`, Features tab): neighbouring cells are not independent, so score differences get 95 % intervals from a bootstrap of 50 km blocks of target cells (all backtest years of a block together; both models scored on the same resample). It also splits each model's deviance by cell history up to the year before: persistent (recorded in the last 5 years), nearby (a neighbour was) or new.
+
+  ```bash
+  python -m forecast uncertainty --baseline outputs/runs/persistence --runs outputs/runs/blend_all --name final   # runs: intervals + strata
+  python -m forecast evaluate -c configs/select_hgb.yaml --save-preds --groups hist --groups hist+nbr+range       # keep per-cell predictions
+  python -m forecast uncertainty -c configs/select_hgb.yaml --pair hist hist+nbr+range --name ladder              # group sets: intervals
+  ```
+
+  Results go to `outputs/experiments/uncertainty/<name>/` (intervals.csv, strata.csv); `code/run_ablation.sh` runs the ablation ones.
 - **Literature:** an index of the papers in `forecast/literature.yaml`, with search, filters and sorting. Each paper opens to a summary. Each point links to the figures it relates to, and those figures link back.
 - **Sources:** every dataset the forecasts use (from `data_sources.yaml`): its provider, the feature groups it feeds, its licence and citation. Below it, the 306 NBN Atlas data partners behind the contest downloads, with their records per species and their citations (searchable). The dashboard will not build if a feature group or an `extra_data/` file has no entry in `data_sources.yaml`, so new data must be cited before it can be used. Hovering a feature group on the Experiments tab also names its data.
 
