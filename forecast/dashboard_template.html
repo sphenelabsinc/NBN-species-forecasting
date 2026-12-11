@@ -372,6 +372,80 @@ a:hover { text-decoration: underline; }
   .lev-seg { width: 14px; height: 14px; }
   .ctl select { width: 100%; }
 }
+
+/* ---- Pipeline › SDM framework and the Features tab (forecast/framework.yaml) */
+.fw-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .fw-wrap { grid-template-columns: 1fr; } }
+.fw-flow { display: flex; flex-direction: column; }
+.fw-arrow { text-align: center; color: var(--muted); font-size: 15px; line-height: 1; padding: 5px 0; }
+.fw-row { display: grid; gap: 8px; }
+.fw-tile { background: var(--wash); border-radius: 8px; padding: 8px 10px; text-align: center; font-size: 12px; color: var(--text-2); }
+.fw-tile b { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
+.fw-tile.dirt { border-top: 3px solid var(--c); }
+.fw-tile.dirt b { color: var(--c); }
+.fw-tile.mt { text-align: left; color: var(--text); font-size: 12px; }
+.fw-tile.mt .ic { font-weight: 700; }
+.fw-tile.mt.st-done .ic { color: var(--good); }
+.fw-tile.mt.st-planned, .fw-tile.mt.st-dropped { color: var(--muted); }
+.fw-tile.mt.st-dropped .mt-name { text-decoration: line-through; }
+.fw-step { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; background: var(--surface); cursor: pointer; text-align: center; }
+.fw-step:hover { background: var(--wash); }
+.fw-step.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.fw-step h4 { margin: 0; font-size: 14px; padding: 0 70px; }
+.fw-step .sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+.fw-step > .fwst { position: absolute; top: 9px; right: 10px; }
+.fw-step .fw-row { margin-top: 9px; }
+.fw-step.fw-rule { border: 1.5px dashed var(--s8); background: color-mix(in srgb, var(--s8) 6%, var(--surface)); }
+.fw-step.fw-rule h4 { font-size: 12.5px; font-weight: 600; }
+.fw-loop { font-size: 11.5px; color: var(--s7); margin-top: 6px; }
+.fwst { display: inline-block; font-size: 11px; font-weight: 600; border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.st-done { color: var(--good); } .st-partial { color: var(--s1); } .st-running { color: var(--s7); }
+.st-planned { color: var(--text-2); } .st-blocked { color: var(--bad); } .st-dropped { color: var(--muted); }
+.fwst.st-planned { border-style: dashed; } .fwst.st-blocked { border-style: dashed; } .fwst.st-dropped { border-style: dotted; }
+.fw-tile.mt.st-planned { border: 1px dashed var(--axis); } .fw-tile.mt.st-dropped { border: 1px dotted var(--axis); }
+table.fe-t th, table.fe-t td { text-align: left; white-space: normal; vertical-align: top; }
+table.fe-t td.num, table.fe-t th.num { text-align: right; white-space: nowrap; }
+table.fe-t td code { font-size: 11px; }
+#fw-legend, .fe-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.fw-detail { position: sticky; top: 12px; }
+.fw-detail h3 { margin: 0 0 6px; }
+.fw-detail table td, .fw-detail table th { font-size: 12px; vertical-align: top; }
+.refs { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin: 6px 0; }
+.ref { display: inline-flex; gap: 5px; align-items: baseline; flex-wrap: wrap; }
+.ref .doi { font-size: 11px; color: var(--text-2); }
+.hub { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 44px;
+  grid-template-areas: "environmental . historical" "temporal center spatial" "ecological . detection"; }
+.hub > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hub .dir, .hub .hub-c { position: relative; z-index: 1; }
+.dir { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--c); border-radius: 10px; padding: 10px 12px; }
+.dir h3 { margin: 0; font-size: 15px; color: var(--c); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.dir .zh { font-size: 12.5px; color: var(--text-2); font-weight: 500; }
+.dir .prog { font-size: 12px; font-weight: 650; color: var(--text); white-space: nowrap; }
+.dir .q { font-size: 12px; color: var(--text-2); margin: 2px 0 6px; }
+.dir ul { list-style: none; padding: 0; margin: 0; }
+.dir li { display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; padding: 2px 4px; border-radius: 4px; cursor: pointer; }
+.dir li:hover, .dir li.on { background: var(--wash); }
+.dir li .ic { width: 1.1em; text-align: center; font-weight: 700; flex: none; }
+.dir li .nm { flex: 1; }
+.dir li code { font-size: 10.5px; color: var(--text-2); }
+.dir li .badge { margin-left: 0; }
+.hub-c { grid-area: center; align-self: center; background: #2f6b4f; color: #fff; border-radius: 14px; padding: 18px 14px; text-align: center; }
+.hub-c b { display: block; font-size: 19px; line-height: 1.2; }
+.hub-c span { display: block; font-size: 12px; opacity: 0.85; margin-top: 4px; }
+@media (max-width: 900px) {
+  .hub { grid-template-columns: 1fr; grid-template-areas: "center" "environmental" "historical" "temporal" "spatial" "ecological" "detection"; gap: 12px; }
+  .hub > svg { display: none; }
+}
+.badge.p0 { color: var(--bad); border-color: currentColor; } .badge.p1 { color: var(--s2); border-color: currentColor; }
+.badge.p2 { color: var(--s1); border-color: currentColor; } .badge.p3 { color: var(--muted); }
+.badge.ext { color: var(--s7); border-style: dashed; border-color: currentColor; }
+.dbar { position: relative; width: 120px; height: 14px; display: inline-block; vertical-align: middle; }
+.dbar::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
+.dbar i { position: absolute; top: 2px; height: 10px; border-radius: 2px; }
+.dval { font-variant-numeric: tabular-nums; font-size: 12px; margin-left: 6px; }
+td.heat { text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; }
+td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vertical-align: 1px; }
+.gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -385,6 +459,7 @@ a:hover { text-decoration: underline; }
     <button role="tab" data-tab="pipeline">Pipeline</button>
     <button role="tab" data-tab="data">Data</button>
     <button role="tab" data-tab="predictors">Predictors</button>
+    <button role="tab" data-tab="features">Features</button>
     <button role="tab" data-tab="scoring">Scoring</button>
     <button role="tab" data-tab="results">Results</button>
     <button role="tab" data-tab="experiments">Experiments</button>
@@ -398,7 +473,7 @@ a:hover { text-decoration: underline; }
 </header>
 
 <div class="filters">
-  <label data-tabs="data predictors scoring results experiments">Species <select id="f-species"></select></label>
+  <label data-tabs="data predictors features scoring results experiments">Species <select id="f-species"></select></label>
   <label data-tabs="data">Resolution <select id="f-res">
     <option value="5">5 km</option>
     <option value="10">10 km</option>
@@ -422,8 +497,17 @@ a:hover { text-decoration: underline; }
 <main>
   <!-- ============================================================ 0 Pipeline -->
   <section id="tab-pipeline" hidden>
-    <div class="card pipe" id="fig-pipeline">
-      <h2>How the forecast is made</h2>
+    <div class="card" id="fig-framework">
+      <h2>SDM framework</h2>
+      <p class="note">The modelling stages of a species distribution model (Araújo et al. 2019; ODMAP, Zurell et al. 2020), with what this project does at each. Click a step for details, settings and literature (each with its DOI). The plan lives in <code>forecast/framework.yaml</code>.</p>
+      <div id="fw-legend"></div>
+      <div class="fw-wrap">
+        <div class="fw-flow" id="fw-flow"></div>
+        <div class="card fw-detail" id="fw-detail"></div>
+      </div>
+    </div>
+    <div class="card pipe" id="fig-pipeline" style="margin-top:16px">
+      <h2>Data paths: 5 km and 10 km</h2>
       <p class="note">Left to right: records become cells, cells get features, a model is backtested and then forecasts 2026. Osprey and Adder take the 10 km path. Click a step for details.</p>
       <div id="pipe-svg"></div>
       <div class="lit" data-fig="pipeline"></div>
@@ -695,6 +779,32 @@ a:hover { text-decoration: underline; }
     <div class="card"><h2 id="t-imp"></h2><p class="note">Impurity importance in the run's final model, by feature group and for the top features. Only tree models that expose importances report them.</p><div class="grid" style="margin:0"><div class="chart" id="c-imp-g"></div><div class="chart" id="c-imp-f"></div></div></div>
   </section>
 
+  <!-- ============================================================ Features -->
+  <section id="tab-features" hidden>
+    <div class="card" id="fig-features">
+      <h2>Feature engineering: six directions</h2>
+      <p class="note">One framework, per-species feature sets. ✓ marks what is built and in use; the other marks are gaps, from <code>forecast/framework.yaml</code>. Click an item for its groups, data source, literature and the experiment that tests it.</p>
+      <div class="fe-legend" id="fe-legend"></div>
+      <div class="hub" id="fe-hub"></div>
+      <div class="card" id="fe-item" style="margin-top:16px"></div>
+      <div class="lit" data-fig="features"></div>
+    </div>
+    <div class="card" id="fig-fe-prio" style="margin-top:16px">
+      <h2>Research priorities</h2>
+      <p class="note">Each line is a hypothesis and the experiment that tests it. All experiments fix the model (hgb, default settings, one model per species), the backtest years, the target regions and the score (binomial deviance).</p>
+      <div class="tablewrap" id="fe-prio"></div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="card" id="fig-fe-ladder"><h2 id="t-fe-ladder"></h2>
+        <p class="note">Feature blocks added one at a time, starting from the Historical baseline (history only). Bars show the change in mean deviance from the step before: green to the right is better, red to the left is worse. Search years chose nothing here, but the holdout column is the one to trust if the two disagree.</p>
+        <div class="tablewrap" id="fe-ladder"></div></div>
+      <div class="card" id="fig-fe-loo" style="margin-top:16px"><h2>Independent contribution: leave one group out</h2>
+        <p class="note">How much mean deviance rises (%) when one group is dropped from the full set. Green: the group helps that species; red: the model is better without it. Dashed <span class="badge ext">external</span> groups come from extra_data/. ● marks groups the submitted per-species run uses.</p>
+        <div class="ctl"><div class="seg" id="fe-years"></div></div>
+        <div class="tablewrap" id="fe-loo"></div></div>
+    </div>
+  </section>
+
   <!-- ============================================================ Experiments -->
   <section id="tab-experiments" hidden>
     <div class="card" style="margin-bottom:16px" id="fig-exp">
@@ -796,6 +906,8 @@ const envLabel = (v) => ENV_LABELS[v] || v.replace(/_0_5cm_mean_1000$/, "").repl
 // Where each figure lives, for links from the literature.
 const FIGS = {
   "pipeline": { tab: "pipeline", label: "Pipeline" },
+  "framework": { tab: "pipeline", label: "Pipeline › SDM framework" },
+  "features": { tab: "features", label: "Features › Six directions" },
   "sp-records-map": { tab: "data", sub: "profile", label: "Data › Species profile › Records map" },
   "sp-env-map": { tab: "data", sub: "profile", label: "Data › Species profile › Environment map" },
   "sp-overlay": { tab: "data", sub: "profile", label: "Data › Species profile › Records × Environment" },
@@ -1207,6 +1319,7 @@ const state = {
   predGrid: "5", predRec: false, predRecYear: Y1, litQuery: "", litOpen: new Set(),
   precMax: 5000, precMode: "share", cap: 100, effScope: "target", effFrom: 1990, dsMode: "count",
   expModel: null, expYears: "search", expSet: null, expFor: null,
+  fwNode: "features", feItem: null, feYears: "all",
 };
 const runs = D.runs;
 const baseRun = runs.find((r) => r.baseline);
@@ -2266,9 +2379,10 @@ const PIPE = (() => {
     ],
   };
 })();
-const TAB_NAMES = { pipeline: "Pipeline", data: "Data", predictors: "Predictors", scoring: "Scoring", results: "Results", experiments: "Experiments", literature: "Literature", sources: "Sources" };
+const TAB_NAMES = { pipeline: "Pipeline", data: "Data", predictors: "Predictors", features: "Features", scoring: "Scoring", results: "Results", experiments: "Experiments", literature: "Literature", sources: "Sources" };
 
 function renderPipeline() {
+  renderFramework();
   const W = 1240, H = 300, nw = 132, nh = 58, gap = (W - 24 - nw) / 7;
   const laneY = { 5: 70, 10: 200 }, srcY = (laneY[5] + laneY[10]) / 2;
   const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Forecast pipeline" });
@@ -2335,6 +2449,262 @@ function renderPipeline() {
   a.addEventListener("click", (ev) => { ev.preventDefault(); go({ tab, sub: sub || state.sub }); });
   links.appendChild(a);
   det.appendChild(links);
+}
+
+// ------------------------------------------------------------------ Pipeline › SDM framework (forecast/framework.yaml)
+const FW = D.framework || { steps: [], directions: [], experiments: [], ablation: { ladder: [], env_only: [] }, built_groups: [] };
+const LIT_ID = Object.fromEntries(D.literature.map((e) => [e.id, e]));
+const FW_ICON = { done: "✓", partial: "◐", running: "⟳", planned: "○", blocked: "⊘", dropped: "✕" };
+const FW_LABEL = { done: "Done", partial: "Partial", running: "Running", planned: "Planned", blocked: "Blocked", dropped: "Not used" };
+const fwBadge = (st) => el("span", { className: `fwst st-${st}`, textContent: `${FW_ICON[st] || ""} ${FW_LABEL[st] || st}` });
+const fwDone = (d) => ({ n: d.items.length, done: d.items.filter((it) => it.status === "done").length });
+
+// Literature chips: the short citation opens the Literature summary; the DOI opens the paper.
+function refChips(refs) {
+  const box = el("div", { className: "refs" });
+  for (const id of refs || []) {
+    const e = LIT_ID[id];
+    if (!e) continue;
+    const a = el("a", { className: "chip", href: `#literature/${id}`, textContent: e.short, title: `${e.title}\nOpen the Literature summary` });
+    a.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: id }, a); });
+    const r = el("span", { className: "ref" }, a);
+    if (e.doi) r.appendChild(el("a", { className: "doi", href: `https://doi.org/${e.doi}`, target: "_blank", rel: "noopener", textContent: `doi:${e.doi} ↗` }));
+    box.appendChild(r);
+  }
+  return box;
+}
+function tabLink(spec, from) {
+  const [tab, sub] = spec;
+  const a = el("a", { href: `#${tab}${sub ? `/${sub}` : ""}`, textContent: `Open ${TAB_NAMES[tab]}${sub ? ` › ${sub === "bias" ? "Data & bias" : "Species profile"}` : ""} →` });
+  a.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab, sub: sub || state.sub }, undefined, a); });
+  return el("div", { className: "links" }, a);
+}
+
+function renderFramework() {
+  const flow = $("#fw-flow"), det = $("#fw-detail");
+  if (!FW.steps.length) { empty(flow, "forecast/framework.yaml was not found when the dashboard was built."); det.replaceChildren(); return; }
+  if (!FW.steps.some((s) => s.id === state.fwNode && s.kind !== "inputs")) state.fwNode = "features";
+  $("#fw-legend").replaceChildren(...Object.keys(FW_ICON).map(fwBadge));
+  const nodes = [];
+  FW.steps.forEach((st, k) => {
+    if (k) nodes.push(el("div", { className: "fw-arrow", "aria-hidden": "true", textContent: "↓" }));
+    if (st.kind === "inputs") {
+      nodes.push(el("div", { className: "fw-row", style: `grid-template-columns: repeat(${st.tiles.length}, minmax(0, 1fr))` },
+        ...st.tiles.map((t) => el("div", { className: "fw-tile" }, el("b", { textContent: `${FW_ICON[t.status]} ${t.title}` }), el("span", { textContent: t.sub })))));
+      return;
+    }
+    const box = el("div", { className: `fw-step${st.kind === "rule" ? " fw-rule" : ""}${state.fwNode === st.id ? " on" : ""}`, tabindex: 0, role: "button", "aria-label": st.title });
+    box.append(el("h4", { textContent: st.n != null ? `${st.n}. ${st.title}` : st.title }));
+    if (st.sub) box.append(el("div", { className: "sub", textContent: st.sub }));
+    box.append(fwBadge(st.status));
+    if (st.kind === "directions") {
+      box.append(el("div", { className: "fw-row", style: "grid-template-columns: repeat(3, minmax(0, 1fr))" }, ...FW.directions.map((d) => {
+        const p = fwDone(d);
+        return el("div", { className: "fw-tile dirt", style: `--c: var(${d.color})` }, el("b", { textContent: d.title }), el("span", { textContent: `${d.zh} · ✓ ${p.done}/${p.n}` }));
+      })));
+    } else if (st.kind === "models") {
+      box.append(el("div", { className: "fw-row", style: "grid-template-columns: repeat(3, minmax(0, 1fr))" }, ...st.tiles.map((t) =>
+        el("div", { className: `fw-tile mt st-${t.status}`, title: `${FW_LABEL[t.status]}${t.note ? `: ${t.note}` : ""}` },
+          el("span", { className: "ic", textContent: FW_ICON[t.status] }), " ", el("span", { className: "mt-name", textContent: t.title })))));
+    }
+    if (st.loop_to) {
+      const to = FW.steps.find((x) => x.id === st.loop_to);
+      box.append(el("div", { className: "fw-loop", textContent: `↺ iterate: back to step ${to ? to.n : "?"} when evaluation shows a gap` }));
+    }
+    const pick = () => { state.fwNode = st.id; renderFramework(); };
+    box.addEventListener("click", pick);
+    box.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    nodes.push(box);
+  });
+  flow.replaceChildren(...nodes);
+
+  // Detail panel for the selected step
+  const st = FW.steps.find((s) => s.id === state.fwNode);
+  det.replaceChildren(el("h3", { textContent: st.n != null ? `${st.n}. ${st.title}` : st.title }), fwBadge(st.status), ...(st.text || []).map((t) => el("p", { textContent: t })));
+  if (st.kind === "models") {
+    const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Model", "Status", "Note", "Literature"].map((h) => el("th", { textContent: h }))));
+    for (const t of st.tiles) tb.append(el("tr", {}, el("td", { textContent: t.title }), el("td", {}, fwBadge(t.status)), el("td", { textContent: t.note || "" }), el("td", {}, refChips(t.refs))));
+    det.append(el("div", { className: "tablewrap" }, tb));
+  }
+  if (st.kind === "directions") {
+    for (const d of FW.directions) {
+      const p = fwDone(d);
+      det.append(el("p", {}, el("b", { textContent: `${d.title} · ${d.zh}: ` }), `✓ ${p.done} of ${p.n} built. ${d.question}`));
+    }
+  }
+  if (st.id === "features" || st.id === "models") {
+    const run = runs.find((r) => r.name === state.run) || runs[0];
+    if (run && run.settings) {
+      const s = run.settings, dl = el("dl");
+      const add = (k, v) => dl.append(el("dt", { textContent: k }), el("dd", { textContent: v }));
+      add("Run", `${run.name} (change it in Results)`);
+      if (st.id === "features") { add("Feature groups", s.groups.join(", ")); add("Training years", `${s.train_start} to T−1`); }
+      else { add("Model", `${s.model}${s.pooled ? ", pooled across species" : ", one per species"}`); add("Parameters", Object.keys(s.params).length ? JSON.stringify(s.params) : "defaults"); }
+      det.append(dl);
+    }
+  }
+  if (st.refs && st.refs.length) det.append(el("div", { className: "near-h", textContent: "Literature" }), refChips(st.refs));
+  if (st.tab) det.append(tabLink(st.tab, det));
+}
+
+// ------------------------------------------------------------------ Features tab
+const FE_DIR = {};                                   // feature group -> its direction
+for (const d of FW.directions) for (const it of d.items) for (const g of it.groups || []) if (!FE_DIR[g]) FE_DIR[g] = d;
+const FE_EXT = new Set(FW.directions.flatMap((d) => d.items.filter((it) => it.external).flatMap((it) => it.groups || [])));
+const FE_LADDER = (() => {
+  let acc = [];
+  return (FW.ablation.ladder || []).map((st) => { acc = [...acc, ...st.groups]; return { label: st.label, add: st.groups, set: new Set(acc) }; });
+})();
+const FE_FULL = FE_LADDER.length ? FE_LADDER[FE_LADDER.length - 1].set : new Set();
+const feModel = () => X.models.findIndex((m) => m.label === FW.ablation.model && !m.pooled);
+const feScore = (set, years) => { const m = feModel(); return m < 0 ? null : xScore(xEval(m, state.species, set), years); };
+const pctChange = (a, b) => (a == null || b == null) ? null : (a - b) / b * 100;      // % change of a against b
+const fePrio = (p) => el("span", { className: `badge ${(p || "").toLowerCase()}`, textContent: p || "" });
+
+function renderFeatures() {
+  renderFeHub();
+  renderFePrio();
+  renderFeLadder();
+  renderFeLoo();
+}
+
+function renderFeHub() {
+  $("#fe-legend").replaceChildren(...Object.keys(FW_ICON).map(fwBadge), el("span", { className: "badge ext", textContent: "external data" }));
+  const hub = $("#fe-hub"); hub.replaceChildren();
+  const svg = sv("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }, hub);
+  for (const [x, y] of [[17, 15], [83, 15], [17, 50], [83, 50], [17, 85], [83, 85]])
+    sv("line", { x1: 50, y1: 50, x2: x, y2: y, stroke: css("--axis"), "stroke-width": 2, "vector-effect": "non-scaling-stroke" }, svg);
+  const tot = FW.directions.reduce((a, d) => { const p = fwDone(d); return [a[0] + p.done, a[1] + p.n]; }, [0, 0]);
+  hub.append(el("div", { className: "hub-c" }, el("b", { textContent: "Feature Engineering" }), el("span", { textContent: `✓ ${tot[0]} of ${tot[1]} items built` }), el("span", { textContent: "one framework · per-species sets" })));
+  for (const d of FW.directions) {
+    const p = fwDone(d);
+    const ul = el("ul");
+    d.items.forEach((it, k) => {
+      const key = `${d.id}|${k}`;
+      const li = el("li", { className: state.feItem === key ? "on" : "", tabindex: 0, role: "button", title: it.note || "" },
+        el("span", { className: `ic st-${it.status}`, textContent: FW_ICON[it.status] }),
+        el("span", { className: "nm" }, it.name, ...(it.groups || []).map((g) => el("code", { textContent: ` ${g}` }))));
+      if (it.external) li.append(el("span", { className: "badge ext", textContent: "ext" }));
+      if (it.status !== "done" && it.priority) li.append(fePrio(it.priority));
+      const pick = () => { state.feItem = key; renderFeHub(); };
+      li.addEventListener("click", pick);
+      li.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+      ul.append(li);
+    });
+    hub.append(el("div", { className: "dir", style: `grid-area: ${d.id}; --c: var(${d.color})` },
+      el("h3", {}, el("span", {}, d.title, " ", el("span", { className: "zh", textContent: d.zh })), el("span", { className: "prog", textContent: `✓ ${p.done}/${p.n}` })),
+      el("div", { className: "q", textContent: d.question }), ul));
+  }
+  // Item detail
+  const box = $("#fe-item");
+  const [did, k] = (state.feItem || "").split("|");
+  const d = FW.directions.find((x) => x.id === did), it = d && d.items[+k];
+  if (!it) { box.replaceChildren(el("p", { className: "note", textContent: "Click an item above to see its groups, data source, literature and the experiment that tests it." })); return; }
+  box.replaceChildren(el("h3", { textContent: `${d.title} · ${it.name}` }), fwBadge(it.status), it.priority ? fePrio(it.priority) : "");
+  if (it.note) box.append(el("p", { textContent: it.note }));
+  const dl = el("dl");
+  for (const g of it.groups || []) {
+    dl.append(el("dt", {}, el("code", { textContent: g })), el("dd", { textContent: `${X_DOC[g] || "(not built yet)"}${GROUP_SRC[g] ? ` Data: ${GROUP_SRC[g].join("; ")}` : ""}` }));
+    const full = feScore(FE_FULL, X_YEARS.all[0]), drop = feScore(new Set([...FE_FULL].filter((x) => x !== g)), X_YEARS.all[0]);
+    if (full && drop) dl.append(el("dt", { textContent: "Dropped from the full set" }), el("dd", { textContent: `${D.short[state.species]}: deviance ${pctChange(drop.mean, full.mean) >= 0 ? "+" : ""}${pctChange(drop.mean, full.mean).toFixed(2)}% (all backtest years)` }));
+  }
+  if (dl.children.length) box.append(dl);
+  const exps = FW.experiments.filter((e) => e.direction === d.id);
+  if (exps.length) box.append(el("div", { className: "near-h", textContent: "Experiments" }),
+    ...exps.map((e) => el("p", {}, fePrio(e.priority), " ", el("b", { textContent: `${e.id} ${e.title}: ` }), e.test, " ", fwBadge(e.status))));
+  if (it.refs && it.refs.length) box.append(el("div", { className: "near-h", textContent: "Literature" }), refChips(it.refs));
+}
+
+function renderFePrio() {
+  const order = { P0: 0, P1: 1, P2: 2, P3: 3 };
+  const rows = [...FW.experiments].sort((a, b) => (order[a.priority] - order[b.priority]) || a.id.localeCompare(b.id));
+  const dirName = (id) => { const d = FW.directions.find((x) => x.id === id); return d ? `${d.title} · ${d.zh}` : "All directions"; };
+  const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Priority", "Experiment", "Direction", "Hypothesis", "How we test it", "Status", "Literature"].map((h) => el("th", { textContent: h }))));
+  for (const e of rows) tb.append(el("tr", {},
+    el("td", {}, fePrio(e.priority)), el("td", {}, el("b", { textContent: e.id }), ` ${e.title}`), el("td", { textContent: dirName(e.direction) }),
+    el("td", { textContent: e.hypothesis }), el("td", { textContent: e.test }), el("td", {}, fwBadge(e.status)), el("td", {}, refChips(e.refs))));
+  $("#fe-prio").replaceChildren(tb);
+}
+
+// One diverging bar: improvement (lower deviance) to the right in green, worse to the left in red.
+function dbar(delta, scale) {
+  const box = el("span", { style: "white-space: nowrap" });
+  if (delta == null) { box.append(el("span", { className: "dval", textContent: "–" })); return box; }
+  const gain = -delta, w = Math.min(Math.abs(gain) / scale, 1) * 50;
+  const bar = el("span", { className: "dbar" });
+  bar.append(el("i", { style: `${gain >= 0 ? `left:50%` : `right:50%`}; width:${w}%; background:${css(gain >= 0 ? "--good" : "--bad")}` }));
+  box.append(bar, el("span", { className: "dval", textContent: `${delta > 0 ? "+" : ""}${delta.toFixed(2)}%` }));
+  return box;
+}
+
+function renderFeLadder() {
+  const sp = state.species, box = $("#fe-ladder");
+  $("#t-fe-ladder").textContent = `${D.short[sp]}: ablation ladder (${FW.ablation.model}, own model per species)`;
+  const S = X_YEARS.search[0], H = X_YEARS.holdout[0], A = X_YEARS.all[0];
+  const steps = FE_LADDER.map((st) => ({ ...st, s: feScore(st.set, S), h: feScore(st.set, H), a: feScore(st.set, A) }));
+  if (!steps.some((st) => st.a)) {
+    empty(box, `No ladder results for ${D.short[sp]} yet. Run: python -m forecast evaluate -c configs/select_hgb.yaml ${FE_LADDER.map((st) => `--groups ${[...st.set].join("+")}`).join(" ")}`);
+    return;
+  }
+  const rows = steps.map((st, k) => {
+    const prev = k ? steps[k - 1] : null;
+    return { ...st, ds: prev && st.s && prev.s ? pctChange(st.s.mean, prev.s.mean) : null, dh: prev && st.h && prev.h ? pctChange(st.h.mean, prev.h.mean) : null,
+      better: prev && st.a && prev.a ? st.a.years.filter((v, i) => v < prev.a.years[i]).length : null };
+  });
+  const scale = Math.max(0.5, ...rows.flatMap((r) => [r.ds, r.dh]).filter((v) => v != null).map(Math.abs));
+  const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Step", "Adds", `Mean deviance (search)`, "Δ vs step before · search", "Δ vs step before · holdout", `Years better (of ${A.length})`].map((h) => el("th", { textContent: h }))));
+  for (const r of rows) tb.append(el("tr", {},
+    el("td", {}, el("b", { textContent: r.label })), el("td", {}, ...r.add.map((g) => el("code", { textContent: `${g} ` }))),
+    el("td", { textContent: r.s ? fmtN(r.s.mean) : "–" }), el("td", {}, r.ds == null && r === rows[0] ? "baseline" : dbar(r.ds, scale)),
+    el("td", {}, r.dh == null && r === rows[0] ? "baseline" : dbar(r.dh, scale)), el("td", { textContent: r.better == null ? "" : `${r.better} / ${A.length}` })));
+  // Environment only and the full set, against the Historical baseline
+  const hist = steps[0], env = { s: feScore(new Set(FW.ablation.env_only), S), h: feScore(new Set(FW.ablation.env_only), H) }, full = steps[steps.length - 1];
+  const vs = (x, y) => x && y ? pctChange(x.mean, y.mean) : null;
+  tb.append(el("tr", {}, el("td", { colSpan: 6, className: "near-h", textContent: "Against the Historical baseline (history only)" })));
+  for (const [lab, r] of [["Environment only (no history)", env], ["Full set", full]]) tb.append(el("tr", {},
+    el("td", {}, el("b", { textContent: lab })), el("td", { textContent: "" }), el("td", { textContent: r.s ? fmtN(r.s.mean) : "–" }),
+    el("td", {}, dbar(vs(r.s, hist.s), Math.max(scale, Math.abs(vs(r.s, hist.s) || 0)))), el("td", {}, dbar(vs(r.h, hist.h), Math.max(scale, Math.abs(vs(r.h, hist.h) || 0)))), el("td", { textContent: "" })));
+  box.replaceChildren(tb);
+}
+
+function renderFeLoo() {
+  $("#fe-years").replaceChildren(...Object.entries(X_YEARS).map(([k, [, lab]]) => {
+    const b = el("button", { type: "button", textContent: lab[0].toUpperCase() + lab.slice(1) });
+    b.setAttribute("aria-pressed", String(k === state.feYears));
+    b.addEventListener("click", () => { state.feYears = k; renderFeLoo(); });
+    return b;
+  }));
+  const years = X_YEARS[state.feYears][0], m = feModel(), box = $("#fe-loo");
+  const order = [...new Set(FW.directions.flatMap((d) => d.items.flatMap((it) => it.groups || [])))].filter((g) => FE_FULL.has(g));
+  for (const g of FE_FULL) if (!order.includes(g)) order.push(g);
+  const reg = X.registry.find((r) => r.name === FW.ablation.adopted_run);
+  const adopted = (sp) => reg ? new Set(reg.per_species[sp] || reg.groups) : new Set();
+  const val = (sp, g) => {
+    if (m < 0) return null;
+    const full = xScore(xEval(m, sp, FE_FULL), years), drop = xScore(xEval(m, sp, new Set([...FE_FULL].filter((x) => x !== g))), years);
+    return full && drop ? pctChange(drop.mean, full.mean) : null;
+  };
+  const vals = order.map((g) => D.species.map((sp) => val(sp, g)));
+  if (!vals.flat().some((v) => v != null)) {
+    empty(box, `No leave-one-out results yet. Run: python -m forecast evaluate -c configs/select_hgb.yaml --groups ${[...FE_FULL].join("+")} --neighbours`);
+    return;
+  }
+  const tb = el("table", {}, el("tr", {}, el("th", { textContent: "Group" }), ...D.species.map((sp) => el("th", { textContent: D.short[sp], className: sp === state.species ? "sel-row" : "" }))));
+  order.forEach((g, i) => {
+    const d = FE_DIR[g];
+    const head = el("td", { title: X_DOC[g] || "" }, el("span", { className: "gdot", style: `background: ${d ? css(d.color) : css("--muted")}` }), el("code", { textContent: g }));
+    if (FE_EXT.has(g)) head.append(" ", el("span", { className: "badge ext", textContent: "ext" }));
+    const tr = el("tr", {}, head);
+    D.species.forEach((sp, j) => {
+      const v = vals[i][j], a = Math.min(Math.abs(v || 0) / 2, 1) * 45;
+      const td = el("td", { className: `heat${adopted(sp).has(g) ? " adopt" : ""}`, textContent: v == null ? "–" : `${v > 0 ? "+" : ""}${v.toFixed(1)}`,
+        title: `${D.short[sp]} without ${g}: deviance ${v == null ? "not evaluated" : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`} (${X_YEARS[state.feYears][1]})` });
+      if (v != null) td.style.background = `color-mix(in srgb, ${css(v > 0 ? "--good" : "--bad")} ${a.toFixed(0)}%, transparent)`;
+      tr.append(td);
+    });
+    tb.append(tr);
+  });
+  box.replaceChildren(tb);
 }
 
 // ------------------------------------------------------------------ Literature tab
@@ -3181,6 +3551,7 @@ function render(opts) {
   else if (state.tab === "data") { if (state.sub === "profile") renderProfile(); else renderBias(); }
   else if (state.tab === "predictors") renderPredictors();
   else if (state.tab === "results") renderResults();
+  else if (state.tab === "features") renderFeatures();
   else if (state.tab === "experiments") renderExperiments();
   else if (state.tab === "literature") renderLiterature(opts && opts.lit);
   else if (state.tab === "sources") renderSources();

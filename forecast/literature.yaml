@@ -2624,3 +2624,501 @@
         Pipistrelle records follow survey schemes, e.g. the 2016 spike. Check records by dataset, and treat
         scheme years as effort, not range change.
       figures: [bias-datasets, sp-cells-year]
+
+# ---- Modelling framework papers (Pipeline › SDM framework). Metadata checked on Crossref 2026-12-11.
+
+- id: araujo2019
+  short: Araújo et al. 2019
+  authors: Araújo, M.B., Anderson, R.P., Márcia Barbosa, A. et al. (13 authors)
+  year: 2019
+  title: Standards for distribution models in biodiversity assessments
+  journal: Science Advances 5, eaat4858
+  doi: 10.1126/sciadv.aat4858
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1126/sciadv.aat4858"}
+  species: []
+  relevance: indirect
+  relevance_note: General standard for building and reporting distribution models.
+  scope: Best-practice standards for species distribution models used in biodiversity assessments.
+  methods: Expert review; criteria graded from deficient to gold standard.
+  limitations: Written for assessments in general, not one-year forecasts.
+  read_note: Abstract read; metadata checked on Crossref. Also the reading list of the organisers' SDM training.
+  points:
+    - id: standards
+      topic: methods
+      evidence: context
+      title: Rate each modelling stage against explicit standards
+      text: >-
+        Proposes standards for the response data, the predictor data, model building and model evaluation,
+        each graded from deficient to gold, so users can judge how much to trust a distribution model.
+      compare: >-
+        The framework on the Pipeline tab follows these stages: data (steps 1–2), predictors (3), model
+        building (4–6) and evaluation (7).
+      figures: [framework]
+
+- id: barbetmassin2012
+  short: Barbet-Massin et al. 2012
+  authors: Barbet-Massin, M., Jiguet, F., Albert, C.H. & Thuiller, W.
+  year: 2012
+  title: "Selecting pseudo-absences for species distribution models: how, where and how many?"
+  journal: Methods in Ecology and Evolution 3, 327–338
+  doi: 10.1111/j.2041-210X.2011.00172.x
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.2041-210X.2011.00172.x"}
+  species: []
+  relevance: indirect
+  relevance_note: Our zeros are unrecorded cells, i.e. pseudo-absences.
+  scope: How the number and placement of pseudo-absences change model accuracy, across modelling methods.
+  methods: Simulated species; several pseudo-absence strategies and model types.
+  limitations: Presence-only setting; we have every cell of the grid as a candidate negative.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: pa-choice
+      topic: methods
+      evidence: context
+      title: How many pseudo-absences, and where, depends on the model
+      text: >-
+        The best number and placement of pseudo-absences differ between modelling techniques; randomly
+        selected pseudo-absences gave the most reliable models in their tests.
+      compare: >-
+        We use every unrecorded cell as a 0 (train_regions all, negative_sample_rate 1); both are config
+        options that could be tested.
+      figures: [framework]
+
+- id: leonardi2024
+  short: Leonardi et al. 2024
+  authors: Leonardi, M., Colucci, M., Pozzi, A.V. et al.
+  year: 2024
+  title: "tidysdm: Leveraging the flexibility of tidymodels for species distribution modelling in R"
+  journal: Methods in Ecology and Evolution 15, 1789–1795
+  doi: 10.1111/2041-210X.14406
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/2041-210X.14406"}
+  species: []
+  relevance: indirect
+  relevance_note: A complete, reproducible SDM workflow.
+  scope: An R package that runs the whole SDM workflow (data, thinning, spatial blocks, ensembles) in tidymodels.
+  methods: Software paper.
+  limitations: R workflow; ours is Python.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: workflow
+      topic: methods
+      evidence: context
+      title: One scripted workflow from data to ensemble
+      text: >-
+        Implements species distribution modelling inside tidymodels, with spatial cross-validation and
+        ensembles, so a whole analysis is one reproducible script.
+      compare: >-
+        Our equivalent is config-driven runs (configs/*.yaml) and the forecast CLI rather than one notebook.
+      figures: [framework]
+
+- id: koldasbayeva2025
+  short: Koldasbayeva & Zaytsev 2025
+  authors: Koldasbayeva, D. & Zaytsev, A.
+  year: 2025
+  title: Foundation for unbiased cross-validation of spatio-temporal models for Species Distribution Modeling
+  journal: Ecological Informatics 92, 103521
+  doi: 10.1016/j.ecoinf.2025.103521
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/j.ecoinf.2025.103521"}
+    - {label: arXiv, url: "https://arxiv.org/abs/2502.03480"}
+  species: []
+  relevance: indirect
+  relevance_note: Cross-validation for spatio-temporal SDMs with tree ensembles.
+  scope: Compares random, spatial, environmental, spatio-temporal and forward-chaining cross-validation.
+  methods: GBM, XGBoost, LightGBM and random forest on spatio-temporal occurrence data.
+  limitations: Other species and regions; AUC-based.
+  read_note: Abstract and highlights read; metadata checked on Crossref.
+  points:
+    - id: random-cv-optimistic
+      topic: methods
+      evidence: context
+      title: Random cross-validation overstates skill; test out of time
+      text: >-
+        Random cross-validation overestimated AUC by up to 0.16 under spatial autocorrelation. The authors
+        recommend blocking that matches the autocorrelation, tuning with blocked CV, and a final evaluation
+        on external, out-of-time data.
+      compare: >-
+        Our backtest is forward chaining by year, with choices made on 2021–2023 and confirmed on 2024–2025.
+      figures: [framework, scoring]
+
+- id: sousaguedes2026
+  short: Sousa-Guedes et al. 2026
+  authors: Sousa-Guedes, D., Barbosa, A.M., Arenas-Castro, S., Campos, J.C. & Sillero, N.
+  year: 2026
+  title: "When Good Fit Goes Bad: Identifying and Minimising Overfitting in Ecological Niche Models"
+  journal: Journal of Biogeography 53, e70165
+  doi: 10.1111/jbi.70165
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/jbi.70165"}
+  species: []
+  relevance: indirect
+  relevance_note: Overfitting signs and remedies, relevant to feature selection.
+  scope: Review of how to detect and reduce overfitting in correlative niche models.
+  methods: Literature review.
+  limitations: Niche models in general; no results for our species.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: overfit-signs
+      topic: methods
+      evidence: context
+      title: Signs of overfitting, and how to expose it
+      text: >-
+        Warning signs include a large gap between training and test performance, fragmented or implausible
+        maps and unrealistic response curves. Spatial or environmental cross-validation and comparison with
+        null models expose overfitting better; start from simple, interpretable models.
+      compare: >-
+        Every feature set is compared with the prevalence and persistence baselines, and a chosen set must
+        also win on the holdout years.
+      figures: [framework, features]
+
+- id: guisan2002
+  short: Guisan et al. 2002
+  authors: Guisan, A., Edwards, T.C. & Hastie, T.
+  year: 2002
+  title: "Generalized linear and generalized additive models in studies of species distributions: setting the scene"
+  journal: Ecological Modelling 157, 89–100
+  doi: 10.1016/S0304-3800(02)00204-1
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/S0304-3800(02)00204-1"}
+  species: []
+  relevance: indirect
+  relevance_note: Reference for GLM and GAM in SDMs.
+  scope: Introduction to GLMs and GAMs for species distribution data.
+  methods: Review.
+  limitations: Static distributions.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: glm-gam
+      topic: methods
+      evidence: context
+      title: GLM and GAM as the regression baseline for SDMs
+      text: >-
+        Sets out generalized linear and additive models as standard tools for modelling species
+        distributions, with GAMs allowing smooth, non-linear responses.
+      compare: Our logistic model is the GLM; a GAM is planned for interpretation (P3).
+      figures: [framework]
+
+- id: phillips2006
+  short: Phillips et al. 2006
+  authors: Phillips, S.J., Anderson, R.P. & Schapire, R.E.
+  year: 2006
+  title: Maximum entropy modeling of species geographic distributions
+  journal: Ecological Modelling 190, 231–259
+  doi: 10.1016/j.ecolmodel.2005.03.026
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1016/j.ecolmodel.2005.03.026"}
+  species: []
+  relevance: indirect
+  relevance_note: Reference for MaxEnt.
+  scope: Introduces MaxEnt for presence-only distribution modelling.
+  methods: Method paper with comparison against GARP.
+  limitations: Presence-background; output is relative suitability.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: maxent
+      topic: methods
+      evidence: context
+      title: MaxEnt models presence against background
+      text: >-
+        Introduces maximum entropy modelling for presence-only data, contrasting presences with background
+        points.
+      compare: >-
+        We have presence and pseudo-absence for every cell and need calibrated probabilities for deviance, so
+        MaxEnt is listed but not used.
+      figures: [framework]
+
+- id: elith2008
+  short: Elith et al. 2008
+  authors: Elith, J., Leathwick, J.R. & Hastie, T.
+  year: 2008
+  title: A working guide to boosted regression trees
+  journal: Journal of Animal Ecology 77, 802–813
+  doi: 10.1111/j.1365-2656.2008.01390.x
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.1365-2656.2008.01390.x"}
+  species: []
+  relevance: indirect
+  relevance_note: Reference for boosted trees (our HGB and LightGBM).
+  scope: Practical guide to fitting and tuning boosted regression trees in ecology.
+  methods: Tutorial with a freshwater fish example.
+  limitations: One case study.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: brt
+      topic: methods
+      evidence: context
+      title: Boosted trees fit non-linear responses and interactions
+      text: >-
+        Explains boosted regression trees for ecology: they fit non-linear responses and interactions, and
+        need learning rate, tree complexity and number of trees chosen together.
+      compare: HistGradientBoosting and LightGBM are our main models.
+      figures: [framework]
+
+- id: breiman2001
+  short: Breiman 2001
+  authors: Breiman, L.
+  year: 2001
+  title: Random Forests
+  journal: Machine Learning 45, 5–32
+  doi: 10.1023/A:1010933404324
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1023/A:1010933404324"}
+  species: []
+  relevance: indirect
+  relevance_note: Reference for random forests.
+  scope: Introduces random forests.
+  methods: Method paper.
+  limitations: Not ecological.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: rf
+      topic: methods
+      evidence: context
+      title: Random forests average many decorrelated trees
+      text: >-
+        Random forests grow many trees on bootstrap samples with a random subset of predictors at each split
+        and average them.
+      compare: random_forest and random_forest_per_species runs.
+      figures: [framework]
+
+- id: cutler2007
+  short: Cutler et al. 2007
+  authors: Cutler, D.R., Edwards, T.C., Beard, K.H. et al.
+  year: 2007
+  title: Random forests for classification in ecology
+  journal: Ecology 88, 2783–2792
+  doi: 10.1890/07-0539.1
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1890/07-0539.1"}
+  species: []
+  relevance: indirect
+  relevance_note: Random forests in ecology.
+  scope: Applies random forests to ecological classification problems, including species presence.
+  methods: Comparison with other classifiers on ecological data.
+  limitations: Classification accuracy, not calibrated probabilities.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: rf-ecology
+      topic: methods
+      evidence: context
+      title: Random forests classify ecological data accurately
+      text: >-
+        Random forests gave high classification accuracy on ecological data compared with other common
+        classifiers, and their variable importance helps interpretation.
+      compare: Our forests are scored on deviance, which also needs calibration.
+      figures: [framework]
+
+- id: thuiller2009
+  short: Thuiller et al. 2009
+  authors: Thuiller, W., Lafourcade, B., Engler, R. & Araújo, M.B.
+  year: 2009
+  title: BIOMOD – a platform for ensemble forecasting of species distributions
+  journal: Ecography 32, 369–373
+  doi: 10.1111/j.1600-0587.2008.05742.x
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.1600-0587.2008.05742.x"}
+  species: []
+  relevance: indirect
+  relevance_note: Ensemble SDMs; biomod2 is used in the organisers' training.
+  scope: Software platform that fits several SDM algorithms and combines them.
+  methods: Software paper.
+  limitations: Static, presence/pseudo-absence workflow.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: ensemble
+      topic: methods
+      evidence: context
+      title: Fit several algorithms and combine them
+      text: BIOMOD fits several modelling techniques to the same data and combines their projections into an ensemble.
+      compare: forecast/blend.py combines our runs, with weights fitted on earlier years only.
+      figures: [framework]
+
+- id: mackenzie2003
+  short: MacKenzie et al. 2003
+  authors: MacKenzie, D.I., Nichols, J.D., Hines, J.E., Knutson, M.G. & Franklin, A.B.
+  year: 2003
+  title: Estimating site occupancy, colonization, and local extinction when a species is detected imperfectly
+  journal: Ecology 84, 2200–2207
+  doi: 10.1890/02-3090
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1890/02-3090"}
+  species: []
+  relevance: indirect
+  relevance_note: Persistence and colonization, separated from detection.
+  scope: Dynamic occupancy models with colonization, local extinction and imperfect detection.
+  methods: Likelihood model for repeated surveys over seasons.
+  limitations: Needs repeat visits within a season, which NBN records lack.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: occupancy-dynamics
+      topic: population
+      evidence: context
+      title: Occupancy changes through colonization and extinction, seen through detection
+      text: >-
+        Occupancy in one season depends on occupancy in the previous season through colonization and local
+        extinction, and a species can be present but undetected.
+      compare: >-
+        Our history features stand in for persistence; detection features stand in for the chance a present
+        species is recorded. P1-1 tests how much of the history signal is the observer.
+      figures: [framework, features]
+
+- id: ogle2015
+  short: Ogle et al. 2015
+  authors: Ogle, K., Barber, J.J., Barron-Gafford, G.A. et al.
+  year: 2015
+  title: Quantifying ecological memory in plant and ecosystem processes
+  journal: Ecology Letters 18, 221–235
+  doi: 10.1111/ele.12399
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/ele.12399"}
+  species: []
+  relevance: indirect
+  relevance_note: Lagged and cumulative effects of the environment.
+  scope: A framework for estimating how past conditions (antecedent effects) shape current responses.
+  methods: Stochastic antecedent models in a Bayesian framework.
+  limitations: Plants and ecosystems, not animals.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: memory
+      topic: climate
+      evidence: mechanism
+      title: Responses depend on several past years, not only the last one
+      text: >-
+        Current ecological responses can depend on environmental conditions over many past periods, with
+        weights that can be estimated from data.
+      compare: Basis for P1-2, lagged and cumulative climate for newt, adder, Jersey tiger and pipistrelle.
+      figures: [framework, features]
+
+- id: dormann2007
+  short: Dormann et al. 2007
+  authors: Dormann, C.F., McPherson, J.M., Araújo, M.B. et al.
+  year: 2007
+  title: "Methods to account for spatial autocorrelation in the analysis of species distributional data: a review"
+  journal: Ecography 30, 609–628
+  doi: 10.1111/j.2007.0906-7590.05171.x
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.2007.0906-7590.05171.x"}
+  species: []
+  relevance: indirect
+  relevance_note: Spatial autocorrelation in distribution data.
+  scope: Review of methods that account for spatial autocorrelation in species distribution analyses.
+  methods: Review with simulated data.
+  limitations: Inference on coefficients rather than forecasting.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: sac
+      topic: methods
+      evidence: context
+      title: Spatial autocorrelation must be handled, not ignored
+      text: >-
+        Reviews methods for spatially autocorrelated species data, including autocovariates built from
+        neighbouring observations, and shows that ignoring autocorrelation can bias results.
+      compare: >-
+        nbr and range are autocovariates of this kind. Coordinates (loc) are checked separately for
+        memorising places (P0-4).
+      figures: [framework, features]
+
+- id: rapacciuolo2014
+  short: Rapacciuolo et al. 2014
+  authors: Rapacciuolo, G., Roy, D.B., Gillings, S. & Purvis, A.
+  year: 2014
+  title: "Temporal validation plots: quantifying how well correlative species distribution models predict species' range changes over time"
+  journal: Methods in Ecology and Evolution 5, 407–420
+  doi: 10.1111/2041-210X.12181
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/2041-210X.12181"}
+    - {label: SPHERE-PPL training, url: "https://sphere-ppl.org/VBD-Hub-Training/resources/biodiversity-modelling.html"}
+  species: []
+  relevance: indirect
+  relevance_note: Validating models on later time periods; cited by the organisers' SDM training.
+  scope: A method to test whether SDMs predict changes in range over time, not only the range at one time.
+  methods: Temporal validation plots comparing predicted and observed change between periods.
+  limitations: Two-period atlas comparison rather than yearly forecasts.
+  read_note: Metadata checked on Crossref; recommended in the organisers' training handout.
+  points:
+    - id: temporal-validation
+      topic: methods
+      evidence: context
+      title: Validate on a later period, not only by discrimination
+      text: >-
+        Proposes temporal validation plots to measure how well a model fitted on one period predicts range
+        change in a later one, which single-period discrimination measures do not capture.
+      compare: Our yearly backtest is a temporal validation; persistence is the baseline for change.
+      figures: [framework, scoring]
+
+- id: valavi2022
+  short: Valavi et al. 2022
+  authors: Valavi, R., Guillera-Arroita, G., Lahoz-Monfort, J.J. & Elith, J.
+  year: 2022
+  title: "Predictive performance of presence-only species distribution models: a benchmark study with reproducible code"
+  journal: Ecological Monographs 92, e01486
+  doi: 10.1002/ecm.1486
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1002/ecm.1486"}
+  species: []
+  relevance: indirect
+  relevance_note: Benchmark of SDM algorithms.
+  scope: Compares many presence-only SDM methods on a standard benchmark of species and regions.
+  methods: Benchmark with independent presence-absence evaluation data.
+  limitations: Presence-only data and static distributions.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: benchmark
+      topic: methods
+      evidence: context
+      title: Tuned methods and ensembles beat defaults
+      text: >-
+        Across a large benchmark, well-tuned methods and ensembles performed best; default settings were often
+        not optimal.
+      compare: forecast/tune.py tunes on the search years and keeps the result only if it wins on the holdout.
+      figures: [framework]
