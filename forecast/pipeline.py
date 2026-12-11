@@ -82,11 +82,57 @@ def prepare(cfg: dict, groups: list[str] | None = None) -> list[Panel]:
         pc = Precomputed(ds, cap=f["params"]["years_since_cap"], extra_dir=cfg.get("extra_data_dir"))
         use = groups or list(dict.fromkeys([*f["groups"], *(g for sp in species for g in species_groups(cfg, sp))]))
         X, y, meta = build_panel(pc, species, years, use, f["params"])
+        if cfg["model"].get("detection"):
+            meta["surveyed"] = surveyed_labels(pc, meta, y)
         columns = {sp: columns_for_groups(X.columns, groups or species_groups(cfg, sp), cfg) for sp in species}
         columns[POOLED] = columns_for_groups(X.columns, groups or f["groups"], cfg)
         union = [c for c in X.columns if any(c in v for v in columns.values())]
         panels.append(Panel(res, species, X[union], y, meta, ds.cells, columns))
     return panels
+
+
+def surveyed_labels(pc, meta: pd.DataFrame, y: np.ndarray) -> np.ndarray:
+    """1 where the species' taxon group (e.g. bats for pipistrelle) has any NBN record in the
+    cell that year, else 0; NaN where unknown (outside GB, or years the download does not cover).
+    A record of the species itself also counts (it may lack the 1 km grid reference the
+    taxon counts need)."""
+    from .features import TAXON_GROUP
+
+    pos = pd.Series(np.arange(len(pc.ds.cells)), index=pc.ds.cells["cell_id"].to_numpy())
+    cell = pos.reindex(meta["cell_id"].to_numpy()).to_numpy()
+    out = np.full(len(meta), np.nan)
+    for sp, idx in meta.groupby("species", observed=True).indices.items():
+        a = pc.taxon_effort(TAXON_GROUP[str(sp)])
+        yi = np.array([pc.ds.year_index(int(t)) for t in meta["year"].to_numpy()[idx]])
+        ok = (yi >= 0) & (yi < a.shape[1])
+        v = np.full(len(idx), np.nan)
+        v[ok] = a[cell[idx][ok], yi[ok]]
+        out[idx] = np.where(np.isnan(v), np.nan, (v > 0).astype(float))
+    return np.where(y == 1, 1.0, out)
+
+
+class Detection:
+    """P(recorded) = P(taxon group recorded in the cell that year) x P(species recorded | it was).
+
+    The first part is where and when people record this kind of animal; the second is whether
+    the species is there given that someone looked. Both are fitted with the same model and
+    features; only rows with a known surveyed flag train the first part, only surveyed rows
+    the second."""
+
+    def __init__(self, spec, seed):
+        self.a = make_model(spec, seed)
+        self.b = make_model(spec, seed + 1)
+
+    def fit(self, X, y, meta, weight, surveyed):
+        known = ~np.isnan(surveyed)
+        w = None if weight is None else weight[known]
+        self.a.fit(X[known], surveyed[known].astype(int), meta[known], w)
+        s = surveyed == 1
+        self.b.fit(X[s], y[s], meta[s], None if weight is None else weight[s])
+        return self
+
+    def predict(self, X, meta):
+        return self.a.predict(X, meta) * self.b.predict(X, meta)
 
 
 def _train_mask(cfg, meta, y, last_year):
@@ -118,6 +164,11 @@ def fit_predict(cfg, panel: Panel, last_train_year: int, predict_year: int,
         keep = (y == 1) | (rng.random(len(y)) < rate)
         train &= keep
         weight = np.where(y == 1, 1.0, 1.0 / rate)
+    # model.recency_half_life: a training year h years older than the last counts half as much.
+    hl = cfg["model"].get("recency_half_life")
+    if hl:
+        rw = 0.5 ** ((last_train_year - meta["year"].to_numpy()) / float(hl))
+        weight = rw if weight is None else weight * rw
 
     # model.pooled: one model for all species, except those given their own groups in
     # features.per_species, which get their own model. Otherwise one model per species.
@@ -139,8 +190,14 @@ def fit_predict(cfg, panel: Panel, last_train_year: int, predict_year: int,
         if not te.any():
             continue
         Xs = X[panel.columns[POOLED if sp is None else sp]]
-        model = make_model(cfg["model"], cfg["seed"])
-        model.fit(Xs[tr], y[tr], meta[tr], None if weight is None else weight[tr])
+        spec = {k: v for k, v in cfg["model"].items() if k not in ("detection", "recency_half_life")}
+        w = None if weight is None else weight[tr]
+        if cfg["model"].get("detection"):
+            model = Detection(spec, cfg["seed"])
+            model.fit(Xs[tr], y[tr], meta[tr], w, meta["surveyed"].to_numpy()[tr])
+        else:
+            model = make_model(spec, cfg["seed"])
+            model.fit(Xs[tr], y[tr], meta[tr], w)
         imp = getattr(model, "feature_importances", lambda: None)()
         if importances is not None and imp is not None:
             importances.append((sp or f"pooled_{panel.resolution}km", pd.Series(imp, index=Xs.columns)))

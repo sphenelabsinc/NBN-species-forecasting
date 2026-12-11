@@ -185,6 +185,13 @@ Choose groups with `features.groups`, then filter columns with globs in `feature
 
 `python -m forecast select -c configs/select_hgb.yaml` chooses those lists: a greedy add/drop search over feature groups per species, scored on backtest years 2021–2023, then checked on 2024–2025, which the search does not see. It writes `outputs/selection/<run_name>/` and a run config (`configs/hgb_selected.yaml`). `configs/select_hgb_mixed.yaml` also lets each species choose, on 2021–2023, between its own model and a pooled one. The method, its safeguards against fitting noise and the candidate groups are in [docs/feature_selection.md](docs/feature_selection.md).
 
+## Tuning, averaging and calibration
+
+- `python -m forecast tune -c configs/tune_hgb.yaml`: random search over model settings, chosen on 2021–2023, checked on 2024–2025 (`forecast/tune.py`).
+- `python -m forecast blend -c configs/blend_all.yaml`: per-species weighted average of finished runs, optionally calibrated; each year's weights are fitted on the three years before it (`forecast/blend.py`). The output is an ordinary run folder with scores and submission files.
+- Model options: `model.recency_half_life` (weight recent training years more) and `model.detection: taxeff` (P(taxon group recorded) × P(species recorded | group recorded)).
+- `code/improve_models.sh` runs everything; results and what did not help are in `docs/model_improvements.md`.
+
 ## Overriding config values
 
 Any value can be overridden from the command line:

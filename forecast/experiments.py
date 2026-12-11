@@ -28,7 +28,10 @@ NOT_GROUPS = {"species"}          # one-hot species id: part of every pooled mod
 
 def model_label(model: dict) -> str:
     """Model name plus its non-default params, so runs with different settings stay apart."""
-    params = model.get("params") or {}
+    params = dict(model.get("params") or {})
+    for opt in ("recency_half_life", "detection"):           # model options that change the fit
+        if model.get(opt):
+            params[opt] = model[opt]
     return model["name"] + (" " + json.dumps(params, sort_keys=True, separators=(",", ":")) if params else "")
 
 
