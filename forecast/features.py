@@ -454,6 +454,42 @@ def trend(pc, s, t, params):
     return {"trend__year": np.full(len(pc.ds.cells), t, np.float32)}
 
 
+@feature_group("rrate")
+def rrate(pc, s, t, params):
+    """Reporting rate: how often the species was recorded when anyone recorded in the cell. History
+    alone mixes a population that persists with recorders who keep coming back; dividing by effort
+    separates them. NaN where none of the nine species was recorded in the window."""
+    i = pc.ds.year_index(t)
+    if "visited_cs" not in pc._extras:                      # years with any record of the nine species
+        visited = (pc.effort > 0).astype(np.int32)
+        pc._extras["visited_cs"] = np.concatenate([np.zeros((len(visited), 1), np.int32), visited.cumsum(1)], axis=1)
+    out = {}
+    with np.errstate(invalid="ignore", divide="ignore"):
+        for w in params["windows"]:
+            visits = pc.window(pc._extras["visited_cs"], i, w)
+            out[f"rrate__years_{w}y"] = np.where(visits > 0, pc.window(pc.occ_cs[s], i, w) / visits, np.nan)
+            recs = pc.window(pc.eff_cs, i, w)
+            out[f"rrate__records_{w}y"] = np.where(recs > 0, pc.window(pc.cnt_cs[s], i, w) / recs, np.nan)
+    return out
+
+
+@feature_group("climlag")
+def climlag(pc, s, t, params):
+    """Lagged and cumulative climate (ecological memory): the year before last, the mean of the last
+    3 years, and the extremes of the last 3 years (most frost days, driest, hottest and coldest year).
+    Uses env files up to t-1 only, like `climate`."""
+    e = t - 1
+    out = {}
+    for c in CLIMATE:
+        out[f"climlag__{c}_lag2"] = pc.env_mean(e - 1, e - 1, c)
+        out[f"climlag__{c}_mean3"] = pc.env_mean(e - 2, e, c)
+    yrs = [y for y in range(e - 2, e + 1) if y in pc.ds.env]
+    for c, how in (("groundfrost", "max"), ("rainfall", "min"), ("tasmax", "max"), ("tasmin", "min")):
+        a = np.stack([pc.ds.env[y][c].to_numpy() for y in yrs]) if yrs else np.full((1, len(pc.ds.cells)), np.nan)
+        out[f"climlag__{c}_{how}3"] = getattr(np, how)(a, axis=0)
+    return out
+
+
 @feature_group("species")
 def species(pc, s, t, params):
     n = len(pc.ds.cells)

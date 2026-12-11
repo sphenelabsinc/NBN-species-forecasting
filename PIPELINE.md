@@ -165,10 +165,12 @@ Feature groups live in `forecast/features.py`, and each column is named `<group>
 | `rivers` | Kilometres of river in the cell (OS Open Rivers). Needs `extra_data/` |
 | `range` | Distance to the nearest cell recorded in the last 1, 3, 5 years; share of cells within 15 / 30 km recorded |
 | `climchg` | Climate anomaly (last year against the 10 before) and 5-year trend, per climate layer |
+| `climlag` | Lagged and cumulative climate: the year before last, the 3-year mean, and the 3-year extremes (most frost days, driest, hottest, coldest year) |
 | `lucchg` | Change in anthropogenic land use over 5 and 10 years |
 | `coast` | Sea neighbours and distance to the coast |
 | `recorders` | Distinct recorders and datasets per cell (contest raw records). Needs `extra_data/` |
 | `trend` | The label year |
+| `rrate` | Reporting rate: years and records of the species as a share of years and records of all nine species in the cell, over 3, 5 and 10 years (NaN where nothing was recorded) |
 | `landcover` | Share of the cell that is woodland, surface water, foreshore, urban, greenspace or national park; number of ponds (OS Open Zoomstack). Needs `extra_data/` |
 | `access` | Road length, all roads and major roads (OS Open Zoomstack); residents in 2021 (UKCEH). Needs `extra_data/` |
 | `protected` | Share of the cell inside an SSSI (England, Scotland, Wales). Needs `extra_data/` |
