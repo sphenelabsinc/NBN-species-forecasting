@@ -23,5 +23,10 @@ $PY -m forecast evaluate -c $C --groups $L1 --groups $L2 --groups $L3 --groups $
 # P0-2: leave one group out of the full set (--neighbours also adds each candidate group not in it).
 $PY -m forecast evaluate -c $C --groups $L7 --neighbours
 
+# Remove one block (dashboard: Features › ablation design): the full set without each ladder block.
+NOH=${L7/hist+/}                                                      # w/o History
+$PY -m forecast evaluate -c $C --groups $NOH --groups ${L7/+nbr+range/} --groups ${L7/+region+trend+climchg/} \
+  --groups ${L7/+effort+taxeff+recorders+access/} --groups ${L7/+$ENV/} --groups ${L7/+loc/} --groups $L6
+
 # P1-1 / P1-2: reporting rate and lagged climate, on the full set and on history alone.
 $PY -m forecast evaluate -c $C --groups $L7+rrate --groups $L7+climlag --groups $L7+rrate+climlag --groups $L1+rrate --groups ${L7/hist+/}+rrate
