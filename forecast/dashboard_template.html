@@ -351,6 +351,10 @@ a:hover { text-decoration: underline; }
 .detail dd { margin: 0; font-variant-numeric: tabular-nums; }
 #tip { position: fixed; pointer-events: none; display: none; z-index: 10; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 300px; }
 .tip-title { color: var(--text-2); margin-bottom: 4px; }
+#tip.wide { max-width: 380px; }
+.tip-item { padding: 4px 0; border-top: 1px solid var(--border); }
+.tip-item code { display: block; font-weight: 650; color: var(--text); font-size: 12px; }
+.tip-item div { color: var(--text-2); font-size: 11.5px; margin-top: 1px; }
 .tip-row { display: flex; align-items: center; gap: 6px; }
 .tip-key { width: 12px; height: 2px; border-radius: 1px; flex: none; }
 .tip-row strong { font-variant-numeric: tabular-nums; }
@@ -381,7 +385,16 @@ a:hover { text-decoration: underline; }
 .fw-row { display: grid; gap: 8px; }
 .fw-tile { background: var(--wash); border-radius: 8px; padding: 8px 10px; text-align: center; font-size: 12px; color: var(--text-2); }
 .fw-tile b { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
+.fw-tile.has-tip { cursor: help; box-shadow: inset 0 -2px 0 var(--axis); }
 .fw-tile.dirt { border-top: 3px solid var(--c); }
+.chip.sm { font-size: 10.5px; padding: 0 6px; font-weight: 500; }
+.mt-refs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.fw-basis { margin-top: 8px; font-size: 12px; color: var(--text-2); text-align: left; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.fw-sub-toggle { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--s1); background: none; border: 0; cursor: pointer; margin-top: 6px; padding: 2px 4px; }
+.fw-sub-toggle:hover { text-decoration: underline; }
+.fw-sub { margin-top: 8px; text-align: left; cursor: default; border-top: 1px solid var(--border); padding-top: 8px; }
+.fw-sub-scroll svg { max-width: 640px; margin: 0 auto; }
+.fw-sub .detail { margin-top: 8px; }
 .fw-tile.dirt b { color: var(--c); }
 .fw-tile.mt { text-align: left; color: var(--text); font-size: 12px; }
 .fw-tile.mt .ic { font-weight: 700; }
@@ -419,7 +432,6 @@ table.fe-t td code { font-size: 11px; }
 .hub .dir, .hub .hub-c { position: relative; z-index: 1; }
 .dir { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--c); border-radius: 10px; padding: 10px 12px; }
 .dir h3 { margin: 0; font-size: 15px; color: var(--c); display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.dir .zh { font-size: 12.5px; color: var(--text-2); font-weight: 500; }
 .dir .prog { font-size: 12px; font-weight: 650; color: var(--text); white-space: nowrap; }
 .dir .q { font-size: 12px; color: var(--text-2); margin: 2px 0 6px; }
 .dir ul { list-style: none; padding: 0; margin: 0; }
@@ -439,10 +451,13 @@ table.fe-t td code { font-size: 11px; }
 .badge.p0 { color: var(--bad); border-color: currentColor; } .badge.p1 { color: var(--s2); border-color: currentColor; }
 .badge.p2 { color: var(--s1); border-color: currentColor; } .badge.p3 { color: var(--muted); }
 .badge.ext { color: var(--s7); border-style: dashed; border-color: currentColor; }
-.dbar { position: relative; width: 120px; height: 14px; display: inline-block; vertical-align: middle; }
-.dbar::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
-.dbar i { position: absolute; top: 2px; height: 10px; border-radius: 2px; }
-.dval { font-variant-numeric: tabular-nums; font-size: 12px; margin-left: 6px; }
+table.abm th.blk-h { text-align: center; font-size: 11.5px; white-space: normal; }
+table.abm td.blk { padding: 3px 3px; min-width: 62px; }
+table.abm td.blk div { border-radius: 6px; text-align: center; padding: 6px 0; font-size: 12px; font-weight: 600; }
+table.abm td.blk .on { color: #fff; }
+table.abm td.blk .off { background: var(--wash); color: var(--muted); }
+table.abm td.abm-l { font-weight: 600; white-space: nowrap; }
+table.abm td.abm-best { color: var(--good); font-weight: 700; }
 td.heat { text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; }
 td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vertical-align: 1px; }
 .gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
@@ -473,7 +488,7 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
 </header>
 
 <div class="filters">
-  <label data-tabs="data predictors features scoring results experiments">Species <select id="f-species"></select></label>
+  <label data-tabs="data predictors scoring results experiments">Species <select id="f-species"></select></label>
   <label data-tabs="data">Resolution <select id="f-res">
     <option value="5">5 km</option>
     <option value="10">10 km</option>
@@ -506,13 +521,6 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
         <div class="card fw-detail" id="fw-detail"></div>
       </div>
     </div>
-    <div class="card pipe" id="fig-pipeline" style="margin-top:16px">
-      <h2>Data paths: 5 km and 10 km</h2>
-      <p class="note">Left to right: records become cells, cells get features, a model is backtested and then forecasts 2026. Osprey and Adder take the 10 km path. Click a step for details.</p>
-      <div id="pipe-svg"></div>
-      <div class="lit" data-fig="pipeline"></div>
-    </div>
-    <div class="card detail" id="pipe-detail" style="margin-top:16px"></div>
   </section>
 
   <!-- ============================================================ 1 Data -->
@@ -796,7 +804,8 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
     </div>
     <div style="margin-top:16px">
       <div class="card" id="fig-fe-ladder"><h2 id="t-fe-ladder"></h2>
-        <p class="note">Feature blocks added one at a time, starting from the Historical baseline (history only). Bars show the change in mean deviance from the step before: green to the right is better, red to the left is worse. Search years chose nothing here, but the holdout column is the one to trust if the two disagree.</p>
+        <p class="note">Each row is a model retrained and backtested on its own with the blocks marked ✓; × marks a removed block. Loss is mean binomial deviance per year (lower is better). <b>Remove one block</b> shows what each block adds on top of all the others; <b>Add blocks</b> builds up from the Historical baseline. Trust the holdout column when the two disagree. The best holdout row is green.</p>
+        <div class="ctl"><label>Species <select id="fe-species"></select></label><div class="seg" id="fe-mode"></div></div>
         <div class="tablewrap" id="fe-ladder"></div></div>
       <div class="card" id="fig-fe-loo" style="margin-top:16px"><h2>Independent contribution: leave one group out</h2>
         <p class="note">How much mean deviance rises (%) when one group is dropped from the full set. Green: the group helps that species; red: the model is better without it. Dashed <span class="badge ext">external</span> groups come from extra_data/. ● marks groups the submitted per-species run uses.</p>
@@ -967,7 +976,7 @@ function rampCss(kind) { const p = RAMPS[kind || "seq"]; return `linear-gradient
 
 const tip = $("#tip");
 function showTip(ev, title, rows) {
-  tip.replaceChildren();
+  tip.replaceChildren(); tip.classList.remove("wide");
   if (title) tip.appendChild(el("div", { className: "tip-title", textContent: title }));
   for (const r of rows) {
     const row = el("div", { className: "tip-row" });
@@ -982,7 +991,19 @@ function showTip(ev, title, rows) {
   if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
   tip.style.left = `${Math.max(8, x)}px`; tip.style.top = `${Math.max(8, y)}px`;
 }
-function hideTip() { tip.style.display = "none"; }
+// A list tooltip: each item's name on its own line, its description below in muted text.
+function showListTip(ev, title, items) {
+  tip.replaceChildren(el("div", { className: "tip-title", textContent: title }),
+    ...items.map(([name, desc]) => el("div", { className: "tip-item" }, el("code", { textContent: name }), el("div", { textContent: desc }))));
+  tip.classList.add("wide");
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 14;
+  tip.style.left = `${Math.max(8, x)}px`; tip.style.top = `${Math.max(8, y)}px`;
+}
+function hideTip() { tip.classList.remove("wide"); tip.style.display = "none"; }
 
 function marker(parent, shape, x, y, r, fill) {
   const ring = css("--surface");
@@ -1319,7 +1340,7 @@ const state = {
   predGrid: "5", predRec: false, predRecYear: Y1, litQuery: "", litOpen: new Set(),
   precMax: 5000, precMode: "share", cap: 100, effScope: "target", effFrom: 1990, dsMode: "count",
   expModel: null, expYears: "search", expSet: null, expFor: null,
-  fwNode: "features", feItem: null, feYears: "all",
+  fwNode: "features", fwPaths: false, feItem: null, feYears: "all", feMode: "remove",
 };
 const runs = D.runs;
 const baseRun = runs.find((r) => r.baseline);
@@ -2381,24 +2402,26 @@ const PIPE = (() => {
 })();
 const TAB_NAMES = { pipeline: "Pipeline", data: "Data", predictors: "Predictors", features: "Features", scoring: "Scoring", results: "Results", experiments: "Experiments", literature: "Literature", sources: "Sources" };
 
-function renderPipeline() {
-  renderFramework();
-  const W = 1240, H = 300, nw = 132, nh = 58, gap = (W - 24 - nw) / 7;
-  const laneY = { 5: 70, 10: 200 }, srcY = (laneY[5] + laneY[10]) / 2;
+function renderPipeline() { renderFramework(); }
+// The 5 km / 10 km data paths, drawn inside step 1 of the framework when it is expanded.
+function renderLanes() {
+  const W = 640, nw = 250, nh = 46, gap = 60, srcW = 220, srcX = (W - srcW) / 2, srcY = 6, top = 116;
+  const laneX = { 5: 40, 10: 350 }, rows = Math.max(...PIPE.nodes.map((n) => n.col));
+  const H = top + (rows - 1) * gap + nh + 16;
   const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Forecast pipeline" });
-  const X = (c) => 12 + c * gap, Y = (n) => n.lane ? laneY[n.lane] : srcY;
+  const X = (n) => n.lane ? laneX[n.lane] : srcX, Y = (n) => n.lane ? top + (n.col - 1) * gap : srcY, NW = (n) => n.lane ? nw : srcW;
   const defs = sv("defs", {}, svg);
   const mk = sv("marker", { id: "arr", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
   sv("path", { d: "M0,0L8,4L0,8Z", fill: css("--axis") }, mk);
   for (const lane of PIPE.lanes) {
-    const y = laneY[lane.id];
-    sv("rect", { x: X(1) - 10, y: y - 30, width: X(7) + nw - X(1) + 20, height: nh + 42, rx: 12, fill: "none", stroke: css(lane.color), "stroke-opacity": 0.45, "stroke-dasharray": lane.pending ? "6 5" : "none" }, svg);
-    txt(svg, X(1) - 2, y - 14, lane.label, { fill: css("--text-2"), "font-size": 12, "font-weight": 600 });
+    const x = laneX[lane.id];
+    sv("rect", { x: x - 10, y: top - 30, width: nw + 20, height: (rows - 1) * gap + nh + 40, rx: 12, fill: "none", stroke: css(lane.color), "stroke-opacity": 0.45, "stroke-dasharray": lane.pending ? "6 5" : "none" }, svg);
+    txt(svg, x - 2, top - 12, lane.label, { fill: css("--text-2"), "font-size": 12, "font-weight": 600 });
   }
   const byId = Object.fromEntries(PIPE.nodes.map((n) => [n.id, n]));
   const edge = (a, b) => {
-    const x1 = X(a.col) + nw, y1 = Y(a) + nh / 2, x2 = X(b.col) - 3, y2 = Y(b) + nh / 2;
-    const d = y1 === y2 ? `M${x1},${y1}H${x2}` : `M${x1},${y1}C${x1 + 30},${y1} ${x2 - 30},${y2} ${x2},${y2}`;
+    const x1 = X(a) + NW(a) / 2, y1 = Y(a) + nh, x2 = X(b) + NW(b) / 2, y2 = Y(b) - 3;
+    const d = x1 === x2 ? `M${x1},${y1}V${y2}` : `M${x1},${y1}C${x1},${y1 + 40} ${x2},${y2 - 40} ${x2},${y2}`;
     sv("path", { d, fill: "none", stroke: css("--axis"), "stroke-width": 1.5, "marker-end": "url(#arr)" }, svg);
   };
   edge(byId.download, byId.proc5); edge(byId.download, byId.proc10);
@@ -2410,11 +2433,11 @@ function renderPipeline() {
     const lane = PIPE.lanes.find((l) => l.id === n.lane);
     const g = sv("g", { class: "node", tabindex: 0, role: "button", "aria-label": `${n.title}: ${n.sub}` }, svg);
     const sel = state.pipeNode === n.id;
-    sv("rect", { x: X(n.col), y: Y(n), width: nw, height: nh, rx: 8, fill: sel ? css("--wash") : css("--surface"), stroke: sel ? css("--text") : css("--border").startsWith("rgba") ? css("--axis") : css("--border"), "stroke-width": sel ? 2 : 1.2, "stroke-dasharray": lane && lane.pending ? "5 4" : "none" }, g);
-    if (lane) sv("rect", { x: X(n.col), y: Y(n) + 8, width: 3, height: nh - 16, rx: 1.5, fill: css(lane.color) }, g);
-    txt(g, X(n.col) + 12, Y(n) + 24, n.title, { fill: css("--text"), "font-size": 13, "font-weight": 650 });
-    txt(g, X(n.col) + 12, Y(n) + 42, n.sub, { fill: css("--text-2"), "font-size": 11.5 });
-    const pick = () => { state.pipeNode = n.id; renderPipeline(); };
+    sv("rect", { x: X(n), y: Y(n), width: NW(n), height: nh, rx: 8, fill: sel ? css("--wash") : css("--surface"), stroke: sel ? css("--text") : css("--border").startsWith("rgba") ? css("--axis") : css("--border"), "stroke-width": sel ? 2 : 1.2, "stroke-dasharray": lane && lane.pending ? "5 4" : "none" }, g);
+    if (lane) sv("rect", { x: X(n), y: Y(n) + 8, width: 3, height: nh - 16, rx: 1.5, fill: css(lane.color) }, g);
+    txt(g, X(n) + 12, Y(n) + 20, n.title, { fill: css("--text"), "font-size": 13, "font-weight": 650 });
+    txt(g, X(n) + 12, Y(n) + 36, n.sub, { fill: css("--text-2"), "font-size": 11.5 });
+    const pick = () => { state.pipeNode = n.id; renderLanes(); };
     g.addEventListener("click", pick);
     g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
   }
@@ -2459,6 +2482,21 @@ const FW_LABEL = { done: "Done", partial: "Partial", running: "Running", planned
 const fwBadge = (st) => el("span", { className: `fwst st-${st}`, textContent: `${FW_ICON[st] || ""} ${FW_LABEL[st] || st}` });
 const fwDone = (d) => ({ n: d.items.length, done: d.items.filter((it) => it.status === "done").length });
 
+// Where a paper lives: its DOI, or the first link when it has none (e.g. conference proceedings).
+function litHref(e) {
+  if (e.doi) return { url: `https://doi.org/${e.doi}`, text: `doi:${e.doi}` };
+  const l = (e.links || [])[0];
+  return l ? { url: l.url, text: l.label } : null;
+}
+// A short citation inside a clickable box: opens the Literature summary without selecting the box.
+function citeChip(id) {
+  const e = LIT_ID[id];
+  if (!e) return null;
+  const lk = litHref(e);
+  const a = el("a", { className: "chip sm", href: `#literature/${id}`, textContent: e.short, title: `${e.title}${lk ? `\n${lk.text}` : ""}` });
+  a.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); jump({ tab: "literature" }, { lit: id }, a); });
+  return a;
+}
 // Literature chips: the short citation opens the Literature summary; the DOI opens the paper.
 function refChips(refs) {
   const box = el("div", { className: "refs" });
@@ -2468,7 +2506,8 @@ function refChips(refs) {
     const a = el("a", { className: "chip", href: `#literature/${id}`, textContent: e.short, title: `${e.title}\nOpen the Literature summary` });
     a.addEventListener("click", (ev) => { ev.preventDefault(); jump({ tab: "literature" }, { lit: id }, a); });
     const r = el("span", { className: "ref" }, a);
-    if (e.doi) r.appendChild(el("a", { className: "doi", href: `https://doi.org/${e.doi}`, target: "_blank", rel: "noopener", textContent: `doi:${e.doi} ↗` }));
+    const lk = litHref(e);
+    if (lk) r.appendChild(el("a", { className: "doi", href: lk.url, target: "_blank", rel: "noopener", textContent: `${lk.text} ↗` }));
     box.appendChild(r);
   }
   return box;
@@ -2490,33 +2529,59 @@ function renderFramework() {
     if (k) nodes.push(el("div", { className: "fw-arrow", "aria-hidden": "true", textContent: "↓" }));
     if (st.kind === "inputs") {
       nodes.push(el("div", { className: "fw-row", style: `grid-template-columns: repeat(${st.tiles.length}, minmax(0, 1fr))` },
-        ...st.tiles.map((t) => el("div", { className: "fw-tile" }, el("b", { textContent: `${FW_ICON[t.status]} ${t.title}` }), el("span", { textContent: t.sub })))));
+        ...st.tiles.map((t) => {
+          const tile = el("div", { className: `fw-tile${t.items ? " has-tip" : ""}` }, el("b", { textContent: `${FW_ICON[t.status]} ${t.title}` }), el("span", { textContent: t.sub }));
+          if (t.items) {
+            tile.addEventListener("pointermove", (ev) => showListTip(ev, `${t.title}: ${t.items.length} files`, t.items));
+            tile.addEventListener("pointerleave", hideTip);
+          }
+          return tile;
+        })));
       return;
     }
-    const box = el("div", { className: `fw-step${st.kind === "rule" ? " fw-rule" : ""}${state.fwNode === st.id ? " on" : ""}`, tabindex: 0, role: "button", "aria-label": st.title });
+    const box = el("div", { className: `fw-step${st.kind === "rule" ? " fw-rule" : ""}${state.fwNode === st.id ? " on" : ""}`, tabIndex: 0, role: "button", "aria-label": st.title });
     box.append(el("h4", { textContent: st.n != null ? `${st.n}. ${st.title}` : st.title }));
     if (st.sub) box.append(el("div", { className: "sub", textContent: st.sub }));
     box.append(fwBadge(st.status));
     if (st.kind === "directions") {
       box.append(el("div", { className: "fw-row", style: "grid-template-columns: repeat(3, minmax(0, 1fr))" }, ...FW.directions.map((d) => {
         const p = fwDone(d);
-        return el("div", { className: "fw-tile dirt", style: `--c: var(${d.color})` }, el("b", { textContent: d.title }), el("span", { textContent: `${d.zh} · ✓ ${p.done}/${p.n}` }));
+        return el("div", { className: "fw-tile dirt", style: `--c: var(${d.color})` }, el("b", { textContent: d.title }), el("span", { textContent: `✓ ${p.done} of ${p.n} built` }));
       })));
     } else if (st.kind === "models") {
       box.append(el("div", { className: "fw-row", style: "grid-template-columns: repeat(3, minmax(0, 1fr))" }, ...st.tiles.map((t) =>
         el("div", { className: `fw-tile mt st-${t.status}`, title: `${FW_LABEL[t.status]}${t.note ? `: ${t.note}` : ""}` },
-          el("span", { className: "ic", textContent: FW_ICON[t.status] }), " ", el("span", { className: "mt-name", textContent: t.title })))));
+          el("span", { className: "ic", textContent: FW_ICON[t.status] }), " ", el("span", { className: "mt-name", textContent: t.title }),
+          el("div", { className: "mt-refs" }, ...(t.refs || []).map(citeChip))))));
+      if (st.basis) box.append(el("div", { className: "fw-basis" }, el("b", { textContent: "Why these models: " }), ...(st.basis_refs || []).map(citeChip)));
+    }
+    if (st.id === "preprocess") {
+      const tg = el("button", { type: "button", className: "fw-sub-toggle", textContent: `${state.fwPaths ? "▾" : "▸"} Data paths: 5 km and 10 km` });
+      tg.setAttribute("aria-expanded", String(!!state.fwPaths));
+      tg.addEventListener("click", (ev) => { ev.stopPropagation(); state.fwPaths = !state.fwPaths; if (state.fwPaths) state.fwNode = "preprocess"; render(); });
+      box.append(tg);
+      if (state.fwPaths) {
+        const lit = el("div", { className: "lit" });
+        lit.dataset.fig = "pipeline";
+        const sub = el("div", { className: "fw-sub pipe", id: "fig-pipeline" },
+          el("p", { className: "note", textContent: "Top to bottom: records become cells, cells get features, a model is backtested and then forecasts 2026. Osprey and Adder take the 10 km path. Click a node for details." }),
+          el("div", { className: "fw-sub-scroll" }, el("div", { id: "pipe-svg" })),
+          el("div", { className: "card detail", id: "pipe-detail" }), lit);
+        for (const t of ["click", "keydown"]) sub.addEventListener(t, (ev) => ev.stopPropagation());
+        box.append(sub);
+      }
     }
     if (st.loop_to) {
       const to = FW.steps.find((x) => x.id === st.loop_to);
       box.append(el("div", { className: "fw-loop", textContent: `↺ iterate: back to step ${to ? to.n : "?"} when evaluation shows a gap` }));
     }
-    const pick = () => { state.fwNode = st.id; renderFramework(); };
+    const pick = () => { state.fwNode = st.id; render(); };
     box.addEventListener("click", pick);
     box.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
     nodes.push(box);
   });
   flow.replaceChildren(...nodes);
+  if (state.fwPaths) renderLanes();
 
   // Detail panel for the selected step
   const st = FW.steps.find((s) => s.id === state.fwNode);
@@ -2529,7 +2594,7 @@ function renderFramework() {
   if (st.kind === "directions") {
     for (const d of FW.directions) {
       const p = fwDone(d);
-      det.append(el("p", {}, el("b", { textContent: `${d.title} · ${d.zh}: ` }), `✓ ${p.done} of ${p.n} built. ${d.question}`));
+      det.append(el("p", {}, el("b", { textContent: `${d.title}: ` }), `✓ ${p.done} of ${p.n} built. ${d.question}`));
     }
   }
   if (st.id === "features" || st.id === "models") {
@@ -2564,7 +2629,7 @@ const fePrio = (p) => el("span", { className: `badge ${(p || "").toLowerCase()}`
 function renderFeatures() {
   renderFeHub();
   renderFePrio();
-  renderFeLadder();
+  renderFeMatrix();
   renderFeLoo();
 }
 
@@ -2581,7 +2646,7 @@ function renderFeHub() {
     const ul = el("ul");
     d.items.forEach((it, k) => {
       const key = `${d.id}|${k}`;
-      const li = el("li", { className: state.feItem === key ? "on" : "", tabindex: 0, role: "button", title: it.note || "" },
+      const li = el("li", { className: state.feItem === key ? "on" : "", tabIndex: 0, role: "button", title: it.note || "" },
         el("span", { className: `ic st-${it.status}`, textContent: FW_ICON[it.status] }),
         el("span", { className: "nm" }, it.name, ...(it.groups || []).map((g) => el("code", { textContent: ` ${g}` }))));
       if (it.external) li.append(el("span", { className: "badge ext", textContent: "ext" }));
@@ -2592,7 +2657,7 @@ function renderFeHub() {
       ul.append(li);
     });
     hub.append(el("div", { className: "dir", style: `grid-area: ${d.id}; --c: var(${d.color})` },
-      el("h3", {}, el("span", {}, d.title, " ", el("span", { className: "zh", textContent: d.zh })), el("span", { className: "prog", textContent: `✓ ${p.done}/${p.n}` })),
+      el("h3", {}, el("span", { textContent: d.title }), el("span", { className: "prog", textContent: `✓ ${p.done}/${p.n}` })),
       el("div", { className: "q", textContent: d.question }), ul));
   }
   // Item detail
@@ -2618,7 +2683,7 @@ function renderFeHub() {
 function renderFePrio() {
   const order = { P0: 0, P1: 1, P2: 2, P3: 3 };
   const rows = [...FW.experiments].sort((a, b) => (order[a.priority] - order[b.priority]) || a.id.localeCompare(b.id));
-  const dirName = (id) => { const d = FW.directions.find((x) => x.id === id); return d ? `${d.title} · ${d.zh}` : "All directions"; };
+  const dirName = (id) => { const d = FW.directions.find((x) => x.id === id); return d ? d.title : "All directions"; };
   const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Priority", "Experiment", "Direction", "Hypothesis", "How we test it", "Status", "Literature"].map((h) => el("th", { textContent: h }))));
   for (const e of rows) tb.append(el("tr", {},
     el("td", {}, fePrio(e.priority)), el("td", {}, el("b", { textContent: e.id }), ` ${e.title}`), el("td", { textContent: dirName(e.direction) }),
@@ -2626,45 +2691,56 @@ function renderFePrio() {
   $("#fe-prio").replaceChildren(tb);
 }
 
-// One diverging bar: improvement (lower deviance) to the right in green, worse to the left in red.
-function dbar(delta, scale) {
-  const box = el("span", { style: "white-space: nowrap" });
-  if (delta == null) { box.append(el("span", { className: "dval", textContent: "–" })); return box; }
-  const gain = -delta, w = Math.min(Math.abs(gain) / scale, 1) * 50;
-  const bar = el("span", { className: "dbar" });
-  bar.append(el("i", { style: `${gain >= 0 ? `left:50%` : `right:50%`}; width:${w}%; background:${css(gain >= 0 ? "--good" : "--bad")}` }));
-  box.append(bar, el("span", { className: "dval", textContent: `${delta > 0 ? "+" : ""}${delta.toFixed(2)}%` }));
-  return box;
-}
-
-function renderFeLadder() {
-  const sp = state.species, box = $("#fe-ladder");
-  $("#t-fe-ladder").textContent = `${D.short[sp]}: ablation ladder (${FW.ablation.model}, own model per species)`;
-  const S = X_YEARS.search[0], H = X_YEARS.holdout[0], A = X_YEARS.all[0];
-  const steps = FE_LADDER.map((st) => ({ ...st, s: feScore(st.set, S), h: feScore(st.set, H), a: feScore(st.set, A) }));
-  if (!steps.some((st) => st.a)) {
-    empty(box, `No ladder results for ${D.short[sp]} yet. Run: python -m forecast evaluate -c configs/select_hgb.yaml ${FE_LADDER.map((st) => `--groups ${[...st.set].join("+")}`).join(" ")}`);
-    return;
-  }
-  const rows = steps.map((st, k) => {
-    const prev = k ? steps[k - 1] : null;
-    return { ...st, ds: prev && st.s && prev.s ? pctChange(st.s.mean, prev.s.mean) : null, dh: prev && st.h && prev.h ? pctChange(st.h.mean, prev.h.mean) : null,
-      better: prev && st.a && prev.a ? st.a.years.filter((v, i) => v < prev.a.years[i]).length : null };
+// Ablation design matrix: rows are feature sets, columns the blocks of the ladder (coloured by direction),
+// with each set's mean deviance. "add": the ladder from history only; "remove": the full set and the full
+// set without one block.
+function renderFeMatrix() {
+  const sp = state.species, mode = state.feMode || "remove";
+  fillSelect($("#fe-species"), D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})${isTen(s) ? " · 10 km" : ""}`]), sp);
+  $("#t-fe-ladder").textContent = `${D.short[sp]}: ablation design (${FW.ablation.model}, own model per species)`;
+  $("#fe-mode").replaceChildren(...[["remove", "Remove one block"], ["add", "Add blocks"]].map(([k, lab]) => {
+    const b = el("button", { type: "button", textContent: lab });
+    b.setAttribute("aria-pressed", String(k === mode));
+    b.addEventListener("click", () => { state.feMode = k; renderFeMatrix(); });
+    return b;
+  }));
+  const blocks = (FW.ablation.ladder || []).map((st) => {
+    const d = FW.directions.find((x) => x.id === st.direction);
+    return { name: st.label.replace(/^\+\s*/, ""), groups: st.groups, color: d ? d.color : "--muted" };
   });
-  const scale = Math.max(0.5, ...rows.flatMap((r) => [r.ds, r.dh]).filter((v) => v != null).map(Math.abs));
-  const tb = el("table", { className: "fe-t" }, el("tr", {}, ...["Step", "Adds", `Mean deviance (search)`, "Δ vs step before · search", "Δ vs step before · holdout", `Years better (of ${A.length})`].map((h) => el("th", { textContent: h }))));
-  for (const r of rows) tb.append(el("tr", {},
-    el("td", {}, el("b", { textContent: r.label })), el("td", {}, ...r.add.map((g) => el("code", { textContent: `${g} ` }))),
-    el("td", { textContent: r.s ? fmtN(r.s.mean) : "–" }), el("td", {}, r.ds == null && r === rows[0] ? "baseline" : dbar(r.ds, scale)),
-    el("td", {}, r.dh == null && r === rows[0] ? "baseline" : dbar(r.dh, scale)), el("td", { textContent: r.better == null ? "" : `${r.better} / ${A.length}` })));
-  // Environment only and the full set, against the Historical baseline
-  const hist = steps[0], env = { s: feScore(new Set(FW.ablation.env_only), S), h: feScore(new Set(FW.ablation.env_only), H) }, full = steps[steps.length - 1];
-  const vs = (x, y) => x && y ? pctChange(x.mean, y.mean) : null;
-  tb.append(el("tr", {}, el("td", { colSpan: 6, className: "near-h", textContent: "Against the Historical baseline (history only)" })));
-  for (const [lab, r] of [["Environment only (no history)", env], ["Full set", full]]) tb.append(el("tr", {},
-    el("td", {}, el("b", { textContent: lab })), el("td", { textContent: "" }), el("td", { textContent: r.s ? fmtN(r.s.mean) : "–" }),
-    el("td", {}, dbar(vs(r.s, hist.s), Math.max(scale, Math.abs(vs(r.s, hist.s) || 0)))), el("td", {}, dbar(vs(r.h, hist.h), Math.max(scale, Math.abs(vs(r.h, hist.h) || 0)))), el("td", { textContent: "" })));
+  const setOf = (on) => new Set(blocks.flatMap((b, k) => on[k] ? b.groups : []));
+  const all = blocks.map(() => true);
+  let rows;
+  if (mode === "add") {
+    rows = blocks.map((b, k) => ({ label: k ? `+ ${b.name}` : `${b.name} only`, on: blocks.map((_, j) => j <= k) }));
+    rows.push({ label: "Environment only", on: blocks.map((b) => b.name === "Environment") });
+  } else {
+    rows = [{ label: "Full model", on: all }, ...blocks.map((b, k) => ({ label: `w/o ${b.name}`, on: blocks.map((_, j) => j !== k) }))];
+  }
+  const S = X_YEARS.search[0], H = X_YEARS.holdout[0];
+  for (const r of rows) { const set = setOf(r.on); r.s = feScore(set, S); r.h = feScore(set, H); }
+  const ref = rows[0];
+  const done = rows.filter((r) => r.h);
+  const best = done.length ? done.reduce((a, b) => (b.h.mean < a.h.mean ? b : a)) : null;
+
+  const head = el("tr", {}, el("th", { textContent: "" }), ...blocks.map((b) => el("th", { className: "blk-h", textContent: b.name })),
+    el("th", { className: "num", textContent: `Search ${S[0]}–${S[S.length - 1]}` }), el("th", { className: "num", textContent: `Holdout ${H[0]}–${H[H.length - 1]}` }),
+    el("th", { className: "num", textContent: mode === "add" ? "Δ holdout vs history only" : "Δ holdout vs full" }));
+  const tb = el("table", { className: "abm" }, head);
+  for (const r of rows) {
+    const tr = el("tr", {}, el("td", { className: "abm-l", textContent: r.label }));
+    r.on.forEach((on, k) => tr.append(el("td", { className: "blk" },
+      el("div", { className: on ? "on" : "off", style: on ? `background: ${css(blocks[k].color)}` : "", textContent: on ? "✓" : "×", title: `${blocks[k].name}: ${blocks[k].groups.join(", ")}` }))));
+    const loss = (sc) => el("td", { className: `num${r === best && sc === r.h ? " abm-best" : ""}`, textContent: sc ? fmtN(sc.mean) : "pending" });
+    tr.append(loss(r.s), loss(r.h));
+    const dlt = r !== ref && r.h && ref.h ? pctChange(r.h.mean, ref.h.mean) : null;
+    tr.append(el("td", { className: `num ${dlt == null ? "" : dlt < 0 ? "delta-good" : "delta-bad"}`, textContent: r === ref ? "reference" : dlt == null ? "–" : `${dlt > 0 ? "+" : ""}${dlt.toFixed(1)}%` }));
+    if (!r.h) tr.classList.add("na");
+    tb.append(tr);
+  }
+  const box = $("#fe-ladder");
   box.replaceChildren(tb);
+  if (rows.some((r) => !r.h)) box.append(el("p", { className: "note", textContent: "Pending rows have not been evaluated yet (code/run_ablation.sh); rebuild the dashboard after the run." }));
 }
 
 function renderFeLoo() {
@@ -2757,9 +2833,14 @@ function msMenu(key, label, opts, valuesOf, sortable) {
     pop.appendChild(el("label", { className: "ms-opt" }, cb, el("span", { textContent: l }), el("span", { className: "ms-n", textContent: String(n) })));
   }
   d.appendChild(pop);
+  // Ticking a box re-renders the menu; keep the list where it was scrolled to.
+  pop.addEventListener("scroll", () => { state.litMenuScroll = { key, top: pop.scrollTop }; });
   d.addEventListener("toggle", () => {
-    if (d.open) { for (const o of $$(".ms[open]")) if (o !== d) o.open = false; state.litMenu = key; placeMenus(); }
-    else if (state.litMenu === key) state.litMenu = null;
+    if (d.open) {
+      for (const o of $$(".ms[open]")) if (o !== d) o.open = false;
+      state.litMenu = key; placeMenus();
+      pop.scrollTop = state.litMenuScroll && state.litMenuScroll.key === key ? state.litMenuScroll.top : 0;
+    } else if (state.litMenu === key) state.litMenu = null;
   });
   d.dataset.key = key;
   if (state.litMenu === key) d.open = true;
@@ -3535,7 +3616,7 @@ function render(opts) {
   $("#sub-profile").hidden = state.sub !== "profile";
   $("#sub-bias").hidden = state.sub !== "bias";
   for (const l of $$("[data-tabs]")) l.hidden = !l.dataset.tabs.split(" ").includes(state.tab);
-  $(".filters").hidden = state.tab === "pipeline";
+  $(".filters").hidden = state.tab === "pipeline" || state.tab === "features";
   $(".subtabs").hidden = state.tab !== "data";
   $("#f-res").closest("label").hidden = state.tab !== "data" || state.sub === "bias";
   // Only Osprey and Adder have their own 10 km records; the other species stay on their 5 km cells.
@@ -3547,6 +3628,7 @@ function render(opts) {
   const sp5 = isTen(state.species) && VIEWS[state.species];
   $("#lab-prec").hidden = !(sp5 && ((state.tab === "data" && state.sub === "profile" && state.res === "5") || (state.tab === "predictors" && state.predGrid === "5" && state.predRec)));
   hideTip();
+  if (opts && opts.fig === "pipeline") state.fwPaths = true;
   if (state.tab === "pipeline") renderPipeline();
   else if (state.tab === "data") { if (state.sub === "profile") renderProfile(); else renderBias(); }
   else if (state.tab === "predictors") renderPredictors();
@@ -3612,6 +3694,8 @@ function render(opts) {
   $("#topbtn").addEventListener("click", () => { hideTip(); scrollTo({ top: 0, behavior: "smooth" }); });
   for (const b of $$(".subtabs button")) b.addEventListener("click", () => go({ sub: b.dataset.sub }));
   $("#f-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
+  // Features tab: its own species picker, next to the species-specific ablation design.
+  $("#fe-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
   $("#f-res").addEventListener("change", (e) => { state.res = e.target.value; render(); });
   $("#f-prec").addEventListener("change", (e) => { state.prec = e.target.value; render(); });
   $("#f-run").addEventListener("change", (e) => { state.run = e.target.value; render(); });
@@ -3629,7 +3713,14 @@ function render(opts) {
   });
   // Close an open header filter menu on a click outside it, or when the page scrolls.
   addEventListener("click", (ev) => { if (state.litMenu && !ev.target.closest(".ms")) { state.litMenu = null; for (const d of $$(".ms[open]")) d.open = false; } });
-  addEventListener("scroll", () => { if (state.litMenu) { state.litMenu = null; for (const d of $$(".ms[open]")) d.open = false; } }, true);
+  // Scrolling inside a menu's list leaves it alone. When the page or table scrolls (also when a filter
+  // shortens the page), the menu follows its header, and closes once the header leaves the screen.
+  addEventListener("scroll", (ev) => {
+    if (!state.litMenu || (ev.target instanceof Element && ev.target.closest(".ms-pop"))) return;
+    const d = $(".ms[open]"), r = d && d.querySelector("summary").getBoundingClientRect();
+    if (!d || r.bottom < 0 || r.top > innerHeight) { state.litMenu = null; for (const x of $$(".ms[open]")) x.open = false; }
+    else placeMenus();
+  }, true);
   addEventListener("popstate", () => { const h = fromHash(); Object.assign(state, h.update || {}); syncFilters(); render(h.opts); });
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => render(), 150); });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => render());

@@ -21,7 +21,17 @@ steps:
     tiles:
       - {title: "NBN Records", sub: "9 species, raw downloads", status: done}
       - {title: "Environment", sub: "HadUK, LUH2, elevation, SoilGrids", status: done}
-      - {title: "External Data", sub: "extra_data/: 7 files", status: done}
+      - title: External Data
+        sub: "extra_data/: 7 files (hover to list)"
+        status: done
+        items:                     # shown on hover: file, then what it holds (extra_data/SOURCES.md)
+          - [taxon_effort_5km.csv.gz, "NBN Atlas records per cell, year and taxon group"]
+          - [recorders_5km.csv.gz, "Distinct recorders and datasets per cell and year"]
+          - [river_km_5km.csv, "River length per cell (OS Open Rivers)"]
+          - [landcover_5km.csv, "Habitat shares, ponds and roads (OS Open Zoomstack)"]
+          - [population_5km.csv, "Residents per cell, 2021 (UKCEH)"]
+          - [sssi_5km.csv, "Share of the cell in Sites of Special Scientific Interest"]
+          - [gcn_ponds_5km.csv, "Great crested newt eDNA pond surveys, 2017-2019"]
 
   - id: scope
     n: 0
@@ -133,15 +143,19 @@ steps:
     status: partial
     kind: models
     tiles:
-      - {title: "Prevalence (null)", status: done, refs: []}
+      - {title: "Prevalence (null)", status: done, refs: [sousaguedes2026], note: "null model: every comparison is also made against it"}
       - {title: "Historical baseline (persistence)", status: done, refs: [rapacciuolo2014]}
       - {title: "Logistic regression (GLM)", status: done, refs: [guisan2002]}
       - {title: "GAM", status: planned, refs: [guisan2002], note: "P3: smooth responses for interpretation"}
-      - {title: "HistGradientBoosting", status: done, refs: [elith2008]}
-      - {title: "LightGBM", status: done, refs: [elith2008]}
+      - {title: "HistGradientBoosting", status: done, refs: [elith2008, ke2017]}
+      - {title: "LightGBM", status: done, refs: [ke2017, koldasbayeva2025]}
       - {title: "Random forest", status: done, refs: [breiman2001, cutler2007, valavi2021]}
       - {title: "MaxEnt", status: dropped, refs: [phillips2006, valavi2022], note: "presence-background method; outputs relative suitability, not the probability deviance scores"}
-      - {title: "CatBoost / XGBoost", status: dropped, refs: [], note: "same model family as HGB and LightGBM; little expected gain"}
+      - {title: "CatBoost / XGBoost", status: dropped, refs: [chen2016, koldasbayeva2025], note: "same model family as HGB and LightGBM; little expected gain"}
+    basis: >-
+      Chosen from SDM benchmarks (Elith et al. 2006; Valavi et al. 2022), a comparison of tree ensembles under
+      spatio-temporal cross-validation (Koldasbayeva & Zaytsev 2025), and the GAM of the organisers' biomod2 training.
+    basis_refs: [elith2006, valavi2022, koldasbayeva2025, guisan2002]
     text:
       - >-
         Boosted trees are the main model. Null models (prevalence, persistence) are kept in every
@@ -200,7 +214,6 @@ steps:
 directions:
   - id: environmental
     title: Environmental
-    zh: 環境特徵
     color: --s3
     question: Which conditions make a cell suitable?
     items:
@@ -225,7 +238,6 @@ directions:
 
   - id: historical
     title: Historical
-    zh: 歷史紀錄
     color: --s1
     question: Was it recorded here before? (persistence, site fidelity)
     items:
@@ -245,7 +257,6 @@ directions:
 
   - id: temporal
     title: Temporal
-    zh: 時間特徵
     color: --s7
     question: Is the species spreading or retreating, and is the year unusual?
     items:
@@ -261,7 +272,6 @@ directions:
 
   - id: spatial
     title: Spatial
-    zh: 空間特徵
     color: --s5
     question: Is it nearby? (spatial autocorrelation, dispersal, connectivity)
     items:
@@ -276,7 +286,6 @@ directions:
 
   - id: ecological
     title: Ecological
-    zh: 物種生態
     color: --s4
     question: What does this species need specifically?
     items:
@@ -294,7 +303,6 @@ directions:
 
   - id: detection
     title: Detection
-    zh: 觀察偏差
     color: --s2
     question: Would anyone have looked, and could they find it?
     items:
@@ -309,13 +317,13 @@ directions:
 ablation:
   model: hgb
   ladder:
-    - {label: History, groups: [hist]}
-    - {label: + Spatial, groups: [nbr, range]}
-    - {label: + Temporal, groups: [region, trend, climchg]}
-    - {label: + Detection, groups: [effort, taxeff, recorders, access]}
-    - {label: + Environment, groups: [climate, landuse, terrain, soil, landcover, rivers, coast, protected, lucchg]}
-    - {label: + Coordinates, groups: [loc]}
-    - {label: + Species-specific, groups: [gcnsurvey]}
+    - {label: History, groups: [hist], direction: historical}
+    - {label: + Spatial, groups: [nbr, range], direction: spatial}
+    - {label: + Temporal, groups: [region, trend, climchg], direction: temporal}
+    - {label: + Detection, groups: [effort, taxeff, recorders, access], direction: detection}
+    - {label: + Environment, groups: [climate, landuse, terrain, soil, landcover, rivers, coast, protected, lucchg], direction: environmental}
+    - {label: + Coordinates, groups: [loc], direction: spatial}
+    - {label: + Species-specific, groups: [gcnsurvey], direction: ecological}
   env_only: [climate, landuse, terrain, soil, landcover, rivers, coast, protected, lucchg]
   adopted_run: hgb_mixed
 

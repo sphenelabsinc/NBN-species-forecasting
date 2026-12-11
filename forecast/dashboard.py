@@ -84,7 +84,7 @@ def framework_payload(literature: list[dict]) -> dict:
     def check(where, d):
         if d.get("status") and d["status"] not in FW_STATUS:
             problems.append(f"{where}: status {d['status']!r} is not one of {FW_STATUS}")
-        problems.extend(f"{where}: unknown literature id {r!r}" for r in d.get("refs") or [] if r not in ids)
+        problems.extend(f"{where}: unknown literature id {r!r}" for r in [*(d.get("refs") or []), *(d.get("basis_refs") or [])] if r not in ids)
 
     for st in fw["steps"]:
         check(f"step {st['id']}", st)
@@ -101,8 +101,11 @@ def framework_payload(literature: list[dict]) -> dict:
                 problems.append(f"direction {d['id']} / {it['name']}: groups {missing} are not in forecast/features.py")
     for e in fw["experiments"]:
         check(f"experiment {e['id']}", e)
+    dirs = {d["id"] for d in fw["directions"]}
     for step in fw["ablation"]["ladder"]:
         problems.extend(f"ablation: unknown group {g!r}" for g in step["groups"] if g not in FEATURE_GROUPS)
+        if step.get("direction") not in dirs:
+            problems.append(f"ablation: block {step['label']!r} needs a direction from {sorted(dirs)}")
     if problems:
         raise ValueError("forecast/framework.yaml:\n  " + "\n  ".join(problems))
     fw["built_groups"] = [g for g in FEATURE_GROUPS if g != "species"]

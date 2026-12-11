@@ -3122,3 +3122,91 @@
         not optimal.
       compare: forecast/tune.py tunes on the search years and keeps the result only if it wins on the holdout.
       figures: [framework]
+
+- id: elith2006
+  short: Elith et al. 2006
+  authors: Elith, J., Graham, C.H., Anderson, R.P., Dudík, M. et al. (27 authors)
+  year: 2006
+  title: "Novel methods improve prediction of species' distributions from occurrence data"
+  journal: Ecography 29, 129–151
+  doi: 10.1111/j.2006.0906-7590.04596.x
+  pub_type: peer_reviewed_article
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1111/j.2006.0906-7590.04596.x"}
+  species: []
+  relevance: indirect
+  relevance_note: The benchmark behind the usual SDM model list.
+  scope: Compares 16 modelling methods on 226 species in six regions with independent evaluation data.
+  methods: Benchmark of presence-only methods, evaluated on presence-absence data.
+  limitations: Presence-only data and static distributions.
+  read_note: Abstract read; metadata checked on Crossref.
+  points:
+    - id: model-benchmark
+      topic: methods
+      evidence: context
+      title: Newer methods, such as boosted trees and MaxEnt, outperform older ones
+      text: >-
+        Across many species and regions, newer methods (including boosted regression trees and MaxEnt)
+        predicted distributions better than established methods.
+      compare: The basis of our candidate list; boosted trees are our main model.
+      figures: [framework]
+
+- id: chen2016
+  short: Chen & Guestrin 2016
+  authors: Chen, T. & Guestrin, C.
+  year: 2016
+  title: "XGBoost: A Scalable Tree Boosting System"
+  journal: Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 785–794
+  doi: 10.1145/2939672.2939785
+  pub_type: conference_proceedings
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: DOI, url: "https://doi.org/10.1145/2939672.2939785"}
+  species: []
+  relevance: indirect
+  relevance_note: Reference for XGBoost.
+  scope: A scalable gradient tree boosting system.
+  methods: Method and software paper.
+  limitations: Not ecological.
+  read_note: Metadata checked on Crossref.
+  points:
+    - id: xgboost
+      topic: methods
+      evidence: context
+      title: XGBoost, a regularised gradient tree boosting system
+      text: Describes XGBoost, a scalable implementation of regularised gradient tree boosting.
+      compare: Same model family as our HGB and LightGBM, so not run separately.
+      figures: [framework]
+
+- id: ke2017
+  short: Ke et al. 2017
+  authors: Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q. & Liu, T.-Y.
+  year: 2017
+  title: "LightGBM: A Highly Efficient Gradient Boosting Decision Tree"
+  journal: Advances in Neural Information Processing Systems 30, 3146–3154
+  doi: null
+  pub_type: conference_proceedings
+  verification_status: verified
+  last_verified: 2026-12-11
+  links:
+    - {label: NeurIPS, url: "https://proceedings.neurips.cc/paper/2017/file/6449f44a102fde848669bdd9eb6b76fa-Paper.pdf"}
+  species: []
+  relevance: indirect
+  relevance_note: Reference for LightGBM (no DOI; NeurIPS proceedings).
+  scope: Histogram-based gradient boosting with gradient-based sampling and feature bundling.
+  methods: Method paper with benchmarks.
+  limitations: Not ecological.
+  read_note: Checked on the NeurIPS proceedings site.
+  points:
+    - id: lightgbm
+      topic: methods
+      evidence: context
+      title: LightGBM, fast histogram-based gradient boosting
+      text: >-
+        Introduces gradient-based one-side sampling and exclusive feature bundling, which speed up gradient
+        boosted trees by up to over 20 times with almost the same accuracy.
+      compare: Our lightgbm model; scikit-learn's HistGradientBoosting uses the same histogram approach.
+      figures: [framework]
