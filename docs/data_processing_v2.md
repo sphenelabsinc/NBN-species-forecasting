@@ -2,7 +2,7 @@
 
 The organisers model and validate **Pandion haliaetus** (Osprey, target Scotland) and **Vipera berus** (Adder, target South East) at 10 km (issue #2 and the README on upstream main). Every other species stays at 5 km.
 
-This branch rebuilds the processed files for those two species from the raw NBN downloads. It produces a 5 km and a 10 km version of each, plus lookup tables for the contest's 10 km grid. The organisers' `*_processed.csv` files and the other seven species are unchanged.
+This branch rebuilds the processed files for those two species from the raw NBN downloads. Since December it rebuilds all nine (a 5 km file for the seven 5 km species, read with `configs/clean_records.yaml`; see `docs/model_improvements.md`). It produces a 5 km and a 10 km version of each, plus lookup tables for the contest's 10 km grid. The organisers' `*_processed.csv` files and the other seven species are unchanged.
 
 ```bash
 python code/process_species_v2.py     # needs pandas, geopandas, pyproj; about 1 minute

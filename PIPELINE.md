@@ -50,7 +50,7 @@ The organisers model and validate *Pandion haliaetus* (Osprey, Scotland) and *Vi
 - Environment is the mean over those children; `elevation_range` takes the maximum, since a range cannot be averaged.
 - `region` is the region of most children. Neighbours are the 8 surrounding 10 km cells.
 
-**Records.** Osprey and Adder read the v2 files (`species_files` in the config), which keep records blurred to 10 km and have no 100-record cap. Effort features pool all nine species at both resolutions:
+**Records.** Osprey and Adder read the v2 files (`species_files` in the config), which keep records blurred to 10 km and have no 100-record cap. `configs/clean_records.yaml` reads the other seven from their v2 files too (no cap, no environment `drop_na`); `blend_all` uses one run with it. Effort features pool all nine species at both resolutions:
 
 - at 10 km, the other species' 5 km records are summed into their 10 km cells;
 - at 5 km, the v2 Osprey and Adder files are filtered to `max_uncertainty_5km` (5,000 m), so blurred records do not add false 5 km precision.

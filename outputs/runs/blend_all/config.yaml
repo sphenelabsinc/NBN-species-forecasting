@@ -23,6 +23,7 @@ model:
     - bm_hgb_t15
     - bm_lgbm
     - bm_rf
+    - bm_hgb_clean
 features:
   groups: []
   per_species: {}
