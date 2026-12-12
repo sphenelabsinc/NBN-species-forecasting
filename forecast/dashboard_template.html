@@ -784,7 +784,7 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
       <p class="note">Mean binomial deviance over the backtest years every run covers (<span id="lb-years"></span>), summed over target-region cells (lower is better). Below each value: the reduction against the prevalence baseline. ✓ marks the best run for the species. Runs are sorted by contest score, best on the left; the baseline stays on the right. Click a cell to inspect that run and species below.</p>
       <div class="tablewrap" id="leaderboard"></div>
     </div>
-    <div class="card" style="margin-bottom:16px"><h2>Skill against the prevalence baseline</h2><p class="note">Share of deviance removed compared with predicting each species' recent prevalence everywhere. Right of the line = better than the baseline.</p><div class="legend" id="l-skill"></div><div class="chart" id="c-skill"></div></div>
+    <div class="card" style="margin-bottom:16px"><h2>Skill against the prevalence baseline</h2><p class="note">Share of deviance removed compared with predicting each species' recent prevalence everywhere. Right of the line = better than the baseline. Coloured: the same five runs in every row, the best by contest score over all species (not each species' own best; see ✓ in the table), plus the selected run; grey: the others. Values below −30% sit on the left edge (◀); hover for the value. Click a point to select that run and species.</p><div class="ctl" style="min-height:0;margin:0 0 8px"><span class="seg" id="skill-mode"></span></div><div class="legend" id="l-skill"></div><div class="chart" id="c-skill"></div></div>
     <div class="res-inspect">
       <h2>Inspect one species and run</h2>
       <p class="note">Everything below follows these choices. Clicking a cell in the table above sets them too.</p>
@@ -803,7 +803,7 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
       <div class="card"><h2 id="t-map"></h2><p class="note" id="n-map"></p><div class="mapwrap" id="m-pred"></div><div class="ramp" id="r-pred"></div></div>
       <div class="card"><h2 id="t-cal"></h2><p class="note">Cells grouped by predicted probability, backtest years pooled. Points on the diagonal are well calibrated; dot size = number of cells.</p><div class="chart" id="c-cal"></div></div>
     </div>
-    <div class="card" style="margin-bottom:16px"><h2 id="t-year"></h2><p class="note">Is a run's lead consistent across years, or down to one year?</p><div class="legend" id="l-year"></div><div class="chart" id="c-year"></div></div>
+    <div class="card" style="margin-bottom:16px"><h2 id="t-year"></h2><p class="note">Is a run's lead consistent across years, or down to one year? Same runs coloured as in the skill chart. "Difference from" puts the selected run on the zero line: above it, another run beat it that year (percentage points of skill).</p><div class="ctl" style="min-height:0;margin:0 0 8px"><span class="seg" id="year-mode"></span></div><div class="legend" id="l-year"></div><div class="chart" id="c-year"></div></div>
     <div class="card"><h2 id="t-imp"></h2><p class="note">Impurity importance in the run's final model, by feature group and for the top features. Only tree models that expose importances report them.</p><div class="grid" style="margin:0"><div class="chart" id="c-imp-g"></div><div class="chart" id="c-imp-f"></div></div></div>
   </section>
 
@@ -983,6 +983,8 @@ function niceTicks(lo, hi, n) {
 const fmtN = (v) => v == null || Number.isNaN(v) ? "–" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-GB") : Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(2);
 const fmtTick = (v) => Number.isInteger(v) ? v.toLocaleString("en-GB") : String(+v.toFixed(4));
 const fmtPct = (v) => v == null ? "–" : `${(v * 100).toFixed(0)}%`;
+// Difference of two shares, in percentage points.
+const fmtPP = (v) => v == null ? "–" : `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)} pp`;
 // Keeps small shares and shares near 100% readable (0.05%, 99.9%).
 const fmtPctFine = (v) => v == null ? "–" : v > 0 && v < 0.01 ? `${(v * 100).toFixed(2)}%` : v > 0.99 && v < 1 ? `${(v * 100).toFixed(1)}%` : fmtPct(v);
 const fmtP = (v) => v == null ? "–" : v < 0.01 ? v.toFixed(4) : v.toFixed(3);
@@ -1148,7 +1150,7 @@ function lorenzChart(elm, curves, opts) {
 }
 
 function lineChart(elm, xs, series, opts) {
-  const f = frame(elm, opts.height || 240, { l: 48, r: 22, t: 10, b: 24 });
+  const f = frame(elm, opts.height || 240, { l: 48, r: opts.endLabels ? 150 : 22, t: 10, b: 24 });
   const vals = series.flatMap((s) => s.values).filter((v) => v != null);
   if (!vals.length) { empty(elm, "No data"); return; }
   let lo = Math.min(...vals, opts.zero ? 0 : Infinity), hi = Math.max(...vals, opts.zero ? 0 : -Infinity);
@@ -1156,11 +1158,26 @@ function lineChart(elm, xs, series, opts) {
   const y = yAxis(f, lo, hi, opts.fmt || fmtTick);
   const x = (i) => f.m.l + (xs.length === 1 ? f.iw / 2 : i / (xs.length - 1) * f.iw);
   if (opts.zero) sv("line", { x1: f.m.l, x2: f.m.l + f.iw, y1: y(0), y2: y(0), stroke: css("--text-2"), "stroke-width": 1 }, f.svg);
-  for (const s of series) {
+  for (const s of [...series.filter((t) => t.muted), ...series.filter((t) => !t.muted)]) {
     let d = "";
     s.values.forEach((v, i) => { if (v != null) d += `${d && s.values[i - 1] != null ? "L" : "M"}${x(i)},${y(v)}`; });
-    sv("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round" }, f.svg);
-    if (xs.length <= 12) s.values.forEach((v, i) => { if (v != null) marker(f.svg, s.shape, x(i), y(v), 3.5, s.color); });
+    sv("path", { d, fill: "none", stroke: s.color, "stroke-width": s.muted ? 1 : 2.25, "stroke-linejoin": "round", opacity: s.muted ? 0.28 : 1 }, f.svg);
+    if (xs.length <= 12 && !s.muted) s.values.forEach((v, i) => { if (v != null) marker(f.svg, s.shape, x(i), y(v), 3.5, s.color); });
+  }
+  // Name each highlighted line at its last point; labels are pushed apart so close lines stay readable.
+  if (opts.endLabels) {
+    const labs = series.filter((s) => !s.muted).map((s) => {
+      let i = s.values.length - 1; while (i >= 0 && s.values[i] == null) i--;
+      return i < 0 ? null : { s, x: x(i), y: y(s.values[i]) };
+    }).filter(Boolean).sort((a, b) => a.y - b.y);
+    const gap = 13;
+    labs.forEach((l, k) => { l.ly = k ? Math.max(l.y, labs[k - 1].ly + gap) : l.y; });
+    const over = labs.length ? labs[labs.length - 1].ly - (f.m.t + f.ih) : 0;
+    if (over > 0) labs.forEach((l) => { l.ly -= over; });
+    for (const l of labs) {
+      sv("line", { x1: l.x + 5, x2: l.x + 12, y1: l.y, y2: l.ly, stroke: l.s.color, "stroke-width": 1 }, f.svg);
+      txt(f.svg, l.x + 15, l.ly + 4, l.s.name, { fill: l.s.color, "font-size": 11.5, "font-weight": 600 });
+    }
   }
   const step = Math.ceil(xs.length / Math.max(2, Math.floor(f.iw / 60)));
   xs.forEach((xv, i) => { if (i % step === 0 || xs.length <= 12) txt(f.svg, x(i), f.H - 6, String(xv), { "text-anchor": "middle", fill: css("--muted") }); });
@@ -1170,7 +1187,7 @@ function lineChart(elm, xs, series, opts) {
     const r = f.svg.getBoundingClientRect(), px = (ev.clientX - r.left) * f.W / r.width;
     const i = Math.max(0, Math.min(xs.length - 1, Math.round((px - f.m.l) / (f.iw / Math.max(1, xs.length - 1)))));
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
-    showTip(ev, String(xs[i]), series.map((s) => ({ value: (opts.fmt || fmtN)(s.values[i]), label: s.name, color: s.color })));
+    showTip(ev, String(xs[i]), series.filter((s) => !s.muted).map((s) => ({ value: (opts.fmt || fmtN)(s.values[i]), label: s.name, color: s.color })));
   });
   hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
 }
@@ -1205,7 +1222,11 @@ function distChart(elm, edges, other, rec, opts) {
 function dotPlot(elm, rows, series, opts) {
   const rowH = 30, f = frame(elm, rows.length * rowH + 40, { l: 132, r: 16, t: 8, b: 30 });
   const vals = series.flatMap((s) => s.values).filter((v) => v != null);
-  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  // opts.min clips the axis: lower values are drawn at the edge with a ◀ and keep their value in the tooltip.
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const floor = opts.min != null && lo < opts.min ? opts.min : null;
+  if (floor != null) lo = floor;
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const x = (v) => f.m.l + (v - lo) / (hi - lo) * f.iw;
   for (const t of niceTicks(lo, hi, 6)) {
     sv("line", { x1: x(t), x2: x(t), y1: f.m.t, y2: f.m.t + f.ih, stroke: css("--grid") }, f.svg);
@@ -1213,15 +1234,20 @@ function dotPlot(elm, rows, series, opts) {
   }
   if (opts.zero) sv("line", { x1: x(0), x2: x(0), y1: f.m.t, y2: f.m.t + f.ih, stroke: css("--text-2"), "stroke-width": 1.2 }, f.svg);
   rows.forEach((r, i) => txt(f.svg, f.m.l - 10, f.m.t + i * rowH + rowH / 2 + 4, r.label, { "text-anchor": "end", fill: css("--text"), "font-size": 12 }));
-  const n = series.length;
-  series.forEach((s, k) => {
-    const dy = (k - (n - 1) / 2) * Math.min(5, 18 / Math.max(1, n));
+  // Muted series (grey context) are drawn first and small; the others spread vertically and sit on top.
+  const shown = [...series.filter((s) => s.muted), ...series.filter((s) => !s.muted)];
+  const lit = shown.filter((s) => !s.muted), n = lit.length;
+  shown.forEach((s) => {
+    const k = lit.indexOf(s), dy = s.muted ? 0 : (k - (n - 1) / 2) * Math.min(5, 18 / Math.max(1, n));
     s.values.forEach((v, i) => {
       if (v == null) return;
-      const cx = x(v), cy = f.m.t + i * rowH + rowH / 2 + dy;
-      marker(f.svg, s.shape, cx, cy, 4.5, s.color);
-      const hit = sv("circle", { cx, cy, r: 12, fill: "transparent" }, f.svg);
-      hit.addEventListener("pointermove", (ev) => showTip(ev, rows[i].label, [{ value: opts.fmt(v), label: s.name, color: s.color }]));
+      const off = floor != null && v < floor;
+      const cx = x(off ? floor : v), cy = f.m.t + i * rowH + rowH / 2 + dy;
+      const m = marker(f.svg, s.shape, cx, cy, s.muted ? 3 : 4.5, s.color);
+      if (s.muted) m.setAttribute("opacity", "0.55");
+      if (off) txt(f.svg, cx - 7, cy + 3.5, "◀", { "text-anchor": "end", fill: s.color, "font-size": 9 });
+      const hit = sv("circle", { cx, cy, r: s.muted ? 7 : 12, fill: "transparent" }, f.svg);
+      hit.addEventListener("pointermove", (ev) => showTip(ev, rows[i].label, [{ value: opts.fmt(v) + (off ? " (off scale)" : ""), label: s.name, color: s.color }]));
       hit.addEventListener("pointerleave", hideTip);
       if (opts.onClick) { hit.style.cursor = "pointer"; hit.addEventListener("click", () => opts.onClick(s, rows[i])); }
     });
@@ -1357,7 +1383,7 @@ function quantile(arr, q) { const a = arr.filter((v) => v != null && !Number.isN
 const YEARS = D.years, Y0 = YEARS[0], Y1 = YEARS[YEARS.length - 1];
 const state = {
   tab: "data", sub: "profile", species: D.species[0], res: "5", prec: "precise",
-  run: null, year: String(D.forecast_year), view: "p", dots: true,
+  run: null, year: String(D.forecast_year), view: "p", dots: true, skillAll: false, yearDiff: false,
   from: Math.max(Y0, Y1 - 9), to: Y1, recMode: "any", extent: "uk",
   env: "tasmax", envYear: "auto", ovStyle: "dots", ovAlpha: 0.7, predEnv: "tasmax",
   // Literature index: multi-select header filters (empty set = all) and a sortable column.
@@ -3600,20 +3626,36 @@ function renderResults() {
   $("#leaderboard").replaceChildren(tbl);
   $("#lb-years").textContent = commonYears.length ? `${commonYears[0]}–${commonYears[commonYears.length - 1]}` : "none";
 
-  const legendItems = rankedRuns().map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r) }));
+  // Skill and year charts: the top 5 runs by contest score, plus the selected run, in colour; the rest grey.
+  segButtons($("#skill-mode"), [["top", "Top 5 + selected"], ["all", "All runs"]], state.skillAll ? "all" : "top", (v) => { state.skillAll = v === "all"; });
+  const top = rankedRuns().slice(0, 5);
+  const hl = state.skillAll ? rankedRuns() : [...top, ...(run.baseline || top.includes(run) ? [] : [run])];
+  const rest = rankedRuns().filter((r) => !hl.includes(r));
+  const look = (r) => state.skillAll ? { color: runColor(r), shape: runShape(r) } : { color: css(`--s${hl.indexOf(r) + 1}`), shape: SHAPES[hl.indexOf(r)] };
+  const seriesOf = (vals) => [
+    ...rest.map((r) => ({ name: r.name, color: css("--muted"), shape: "circle", muted: true, values: vals(r) })),
+    ...hl.map((r) => Object.assign({ name: r.name, values: vals(r) }, look(r))),
+  ];
+  const legendItems = hl.map((r) => Object.assign({ name: state.skillAll || top.includes(r) ? r.name : `${r.name} (selected)` }, look(r)));
+  if (rest.length) legendItems.push({ name: `${rest.length} other runs`, color: css("--muted"), shape: "circle" });
   if (baseRun) {
     legend($("#l-skill"), legendItems);
     dotPlot($("#c-skill"), D.species.map((s) => ({ key: s, label: D.short[s] })),
-      rankedRuns().map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r), values: D.species.map((s) => skill(devMean(r, s), devMean(baseRun, s))) })),
-      { fmt: fmtPct, zero: true, onClick: (s, row) => { state.run = s.name; setSpecies(row.key); syncFilters(); render(); } });
+      seriesOf((r) => D.species.map((s) => skill(devMean(r, s), devMean(baseRun, s)))),
+      { fmt: fmtPct, zero: true, min: -0.3, onClick: (s, row) => { state.run = s.name; setSpecies(row.key); syncFilters(); render(); } });
   } else empty($("#c-skill"), "Add a prevalence run (configs/prevalence.yaml) to compare skill.");
 
-  $("#t-year").textContent = `${D.short[sp]}: ${baseRun ? "skill vs baseline" : "deviance"} by backtest year`;
-  legend($("#l-year"), legendItems.map((x) => Object.assign({ line: true }, x)));
-  lineChart($("#c-year"), backtestYears, rankedRuns().map((r) => ({
-    name: r.name, color: runColor(r), shape: runShape(r),
-    values: backtestYears.map((y) => baseRun ? skill(devYear(r, sp, y), devYear(baseRun, sp, y)) : devYear(r, sp, y)),
-  })), { fmt: baseRun ? fmtPct : fmtN, zero: !!baseRun, height: 260 });
+  // Year chart: only years every run covers; optionally each run's difference from the selected run.
+  const yrs = commonYears.length ? commonYears : backtestYears;
+  const yv = (r, y) => baseRun ? skill(devYear(r, sp, y), devYear(baseRun, sp, y)) : devYear(r, sp, y);
+  const diff = state.yearDiff && !run.baseline;
+  segButtons($("#year-mode"), [["abs", baseRun ? "Skill" : "Deviance"], ["diff", `Difference from ${run.name}`]], diff ? "diff" : "abs", (v) => { state.yearDiff = v === "diff"; });
+  $("#year-mode").lastChild.disabled = !!run.baseline;
+  $("#t-year").textContent = `${D.short[sp]}: ${diff ? `difference from ${run.name}` : baseRun ? "skill vs baseline" : "deviance"} by backtest year`;
+  legend($("#l-year"), rest.length ? [{ name: `${rest.length} other runs`, color: css("--muted"), line: true }] : []);
+  lineChart($("#c-year"), yrs,
+    seriesOf((r) => yrs.map((y) => { const v = yv(r, y); if (!diff) return v; const b = yv(run, y); return v == null || b == null ? null : v - b; })),
+    { fmt: diff ? (baseRun ? fmtPP : fmtN) : baseRun ? fmtPct : fmtN, zero: !!baseRun || diff, height: 280, endLabels: true });
 
   // Per-cell arrays follow the species' cell list: 5 km cells of the target region, or the scored 10 km blocks.
   const ten10 = isTen(sp) && VIEWS[sp], reg = regionOf(sp), rc = ten10 ? VIEWS[sp]["10"].target_blocks : D.region_cells[reg];
