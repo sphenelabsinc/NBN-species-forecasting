@@ -154,6 +154,12 @@ th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--bo
 th { color: var(--text-2); font-weight: 600; font-size: 12px; }
 th:first-child, td:first-child { text-align: left; }
 td.cell { cursor: pointer; }
+/* Leaderboard: keep the species column in view while scrolling across runs. */
+#leaderboard th:first-child, #leaderboard td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: inset -1px 0 0 var(--border); }
+.res-inspect { margin: 8px 0 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+.res-inspect h2 { font-size: 15px; margin: 0 0 2px; font-weight: 650; }
+.res-inspect .note { color: var(--text-2); font-size: 12px; margin: 0 0 4px; }
+.res-inspect label.inline { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
 td.wrap { white-space: normal; text-align: left; min-width: 220px; max-width: 460px; }
 td.wrap.narrow { min-width: 140px; max-width: 220px; }
 #tab-sources th { text-align: left; }
@@ -497,7 +503,7 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
 </header>
 
 <div class="filters">
-  <label data-tabs="data predictors scoring results experiments">Species <select id="f-species"></select></label>
+  <label data-tabs="data predictors scoring experiments">Species <select id="f-species"></select></label>
   <label data-tabs="data">Resolution <select id="f-res">
     <option value="5">5 km</option>
     <option value="10">10 km</option>
@@ -506,13 +512,6 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
     <option value="precise">Precise only (≤ 5 km)</option>
     <option value="all">All records</option>
   </select></label>
-  <label data-tabs="results">Run <select id="f-run"></select></label>
-  <label data-tabs="results">Year <select id="f-year"></select></label>
-  <label data-tabs="results">Map shows <select id="f-view">
-    <option value="p">Predicted probability</option>
-    <option value="dev">Per-cell deviance (backtest years)</option>
-  </select></label>
-  <label class="inline" data-tabs="results"><input type="checkbox" id="f-dots" checked> Recorded cells</label>
   <label data-tabs="literature">Search <input type="search" id="f-lit-q" placeholder="Title, author, point…"></label>
   <label data-tabs="sources">Search providers <input type="search" id="f-src-q" placeholder="Name, UID, licence…"></label>
   <label data-tabs="literature" class="inline"><button class="btn" id="f-lit-clear" type="button">Clear filters and sort</button></label>
@@ -782,17 +781,29 @@ td.heat.adopt::after { content: " ●"; color: var(--text); font-size: 9px; vert
   <section id="tab-results" hidden>
     <div class="card" style="margin-bottom:16px">
       <h2>Backtest deviance by species and run</h2>
-      <p class="note">Mean binomial deviance over the backtest years, summed over target-region cells (lower is better). Below each value: the reduction against the prevalence baseline. ✓ marks the best run for the species. Click a cell to inspect that run and species below.</p>
+      <p class="note">Mean binomial deviance over the backtest years every run covers (<span id="lb-years"></span>), summed over target-region cells (lower is better). Below each value: the reduction against the prevalence baseline. ✓ marks the best run for the species. Runs are sorted by contest score, best on the left; the baseline stays on the right. Click a cell to inspect that run and species below.</p>
       <div class="tablewrap" id="leaderboard"></div>
     </div>
-    <div class="grid">
-      <div class="card"><h2>Skill against the prevalence baseline</h2><p class="note">Share of deviance removed compared with predicting each species' recent prevalence everywhere. Right of the line = better than the baseline.</p><div class="legend" id="l-skill"></div><div class="chart" id="c-skill"></div></div>
-      <div class="card"><h2 id="t-year"></h2><p class="note">Is a run's lead consistent across years, or down to one year?</p><div class="legend" id="l-year"></div><div class="chart" id="c-year"></div></div>
+    <div class="card" style="margin-bottom:16px"><h2>Skill against the prevalence baseline</h2><p class="note">Share of deviance removed compared with predicting each species' recent prevalence everywhere. Right of the line = better than the baseline.</p><div class="legend" id="l-skill"></div><div class="chart" id="c-skill"></div></div>
+    <div class="res-inspect">
+      <h2>Inspect one species and run</h2>
+      <p class="note">Everything below follows these choices. Clicking a cell in the table above sets them too.</p>
+      <div class="ctl">
+        <label>Species <select id="r-species"></select></label>
+        <label>Run <select id="f-run"></select></label>
+        <label>Year <select id="f-year"></select></label>
+        <label>Map shows <select id="f-view">
+          <option value="p">Predicted probability</option>
+          <option value="dev">Per-cell deviance (backtest years)</option>
+        </select></label>
+        <label class="inline"><input type="checkbox" id="f-dots" checked> Recorded cells</label>
+      </div>
     </div>
     <div class="grid">
       <div class="card"><h2 id="t-map"></h2><p class="note" id="n-map"></p><div class="mapwrap" id="m-pred"></div><div class="ramp" id="r-pred"></div></div>
       <div class="card"><h2 id="t-cal"></h2><p class="note">Cells grouped by predicted probability, backtest years pooled. Points on the diagonal are well calibrated; dot size = number of cells.</p><div class="chart" id="c-cal"></div></div>
     </div>
+    <div class="card" style="margin-bottom:16px"><h2 id="t-year"></h2><p class="note">Is a run's lead consistent across years, or down to one year?</p><div class="legend" id="l-year"></div><div class="chart" id="c-year"></div></div>
     <div class="card"><h2 id="t-imp"></h2><p class="note">Impurity importance in the run's final model, by feature group and for the top features. Only tree models that expose importances report them.</p><div class="grid" style="margin:0"><div class="chart" id="c-imp-g"></div><div class="chart" id="c-imp-f"></div></div></div>
   </section>
 
@@ -1383,7 +1394,20 @@ function setSpecies(sp) {
 }
 const LIT = D.literature || [];
 
-function devMean(run, sp) { const s = run.scores.filter((x) => x.species === sp); return s.length ? mean(s.map((x) => x.deviance)) : null; }
+// Means use only the backtest years every run covers, so runs with longer backtests (e.g. 2018–2025)
+// are compared with the others, and with the baseline, on the same years.
+const commonYears = (() => {
+  const sets = runs.map((r) => new Set(r.scores.map((s) => s.year)));
+  return sets.length ? [...sets[0]].filter((y) => sets.every((st) => st.has(y))).sort() : [];
+})();
+function devMean(run, sp) { const s = run.scores.filter((x) => x.species === sp && commonYears.includes(x.year)); return s.length ? mean(s.map((x) => x.deviance)) : null; }
+// Model runs by contest score (mean over species, lower first); runs missing a species go last.
+let rankedCache = null;
+function rankedRuns() {
+  if (rankedCache) return rankedCache;
+  const score = (r) => { const d = D.species.map((s) => devMean(r, s)); return d.every((x) => x != null) ? mean(d) : Infinity; };
+  return (rankedCache = modelRuns.map((r) => [r, score(r)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]));
+}
 function devYear(run, sp, y) { const s = run.scores.find((x) => x.species === sp && x.year === y); return s ? s.deviance : null; }
 function skill(dev, base) { return dev == null || base == null || base === 0 ? null : 1 - dev / base; }
 const backtestYears = [...new Set(runs.flatMap((r) => r.scores.map((s) => s.year)))].sort();
@@ -3548,7 +3572,7 @@ function renderResults() {
   const sp = state.species, run = runs.find((r) => r.name === state.run) || runs[0];
 
   const tbl = document.createElement("table"), thead = tbl.createTHead(), hr = thead.insertRow();
-  const ordered = [...modelRuns, ...(baseRun ? [baseRun] : [])];
+  const ordered = [...rankedRuns(), ...(baseRun ? [baseRun] : [])];
   for (const h of ["Species", ...ordered.map((r) => r.name)]) hr.appendChild(el("th", { textContent: h }));
   const body = tbl.createTBody();
   const meanRow = ordered.map(() => []);
@@ -3574,18 +3598,19 @@ function renderResults() {
     if (!ordered[k].baseline && baseRun && d != null) td.appendChild(el("span", { className: "skill", textContent: `${fmtPct(skill(d, means[ordered.length - 1]))} vs baseline` }));
   });
   $("#leaderboard").replaceChildren(tbl);
+  $("#lb-years").textContent = commonYears.length ? `${commonYears[0]}–${commonYears[commonYears.length - 1]}` : "none";
 
-  const legendItems = modelRuns.map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r) }));
+  const legendItems = rankedRuns().map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r) }));
   if (baseRun) {
     legend($("#l-skill"), legendItems);
     dotPlot($("#c-skill"), D.species.map((s) => ({ key: s, label: D.short[s] })),
-      modelRuns.map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r), values: D.species.map((s) => skill(devMean(r, s), devMean(baseRun, s))) })),
+      rankedRuns().map((r) => ({ name: r.name, color: runColor(r), shape: runShape(r), values: D.species.map((s) => skill(devMean(r, s), devMean(baseRun, s))) })),
       { fmt: fmtPct, zero: true, onClick: (s, row) => { state.run = s.name; setSpecies(row.key); syncFilters(); render(); } });
   } else empty($("#c-skill"), "Add a prevalence run (configs/prevalence.yaml) to compare skill.");
 
   $("#t-year").textContent = `${D.short[sp]}: ${baseRun ? "skill vs baseline" : "deviance"} by backtest year`;
   legend($("#l-year"), legendItems.map((x) => Object.assign({ line: true }, x)));
-  lineChart($("#c-year"), backtestYears, modelRuns.map((r) => ({
+  lineChart($("#c-year"), backtestYears, rankedRuns().map((r) => ({
     name: r.name, color: runColor(r), shape: runShape(r),
     values: backtestYears.map((y) => baseRun ? skill(devYear(r, sp, y), devYear(baseRun, sp, y)) : devYear(r, sp, y)),
   })), { fmt: baseRun ? fmtPct : fmtN, zero: !!baseRun, height: 260 });
@@ -3658,10 +3683,12 @@ function fillSelect(sel, opts, value) {
   if (value != null && opts.some(([v]) => v === value)) sel.value = value;
 }
 function syncFilters() {
-  fillSelect($("#f-species"), D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})${isTen(s) ? " · 10 km" : ""}`]), state.species);
+  const spOpts = D.species.map((s) => [s, `${D.short[s]} (${D.target[s]})${isTen(s) ? " · 10 km" : ""}`]);
+  fillSelect($("#f-species"), spOpts, state.species);
+  fillSelect($("#r-species"), spOpts, state.species);
   $("#f-res").value = state.res;
   $("#f-prec").value = state.prec;
-  fillSelect($("#f-run"), runs.map((r) => [r.name, r.name + (r.baseline ? " (baseline)" : "")]), state.run);
+  fillSelect($("#f-run"), [...rankedRuns(), ...(baseRun ? [baseRun] : [])].map((r) => [r.name, r.name + (r.baseline ? " (baseline)" : "")]), state.run);
   fillSelect($("#f-year"), [...backtestYears.map((y) => [String(y), `${y} (backtest)`]), [String(D.forecast_year), `${D.forecast_year} (forecast)`]], state.year);
   $("#f-view").value = state.view;
   $("#f-dots").checked = state.dots;
@@ -3713,7 +3740,7 @@ function render(opts) {
   $("#sub-profile").hidden = state.sub !== "profile";
   $("#sub-bias").hidden = state.sub !== "bias";
   for (const l of $$("[data-tabs]")) l.hidden = !l.dataset.tabs.split(" ").includes(state.tab);
-  $(".filters").hidden = state.tab === "pipeline" || state.tab === "features";
+  $(".filters").hidden = state.tab === "pipeline" || state.tab === "features" || state.tab === "results";
   $(".subtabs").hidden = state.tab !== "data";
   $("#f-res").closest("label").hidden = state.tab !== "data" || state.sub === "bias";
   // Only Osprey and Adder have their own 10 km records; the other species stay on their 5 km cells.
@@ -3790,7 +3817,7 @@ function render(opts) {
   addEventListener("scroll", syncTop, { passive: true });
   $("#topbtn").addEventListener("click", () => { hideTip(); scrollTo({ top: 0, behavior: "smooth" }); });
   for (const b of $$(".subtabs button")) b.addEventListener("click", () => go({ sub: b.dataset.sub }));
-  $("#f-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
+  for (const id of ["#f-species", "#r-species"]) $(id).addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
   // Features tab: its own species picker, next to the species-specific ablation design.
   $("#fe-species").addEventListener("change", (e) => { setSpecies(e.target.value); syncFilters(); render(); });
   $("#f-res").addEventListener("change", (e) => { state.res = e.target.value; render(); });
