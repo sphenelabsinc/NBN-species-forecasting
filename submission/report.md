@@ -10,83 +10,85 @@ output:
 
 ## Introduction
 
-We forecast the probability that each of the nine species is recorded in each cell of its target region in 2026. Gradient-boosted trees learn from past NBN records, recording effort, neighbouring records and environment; seven model variants are averaged per species. In backtests on 2021–2025 our mean binomial deviance is 276.3, against 401.7 for a prevalence baseline (31% lower).
+We forecast the probability that each of the nine species is recorded in each cell of its target region in 2026. Gradient-boosted trees learn from past records, recording effort, neighbouring records and environment; eight model variants are averaged per species. In backtests on 2021–2025 our mean binomial deviance is 276.2, against 401.7 for a prevalence baseline (31% lower).
 
-## 1. Data
+## 1. Load Data
 
-- **Records:** the organisers' processed NBN Atlas files. For Osprey and Adder, files rebuilt from the raw downloads keep records placed only to a 10 km square, without the 100-record cap.
-- **Grid:** the contest grid (`uk_grid_5km.gpkg`). Following issue #2, Osprey (Scotland) and Adder (South East) use 10 km cells: 2 × 2 blocks of contest cells from the grid's south-west corner. Target regions have 762 cells at 5 km, and 907 and 227 at 10 km.
-- **Environment:** the organisers' gridded climate, land use, terrain and soil; label year *t* uses the year *t*−1 grid (`gridden_env_2025.csv` for 2026).
-- **Extra covariates:** NBN Atlas record counts per taxon group, river length (OS Open Rivers), land cover (OS Open Zoomstack) and distinct recorders per cell (`extra_data/SOURCES.md`).
+We load the organisers' processed NBN Atlas files for all nine species, their gridded climate, land use, terrain and soil, and extra covariates: NBN Atlas record counts per taxon group, river length (OS Open Rivers), land cover (OS Open Zoomstack) and distinct recorders per cell (`extra_data/SOURCES.md`). We also rebuilt every species from the raw downloads without the 100-record cap.
 
-## 2. Target definition
+```python
+ds = load_dataset(data_dir, last_label_year=2025, resolution=5)  # 10 for Osprey, Adder
+```
 
-Unlike the example pipeline, we use no pseudo-absences. A cell-year is 1 if the species has at least one record there that year, otherwise 0, exactly as the contest scores it. Models train on all UK cells for label years 2000 to *t*−1 and predict every target cell. A 0 means "not recorded", not "absent", so the model predicts where records will be made.
+## 2. Prepare Occurrence Data
 
-## 3. Features
+Records are assigned to the contest grid (`uk_grid_5km.gpkg`; 762 South East target cells). Following issue #2, Osprey (Scotland, 907 cells) and Adder (South East, 227 cells) use 10 km cells: 2 × 2 blocks of contest cells from the grid's south-west corner, built from the rebuilt files so records placed only to a 10 km square stay. Their forecast files give our `cell_10km` id and its contest cells (`grid_ids_5km`).
 
-Features for year *t* use data up to *t*−1 only (checked by scrambling year-*t* data: no feature changed):
+## 3. Construction of Presence and Absence Data
+
+Unlike the example, we use no pseudo-absences, because the contest scores every cell. A cell-year is 1 if the species has at least one record there that year, otherwise 0 ("not recorded", not "absent"). Features for year *t* use data up to *t*−1 only (checked by scrambling year-*t* data), with the environment of year *t*−1 (`gridden_env_2025.csv` for 2026):
 
 - **History:** the species' own records in the cell (lags, recent-window fractions, years since last record).
 - **Spatial:** share of neighbouring cells recorded; distance to the nearest recent record.
 - **Effort:** records of all species, and of the species' taxon group, in and around the cell; distinct recorders.
 - **Environment:** climate, land use, terrain, soil, river length, land cover.
-- **Region and species:** regional prevalence last year; a species indicator for pooled models.
+- **Region and species:** regional prevalence last year; a species indicator.
 
-An ablation study showed that spatial features give the largest gain (−10% deviance), environment a smaller but real one (−3%), and the temporal block (regional prevalence, year, climate change) a loss (+5%); history alone beats environment alone by 11%. Unless stated otherwise, percentage changes in this report are means over species of each species' change, with 95% intervals from a bootstrap over 50 km blocks.
+Percentage changes below are means over species of each species' change, with 95% intervals from a bootstrap over 50 km blocks. In an ablation study, spatial features gave the largest gain (−10% deviance) and environment a smaller one (−3%). Adding the temporal block made forecasts worse (+5%); regional prevalence within it helps (removing it: +2.1%), so the year-trend and climate-change groups were left out.
 
-## 4. Models
+## 4. Model Training
 
-The core model is one `HistGradientBoostingClassifier` shared by the seven 5 km species, and another for the two 10 km species. Six variants:
+Models train on all UK cells for label years 2000 to *T*−1, including the target region's past, because the task is forecasting the next year in that region. The core model is one gradient-boosting classifier for the 5 km species and one for the 10 km species:
 
-1. recent years weighted more (half-life 8 years);
-2. a detection split: P(taxon group recorded) × P(species recorded | group recorded);
-3. own models and feature sets for Jersey tiger, Otter and Red squirrel (greedy per-species search);
-4. a tuned variant;
-5. LightGBM;
-6. a random forest per species.
+```python
+HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
+                               l2_regularization=1.0, early_stopping=False, random_state=42)
+```
 
-The submission is a per-species weighted average of the seven models' log-odds, with weights chosen each year on the three previous years' out-of-sample predictions (2023–2025 for 2026). Probabilities are clipped at 10⁻⁴.
+Seven variants: (1) recent years weighted more; (2) P(taxon group recorded) × P(species recorded | group recorded); (3) per-species feature sets from a greedy add/drop search over feature groups on 2021–2023, kept with their own model only for Jersey tiger, Otter and Red squirrel, where this beat the shared model on both 2021–2023 and 2024–2025; (4) tuned; (5) LightGBM; (6) a random forest per species; (7) trained on the uncapped records. The submission is a per-species weighted average of the eight models' log-odds, with weights chosen on the three previous years' out-of-sample predictions (2023–2025 for 2026). This is steadier than picking one model per species (277.5). Probabilities are clipped at 10⁻⁴.
 
-## 5. Validation
+## 5. Model Validation
 
-We use a rolling-origin backtest: for each year *T* from 2021 to 2025, models train on years up to *T*−1 and predict every target cell in *T*. The score is binomial deviance summed over target cells, averaged over years, then averaged equally over species. Feature search and tuning chose on 2021–2023, but some choices also looked at 2024–2025, so these years are a validation set, not a test. A nested walk-forward check shows that choosing on the reported years overstates skill by about 3%; only 2026 is untouched.
+For each year *T* from 2021 to 2025, models train up to *T*−1 and predict every target cell in *T*. Binomial deviance is summed over target cells, averaged over years, then equally over species. Some model choices also looked at 2024–2025, so these years are a validation set, not a test: a nested walk-forward check shows this overstates skill by about 3%.
 
-**Table 1.** Mean binomial deviance per year, 2021–2025 (lower is better). *Persistence* predicts from the species' own past records only; *single HGB* is the core model.
+**Table 1.** Mean binomial deviance per year, 2021–2025 (lower is better). *Persistence* uses only the species' own past records.
 
-| Species (region, grid) | Prevalence | Persistence | Single HGB | **Submitted blend** | Reduction vs prevalence |
+| Species (region, grid) | Prevalence | Persistence | Core HGB | **Submitted blend** | Reduction vs prevalence |
 |---|---|---|---|---|---|
-| Jersey tiger (South East, 5 km) | 261.3 | 155.6 | 140.2 | **131.3** | 50% |
-| Puffin (South East, 5 km) | 4.3 | 5.8 | 4.4 | **4.8** | −12% |
-| White-tailed eagle (South East, 5 km) | 151.7 | 147.2 | 105.8 | **105.9** | 30% |
+| Jersey tiger (South East, 5 km) | 261.3 | 155.6 | 140.2 | **131.5** | 50% |
+| Puffin (South East, 5 km) | 4.3 | 5.8 | 4.4 | **4.5** | −6% |
+| White-tailed eagle (South East, 5 km) | 151.7 | 147.2 | 105.8 | **105.8** | 30% |
 | Otter (South East, 5 km) | 414.3 | 342.1 | 335.2 | **317.2** | 23% |
-| Osprey (Scotland, 10 km) | 890.9 | 540.3 | 537.6 | **534.1** | 40% |
-| Common pipistrelle (South East, 5 km) | 872.9 | 802.9 | 748.4 | **740.4** | 15% |
-| Red squirrel (South East, 5 km) | 157.5 | 50.1 | 49.4 | **47.3** | 70% |
-| Great crested newt (South East, 5 km) | 596.4 | 505.9 | 488.7 | **482.6** | 19% |
-| Adder (South East, 10 km) | 265.7 | 126.7 | 124.0 | **123.0** | 54% |
-| **Mean (9 species)** | 401.7 | 297.4 | 281.5 | **276.3** | 31% |
+| Osprey (Scotland, 10 km) | 890.9 | 540.3 | 537.6 | **533.5** | 40% |
+| Common pipistrelle (South East, 5 km) | 872.9 | 802.9 | 748.4 | **740.9** | 15% |
+| Red squirrel (South East, 5 km) | 157.5 | 50.1 | 49.4 | **47.2** | 70% |
+| Great crested newt (South East, 5 km) | 596.4 | 505.9 | 488.7 | **482.0** | 19% |
+| Adder (South East, 10 km) | 265.7 | 126.7 | 124.0 | **122.8** | 54% |
+| **Mean (9 species)** | 401.7 | 297.4 | 281.5 | **276.2** | 31% |
 
-On 2024–2025 alone: blend 273.9, single HGB 276.5, prevalence 396.6. The blend is not measurably better than our best single model, `hgb_mixed` (per-species feature sets; 277.9): +0.6%, interval −5.0% to +5.8%. Its value is mainly as a guard against picking the wrong model. Calibrating probabilities on recent years made every model worse, because the share of recorded cells jumps between years.
+The largest gains are for Red squirrel, Adder and Jersey tiger. On 2024–2025 alone: blend 273.7, core HGB 276.5, prevalence 396.6. The blend is not measurably better than our best single run, variant 3 (277.3): +0.6%, interval −1.4% to +5.2%.
 
 ![Figure 1](figures/skill_by_species.png)
 
-**Figure 1.** Deviance reduction against the prevalence baseline per species, 2021–2025. The title's 32% is the mean of per-species reductions; Table 1's 31% compares 9-species means.
+**Figure 1.** Deviance reduction against prevalence per species, 2021–2025. The title averages per-species reductions (33%); Table 1 compares 9-species means (31%).
 
-## 6. 2026 forecast and limitations
+## 6. 2026 Forecast and Limitations
 
-The forecasts (Figure 2) follow the recent records: Red squirrel on the Isle of Wight, Jersey tiger around Reading in Berkshire, White-tailed eagle around the Solent, Adder in the New Forest and on the Wealden heaths.
+The forecasts follow recent records, e.g. Red squirrel on the Isle of Wight, Jersey tiger around Reading and Adder in the New Forest.
 
 ![Figure 2](figures/map_blend_all_forecast.png)
 
-**Figure 2.** Submitted 2026 forecast: probability of at least one record per cell. Each panel has its own colour scale.
-
-Limitations:
+**Figure 2.** Submitted 2026 forecast: probability of at least one record per cell; each panel has its own colour scale.
 
 - **Records, not occupancy:** a change in survey effort in 2026 moves the truth without any change in the species.
 - **Puffin:** almost no South East records, so no model beats a constant.
-- **Reporting lag and cap:** 2026 records still arriving, and the 100-record cap, may make the truth differ from our training labels.
+- **Lag and cap:** 2026 records are still arriving, and whether the organisers' 100-record cap covers 2026 alone or earlier years too is unconfirmed.
 
 ## 7. Reproducibility
 
-Pipeline: `forecast/`, documented in `PIPELINE.md`. `code/improve_models.sh` rebuilds the models and blend; `code/make_report_assets.py` rebuilds Table 1 and the figures.
+```bash
+python code/process_species_v2.py      # uncapped records
+bash code/improve_models.sh            # eight models and blend_all
+cp outputs/runs/blend_all/submission/*.csv submission/
+python code/make_report_assets.py      # Table 1, figures
+```
