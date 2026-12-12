@@ -70,18 +70,46 @@ def load_members(runs_dir: Path, names: list[str], forecast_year: int) -> pd.Dat
     return base
 
 
-def _simplex(m: int, step: float):
-    k = int(round(1 / step))
-    for c in itertools.product(range(k + 1), repeat=m):
-        if sum(c) == k:
-            yield np.array(c, float) / k
+_SIMPLEX: dict = {}
+
+
+def _simplex(m: int, step: float) -> np.ndarray:
+    """Every weight vector on the simplex grid, as rows [K, m] (in itertools.product order)."""
+    key = (m, step)
+    if key not in _SIMPLEX:
+        k = int(round(1 / step))
+
+        def comps(n, parts):        # compositions of n into `parts` non-negative parts, lexicographic
+            if parts == 1:
+                yield (n,)
+                return
+            for first in range(n + 1):
+                for rest in comps(n - first, parts - 1):
+                    yield (first, *rest)
+        _SIMPLEX[key] = np.array(list(comps(k, m)), float) / k
+    return _SIMPLEX[key]
+
+
+def _best_weights(Z, y, W, chunk: int = 512) -> np.ndarray:
+    """The row of W with the lowest deviance of sigmoid(Z @ w); ties go to the first row."""
+    pos = y == 1
+    best_dev, best_i = np.inf, 0
+    for j in range(0, len(W), chunk):
+        z = Z @ W[j:j + chunk].T                                # [n, k]
+        # -2 log-likelihood, with p clipped to [1e-15, 1 - 1e-15] as in _dev.
+        p = np.clip(_sigmoid(z), 1e-15, 1 - 1e-15)
+        dev = -2 * (np.log(p[pos]).sum(0) + np.log1p(-p[~pos]).sum(0))
+        i = int(np.argmin(dev))
+        if dev[i] < best_dev:
+            best_dev, best_i = dev[i], j + i
+    return W[best_i]
 
 
 def fit_species(Z, y, cfg):
     """Weights, (a, b) for one species from window rows Z [n, M] (log-odds) and labels y."""
     m = Z.shape[1]
     if cfg["weights"] and m > 1:
-        best = min(_simplex(m, cfg["weight_step"]), key=lambda w: _dev(y, _sigmoid(Z @ w)))
+        best = _best_weights(Z, y, _simplex(m, cfg["weight_step"]))
     else:
         best = np.full(m, 1 / m)
     a, b = 1.0, 0.0

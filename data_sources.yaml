@@ -13,7 +13,7 @@
   name: NBN Atlas occurrence records (contest species)
   kind: contest
   provider: NBN Atlas, with records from 306 data partners
-  groups: [hist, nbr, region, range, trend, effort]
+  groups: [hist, nbr, region, range, growth, trend, effort]
   files:
     - data/NBN-atlas/species/<Species>/records-2026-08-04.csv
     - data/NBN-atlas/species/<Species>/<species>_processed.csv

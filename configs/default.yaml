@@ -47,6 +47,7 @@ features:
   #   taxeff                                    NBN recording effort: all species and the species' own taxon group
   #   rivers                                    km of river in the cell (OS Open Rivers)
   #   range                                     distance to the nearest recorded cell; share recorded within 15 / 30 km
+  #   growth                                    change in recorded cells (region, UK; 1 and 3 years); distance to the recent core
   #   climchg                                   climate anomaly (vs 10 years) and 5-year trend
   #   lucchg                                    land-use change over 5 / 10 years
   #   coast                                     sea neighbours and distance to the coast
@@ -78,7 +79,7 @@ model:
 selection:
   start_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort]
   candidate_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort, protected, gcnsurvey,
-                     taxeff, rivers, range, climchg, lucchg, coast, recorders, trend, landcover, access]
+                     taxeff, rivers, range, growth, climchg, lucchg, coast, recorders, trend, landcover, access]
   search_years: [2021, 2022, 2023]   # the search chooses on these
   holdout_years: [2024, 2025]        # never seen by the search; a chosen set must win here too
   min_gain_pct: 0.2         # a move must cut the species' mean search deviance by this much (%)

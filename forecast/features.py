@@ -356,6 +356,34 @@ def range_edge(pc, s, t, params):
     return out
 
 
+@feature_group("growth")
+def growth(pc, s, t, params):
+    """Whether the species is spreading or retreating, and where its recent core is.
+
+    Trees cannot extrapolate a trend from `region` levels alone: a species going 1 -> 10 -> 13
+    recorded cells (White-tailed eagle after the 2019 Isle of Wight release) looks like any
+    species at 13. These give the change directly: log ratio of recorded cells last year
+    against the year before, and the last 3 years against the 3 before, in the cell's region
+    and in the UK; and the distance to the centre of the species' records in the region over
+    the last 3 years (300 km when there are none), for a species that roams around a home area.
+    """
+    i = pc.ds.year_index(t)
+    occ = pc.occ[s]
+    lag = lambda k: pc.lag(occ, i, k).astype(np.float64)
+    w1, w2 = lag(1) + lag(2) + lag(3), lag(4) + lag(5) + lag(6)
+    out = {}
+    for name, a, b in (("1y", lag(1), lag(2)), ("3y", w1, w2)):
+        out[f"growth__region_log_ratio_{name}"] = np.log((pc.region_sum(a) + 1) / (pc.region_sum(b) + 1)).astype(np.float32)
+        out[f"growth__uk_log_ratio_{name}"] = np.full(len(a), np.log((a.sum() + 1) / (b.sum() + 1)), np.float32)
+    n_reg = np.bincount(pc.region_code, weights=w1, minlength=len(pc.region_names))
+    cx = np.bincount(pc.region_code, weights=w1 * pc.xy_km[:, 0], minlength=len(n_reg)) / np.maximum(n_reg, 1)
+    cy = np.bincount(pc.region_code, weights=w1 * pc.xy_km[:, 1], minlength=len(n_reg)) / np.maximum(n_reg, 1)
+    r = pc.region_code
+    d = np.hypot(pc.xy_km[:, 0] - cx[r], pc.xy_km[:, 1] - cy[r])
+    out["growth__dist_core_km"] = np.where(n_reg[r] > 0, np.minimum(d, 300.0), 300.0).astype(np.float32)
+    return out
+
+
 @feature_group("climchg")
 def climchg(pc, s, t, params):
     """Climate change at the cell: last year against the 10 years before it (anomaly), and the
