@@ -13,7 +13,7 @@
   name: NBN Atlas occurrence records (contest species)
   kind: contest
   provider: NBN Atlas, with records from 306 data partners
-  groups: [hist, nbr, region, range, growth, trend, effort]
+  groups: [hist, nbr, region, range, growth, trend, effort, rrate]
   files:
     - data/NBN-atlas/species/<Species>/records-2026-08-04.csv
     - data/NBN-atlas/species/<Species>/<species>_processed.csv
@@ -47,7 +47,7 @@
   name: HadUK-Grid gridded climate observations, 1 km, v1.3.2
   kind: contest
   provider: Met Office (via NERC EDS Centre for Environmental Data Analysis)
-  groups: [climate, climchg]
+  groups: [climate, climchg, climlag]
   files: [data/env_predictors/gridded/gridden_env_<year>.csv]
   columns: [groundfrost, hurs, pv, rainfall, sun, tasmax, tasmin]
   licence: Open Government Licence v3.0

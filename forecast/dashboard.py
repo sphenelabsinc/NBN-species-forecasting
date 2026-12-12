@@ -20,6 +20,8 @@ from .eda_data import (cap_effects, cell_years, effort_series, env_nodes, env_pr
 from .report import BASELINE, SHORT, data_summary, importance_by_group, load_runs, run_styles
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
+FRAMEWORK = Path(__file__).with_name("framework.yaml")
+FW_STATUS = ("done", "partial", "running", "planned", "blocked", "dropped")
 ENV_MAP_VARS = CLIMATE + LANDUSE + TERRAIN   # soil: topsoil (0-5 cm) layers are added below
 P_SCALE = 10_000
 # Modelled, scored and submitted on 10 km cells (issue SPHERE-PPL/NBN-species-forecasting#2).
@@ -65,7 +67,69 @@ def experiments_payload(run_dirs) -> dict:
         "holdout_years": list(sel["holdout_years"]),
         "evals": evals,
         "registry": run_registry(root / "runs"),
+        **uncertainty_payload(root / "experiments" / "uncertainty"),
     }
+
+
+def uncertainty_payload(unc: Path) -> dict:
+    """Block-bootstrap intervals and history strata from `python -m forecast uncertainty`
+    (outputs/experiments/uncertainty/<name>/), for the Features tab."""
+    intervals = []
+    for f in sorted(unc.glob("*/intervals.csv")):
+        d = pd.read_csv(f)
+        intervals += [[f.parent.name, r.a, r.b, r.species, r.years, round(r.delta_pct, 2), round(r.lo, 2), round(r.hi, 2)]
+                      for r in d.itertuples()]
+    strata = []
+    f = unc / "final" / "strata.csv"
+    if f.exists():
+        d = pd.read_csv(f)
+        cols = ["source", "species", "stratum", "cell_years", "records", "record_rate", "mean_p", "share",
+                "baseline", "delta_pct", "lo", "hi"]
+        strata = json.loads(d[[c for c in cols if c in d]].round(4).to_json(orient="records"))
+    return {"intervals": intervals, "strata": strata}
+
+
+def framework_payload(literature: list[dict]) -> dict:
+    """forecast/framework.yaml (Pipeline › SDM framework and the Features tab), checked: every ref
+    is a literature id, every status is known, and every `done` item's groups exist."""
+    import yaml
+
+    from .features import FEATURE_GROUPS
+
+    fw = yaml.safe_load(FRAMEWORK.read_text(encoding="utf-8"))
+    ids = {e["id"] for e in literature}
+    problems = []
+
+    def check(where, d):
+        if d.get("status") and d["status"] not in FW_STATUS:
+            problems.append(f"{where}: status {d['status']!r} is not one of {FW_STATUS}")
+        refs = [*(d.get("refs") or []), *(d.get("basis_refs") or []), *(d.get("species_refs") or [])]
+        problems.extend(f"{where}: unknown literature id {r!r}" for r in refs if r not in ids)
+
+    for st in fw["steps"]:
+        check(f"step {st['id']}", st)
+        for t in st.get("tiles") or []:
+            check(f"step {st['id']} / {t['title']}", t)
+    item_keys = {"name", "groups", "status", "external", "priority", "note", "refs"}
+    for d in fw["directions"]:
+        for it in d["items"]:
+            check(f"direction {d['id']} / {it['name']}", it)
+            if set(it) - item_keys:   # usually an unquoted comma inside a {name: ...} flow mapping
+                problems.append(f"direction {d['id']} / {it['name']}: unknown keys {sorted(set(it) - item_keys)}")
+            missing = [g for g in it.get("groups") or [] if g not in FEATURE_GROUPS]
+            if missing and it.get("status") == "done":
+                problems.append(f"direction {d['id']} / {it['name']}: groups {missing} are not in forecast/features.py")
+    for e in fw["experiments"]:
+        check(f"experiment {e['id']}", e)
+    dirs = {d["id"] for d in fw["directions"]}
+    for step in fw["ablation"]["ladder"]:
+        problems.extend(f"ablation: unknown group {g!r}" for g in step["groups"] if g not in FEATURE_GROUPS)
+        if step.get("direction") not in dirs:
+            problems.append(f"ablation: block {step['label']!r} needs a direction from {sorted(dirs)}")
+    if problems:
+        raise ValueError("forecast/framework.yaml:\n  " + "\n  ".join(problems))
+    fw["built_groups"] = [g for g in FEATURE_GROUPS if g != "species"]
+    return fw
 
 
 def build_payload(run_dirs, data_dir: str) -> dict:
@@ -217,7 +281,8 @@ def build_payload(run_dirs, data_dir: str) -> dict:
         },
         "region_sizes": {r: int((cells["region"] == r).sum()) for r in regions},
         "ten_km": TEN_KM,
-        "literature": load_literature(),
+        "literature": (lit := load_literature()),
+        "framework": framework_payload(lit),
         "sources": load_sources(data_dir),
         "experiments": experiments_payload([str(d) for d in run_dirs]),
     }

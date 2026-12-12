@@ -43,6 +43,18 @@ def main(argv=None):
     p_eval.add_argument("--from-selection", metavar="DIR",
                         help="use each species' adopted set from a selection folder (outputs/selection/<name>)")
     p_eval.add_argument("--neighbours", action="store_true", help="also every set one group away")
+    p_eval.add_argument("--save-preds", action="store_true",
+                        help="also keep every target cell's prediction (outputs/experiments/preds/), for `uncertainty`")
+
+    p_unc = sub.add_parser("uncertainty", help="block-bootstrap intervals and history strata (see forecast/uncertainty.py)")
+    common(p_unc)
+    p_unc.add_argument("--baseline", help="run folder or group set every --runs source is compared with")
+    p_unc.add_argument("--runs", nargs="*", default=[], help="run folders (or group sets) compared with --baseline")
+    p_unc.add_argument("--pair", nargs=2, action="append", default=[], metavar=("A", "B"),
+                       help="compare B with A; each a run folder or a saved group set G1+G2+... (repeatable)")
+    p_unc.add_argument("--name", default="default", help="output folder under outputs/experiments/uncertainty/")
+    p_unc.add_argument("--block-km", type=int, default=50)
+    p_unc.add_argument("--n-boot", type=int, default=2000)
 
     p_tune = sub.add_parser("tune", help="random search over model settings (see forecast/tune.py)")
     common(p_tune)
@@ -121,11 +133,22 @@ def main(argv=None):
         if args.from_selection:
             info = yaml.safe_load((Path(args.from_selection) / "selection.yaml").read_text())["species"]
             for sp in cfg["species"]:
-                evaluate(cfg, [sp], [info[sp]["use"], *sets], args.neighbours, cand)
+                evaluate(cfg, [sp], [info[sp]["use"], *sets], args.neighbours, cand, args.save_preds)
         else:
             if not sets:
                 raise SystemExit("Give --groups or --from-selection")
-            evaluate(cfg, cfg["species"], sets, args.neighbours, cand)
+            evaluate(cfg, cfg["species"], sets, args.neighbours, cand, args.save_preds)
+        return
+
+    if args.cmd == "uncertainty":
+        from .uncertainty import run_uncertainty
+        if args.runs and not args.baseline:
+            raise SystemExit("--runs needs --baseline")
+        pairs = [(args.baseline, r) for r in args.runs] + [tuple(p) for p in args.pair]
+        if not pairs:
+            raise SystemExit("Give --baseline with --runs, or --pair A B")
+        strata = [args.baseline, *args.runs] if args.runs else []
+        run_uncertainty(cfg, pairs, strata, args.baseline, args.name, args.block_km, args.n_boot, cfg["seed"])
         return
 
     if args.cmd == "tune":
