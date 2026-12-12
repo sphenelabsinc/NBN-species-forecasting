@@ -136,8 +136,21 @@ def run_registry(runs_dir: str | Path) -> list[dict]:
 
 # ------------------------------------------------------------------ evaluate CLI
 
-def evaluate(cfg: dict, species: list[str], sets: list[list[str]], neighbours: bool, candidates: list[str]) -> Path:
-    """Backtest group sets with one model per species and append them to outputs/experiments/evaluate.csv."""
+def _save_preds(path: Path, frames: list[pd.DataFrame]) -> None:
+    """Add these group sets' predictions to path, replacing earlier rows of the same sets."""
+    new = pd.concat(frames, ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        old = pd.read_parquet(path)
+        new = pd.concat([old[~old["groups"].isin(set(new["groups"]))], new], ignore_index=True)
+    new[["groups", "year", "cell_id", "y", "p"]].to_parquet(path, index=False)
+
+
+def evaluate(cfg: dict, species: list[str], sets: list[list[str]], neighbours: bool, candidates: list[str],
+             save_preds: bool = False) -> Path:
+    """Backtest group sets with one model per species and append them to outputs/experiments/evaluate.csv.
+    With save_preds, also keep every target cell's prediction in outputs/experiments/preds/<species>.parquet
+    (columns groups, year, cell_id, y, p), which `python -m forecast uncertainty` reads."""
     from joblib import Parallel
 
     from .pipeline import log, prepare
@@ -161,7 +174,13 @@ def evaluate(cfg: dict, species: list[str], sets: list[list[str]], neighbours: b
         for panel in prepare({**cfg, "species": species}, groups=groups):
             for sp in panel.species:
                 ss = SpeciesSearch(sp, panel, cfg)
-                res = ss.score(todo[sp], years, pool)
+                if save_preds:
+                    both = ss.predictions(todo[sp], years, pool)
+                    res = [devs for devs, _ in both]
+                    _save_preds(out.parent / "preds" / f"{sp}.parquet",
+                                [pr.assign(groups=_key(s)) for s, (_, pr) in zip(todo[sp], both)])
+                else:
+                    res = ss.score(todo[sp], years, pool)
                 for s, devs in zip(todo[sp], res):
                     rows += [{"source": "evaluate", "model": model_label(cfg["model"]), "pooled": False, "species": sp,
                               "groups": _key(s), "year": y, "deviance": d} for y, d in zip(years, devs)]

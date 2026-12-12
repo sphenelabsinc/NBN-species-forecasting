@@ -79,7 +79,8 @@ model:
 selection:
   start_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort]
   candidate_groups: [climate, landuse, terrain, soil, loc, hist, nbr, region, effort, protected, gcnsurvey,
-                     taxeff, rivers, range, growth, climchg, lucchg, coast, recorders, trend, landcover, access]
+                     taxeff, rivers, range, growth, climchg, lucchg, coast, recorders, trend, landcover, access,
+                     rrate, climlag]
   search_years: [2021, 2022, 2023]   # the search chooses on these
   holdout_years: [2024, 2025]        # never seen by the search; a chosen set must win here too
   min_gain_pct: 0.2         # a move must cut the species' mean search deviance by this much (%)

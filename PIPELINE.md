@@ -127,6 +127,15 @@ The dashboard's tabs follow the modelling steps, left to right:
   ```
 
   Scores are appended to `outputs/experiments/evaluate.csv`; rebuild the dashboard to see them.
+- **Uncertainty** (`forecast/uncertainty.py`, Features tab): neighbouring cells are not independent, so score differences get 95 % intervals from a bootstrap of 50 km blocks of target cells (all backtest years of a block together; both models scored on the same resample). It also splits each model's deviance by cell history up to the year before: persistent (recorded in the last 5 years), nearby (a neighbour was) or new.
+
+  ```bash
+  python -m forecast uncertainty --baseline outputs/runs/persistence --runs outputs/runs/blend_all --name final   # runs: intervals + strata
+  python -m forecast evaluate -c configs/select_hgb.yaml --save-preds --groups hist --groups hist+nbr+range       # keep per-cell predictions
+  python -m forecast uncertainty -c configs/select_hgb.yaml --pair hist hist+nbr+range --name ladder              # group sets: intervals
+  ```
+
+  Results go to `outputs/experiments/uncertainty/<name>/` (intervals.csv, strata.csv); `code/run_ablation.sh` runs the ablation ones.
 - **Literature:** an index of the papers in `forecast/literature.yaml`, with search, filters and sorting. Each paper opens to a summary. Each point links to the figures it relates to, and those figures link back.
 - **Sources:** every dataset the forecasts use (from `data_sources.yaml`): its provider, the feature groups it feeds, its licence and citation. Below it, the 306 NBN Atlas data partners behind the contest downloads, with their records per species and their citations (searchable). The dashboard will not build if a feature group or an `extra_data/` file has no entry in `data_sources.yaml`, so new data must be cited before it can be used. Hovering a feature group on the Experiments tab also names its data.
 
@@ -165,10 +174,12 @@ Feature groups live in `forecast/features.py`, and each column is named `<group>
 | `rivers` | Kilometres of river in the cell (OS Open Rivers). Needs `extra_data/` |
 | `range` | Distance to the nearest cell recorded in the last 1, 3, 5 years; share of cells within 15 / 30 km recorded |
 | `climchg` | Climate anomaly (last year against the 10 before) and 5-year trend, per climate layer |
+| `climlag` | Lagged and cumulative climate: the year before last, the 3-year mean, and the 3-year extremes (most frost days, driest, hottest, coldest year) |
 | `lucchg` | Change in anthropogenic land use over 5 and 10 years |
 | `coast` | Sea neighbours and distance to the coast |
 | `recorders` | Distinct recorders and datasets per cell (contest raw records). Needs `extra_data/` |
 | `trend` | The label year |
+| `rrate` | Reporting rate: years and records of the species as a share of years and records of all nine species in the cell, over 3, 5 and 10 years (NaN where nothing was recorded) |
 | `landcover` | Share of the cell that is woodland, surface water, foreshore, urban, greenspace or national park; number of ponds (OS Open Zoomstack). Needs `extra_data/` |
 | `access` | Road length, all roads and major roads (OS Open Zoomstack); residents in 2021 (UKCEH). Needs `extra_data/` |
 | `protected` | Share of the cell inside an SSSI (England, Scotland, Wales). Needs `extra_data/` |
