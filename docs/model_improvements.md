@@ -1,4 +1,4 @@
-# Model improvements: tuning, recency, detection, model mix, averaging, calibration
+# Model improvements: tuning, recency, detection, model mix, averaging, calibration, cleaned records
 
 Six ideas for improving `hgb_taxeff` (one gradient-boosting model shared by all nine species),
 each tested so that the score on every year uses only data from earlier years. Run them all with
@@ -20,11 +20,18 @@ tuning chose on; 2024–2025 were never used to choose anything and are the hone
 | `bm_hgb_t15` | best tuning trial | 282.25 | 277.42 | 280.32 |
 | `bm_lgbm` | LightGBM, same features | 283.36 | 277.86 | 281.16 |
 | `bm_rf` | random forest, one per species | 287.83 | 277.73 | 283.79 |
+| `bm_hgb_clean` | `bm_hgb` on the cleaned records (`configs/clean_records.yaml`)¹ | 281.58 | 277.58 | 280.18 |
+| `bm_hgb_growth` | `bm_hgb` + growth features | 281.84 | 280.56 | 281.34 |
 | `blend_calibrate` | `bm_hgb` + calibration (slope) | 286.02 | 277.07 | 282.44 |
-| **`blend_all`** | **per-species weighted average of the seven runs above (`bm_hgb` to `bm_rf`)** | **277.90** | **273.88** | **276.29** |
+| `blend_all` (first version) | weighted average of `bm_hgb` to `bm_rf` | 277.90 | 273.88 | 276.29 |
+| **`blend_all`** | **weighted average of `bm_hgb` to `bm_rf` and `bm_hgb_clean`** | **277.82** | **273.67** | **276.16** |
+
+¹ Scored on the cleaned labels, which differ from the others' in 59 target cell-years over
+2018–2025 (Pipistrelle 41, Newt 10, Jersey tiger 8). On those labels `bm_hgb` scores 285.50 /
+276.99, so the comparison is 281.58 against 285.50 and 277.58 against 276.99.
 
 `blend_all` is the best on both periods. On 2024–2025 it beats `hgb_taxeff` for eight of the nine
-species; Pipistrelle is 2.1 worse (707.0 vs 704.9). Its submission files are in
+species; Pipistrelle is 2.0 worse (706.9 vs 704.9). Its submission files are in
 `outputs/runs/blend_all/submission/` and are copied to `submission/` as the contest entry.
 
 ## 1. Calibration — does not help
@@ -82,6 +89,42 @@ the same model and features for both parts. Better on 2021–2023 (281.4 against
 2024–2025 (277.6 against 276.5), and it adds diversity to the blend. A full occupancy–detection
 model (repeat visits, detection probability per visit) needs visit-level data and was not
 attempted.
+
+## 7. Cleaned records — a useful extra member
+
+The organisers' `*_processed.csv` files for seven species (all but Osprey and Adder) were made by
+`code/env-data-processing.R`, which keeps at most 100 records per 5 km cell drawn across all
+years and drops records whose cell has a missing environment value. Both turn recorded
+cell-years into 0s: 5–30% of them (Puffin 2020s: 543 against 705; Red squirrel 6,493 against
+7,177). `code/process_species_v2.py` now rebuilds all nine species without either step (the
+5 km file only for the 5 km species), and `configs/clean_records.yaml` points a run at them.
+In the scored South East cells the labels barely change (59 cell-years in 2018–2025); the gain
+is in the training data elsewhere.
+
+Alone, `bm_hgb_clean` is better on 2021–2023 (Otter −14, Newt −11, Pipistrelle −7) and slightly
+worse on 2024–2025 and 2018–2020. In the average it improves both periods a little (277.90 →
+277.82, 273.88 → 273.67), so it is the eighth member. Removing noisy records from the labels was
+not tried: the 2026 truth is recorded the same way, e.g. 65 of Otter's 102 South East cells in
+2022 came only from the Mammal Mapper app.
+
+## 8. Growth features — no gain
+
+The `growth` group gives the change in recorded cells (region and UK, last year against the
+year before, last 3 years against the 3 before) and the distance to the centre of the last
+3 years' records in the region. It was aimed at White-tailed eagle, spreading from the 2019
+Isle of Wight release (South East recorded cells 1, 10, 13, 15, 15, 19 in 2020–2025). It did not
+help the eagle (−1.4 on 2021–2023, +2.2 on 2024–2025), was worse overall on 2024–2025 (Newt +20.5,
+Osprey +11.0), and made the average worse on 2024–2025, so it is not used. (`range`, distance
+to the nearest recorded cell, already exists; an eagle-only model lost to the shared one in the
+feature search.)
+
+## Puffin
+
+Puffin's target is the South East, where it does not breed: 16 recorded cell-years in
+1970–2025, mostly single winter birds on the coast, each in a new cell. It scores about 1 a year
+against 700 for Pipistrelle, so even a perfect Puffin forecast changes the mean by about 0.1.
+A fixed coastal rate would be slightly better than the model (which puts 8% on the 2022
+record's cell) but was not worth the code.
 
 ## Not tried
 

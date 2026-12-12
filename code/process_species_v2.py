@@ -1,11 +1,14 @@
-"""Rebuild the processed occurrence files for the two 10 km species (v2).
+"""Rebuild the processed occurrence files for all nine species from the raw NBN downloads (v2).
 
-    python code/process_species_v2.py
+    python code/process_species_v2.py            # NBN_DATA_DIR=... to read another data folder
 
 Adder (Vipera berus) and Osprey (Pandion haliaetus) are modelled and validated at
 10 km (organisers, issue #2). Most of their records are blurred to 10 km squares
 (coordinate uncertainty 7071 m), so the organisers' <= 5 km filter removed nearly all
-of them. This script rebuilds both species from the raw NBN downloads.
+of them. The other seven species are rebuilt too (5 km file only), because the
+organisers' files also have the 100-record cap and drop_na() listed below: they lose
+5-30% of recorded cell-years. The pipeline reads the 5 km v2 files with
+max_uncertainty_5km (5000 m), so 5 km species keep only records placed within 5 km.
 
 Differences from code/env-data-processing.R (upstream main, 2026-11-27):
 - Years are limited to 1970-2025 explicitly. The R script has no upper bound; 2026
@@ -37,6 +40,7 @@ cell holds up to four 5 km cells.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import geopandas as gpd
@@ -44,12 +48,19 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
-DATA = REPO / "data"
+DATA = Path(os.environ.get("NBN_DATA_DIR") or REPO / "data")
 SPECIES_DIR = DATA / "NBN-atlas" / "species"
 GRID_FILE = DATA / "uk_grid_5km.gpkg"
 GRID_OUT = DATA / "grids"
 
-SPECIES = {"Pandion_haliaetus": "Scotland", "Vipera_berus": "South East"}
+SPECIES = {                              # species -> target region
+    "Euplagia_quadripunctaria": "South East", "Fratercula_arctica": "South East",
+    "Haliaeetus_albicilla": "South East", "Lutra_lutra": "South East",
+    "Pandion_haliaetus": "Scotland", "Pipistrellus_pipistrellus": "South East",
+    "Sciurus_vulgaris": "South East", "Triturus_cristatus": "South East",
+    "Vipera_berus": "South East",
+}
+TEN_KM = {"Pandion_haliaetus", "Vipera_berus"}   # modelled at 10 km: also write the 10 km file
 TARGET_REGIONS = ["South East", "Scotland"]
 
 YEAR_MIN, YEAR_MAX = 1970, 2025          # 2026 is the forecast year: never used
@@ -229,8 +240,9 @@ def main() -> None:
         base = SPECIES_DIR / sp / sp.lower()
         five = out[out["in_5km_grid"]]
         five[OUT_COLS + ["grid_id", "Region", "cell_10km"]].to_csv(f"{base}_processed_5km_v2.csv", index=False)
-        out[OUT_COLS + ["cell_10km", "in_5km_grid", "grid_id", "Region"]].to_csv(
-            f"{base}_processed_10km_v2.csv", index=False)
+        if sp in TEN_KM:
+            out[OUT_COLS + ["cell_10km", "in_5km_grid", "grid_id", "Region"]].to_csv(
+                f"{base}_processed_10km_v2.csv", index=False)
 
         s = slug(SPECIES[sp])
         tgt = cells.loc[cells[f"touches_{s}"], "cell_10km"]
