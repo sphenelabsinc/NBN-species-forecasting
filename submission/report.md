@@ -10,14 +10,14 @@ output:
 
 ## Introduction
 
-We forecast, for each of the nine contest species, the probability that it is recorded in each cell of its target region in 2026. The model learns from the history of NBN records, recording effort, neighbouring records and environment, using gradient-boosted trees; seven model variants are then averaged per species. In backtests on 2021–2025 our mean binomial deviance is 276.3, 31% lower than a prevalence baseline.
+We forecast the probability that each of the nine species is recorded in each cell of its target region in 2026. Gradient-boosted trees learn from past NBN records, recording effort, neighbouring records and environment; seven model variants are averaged per species. In backtests on 2021–2025 our mean binomial deviance is 276.3, against 401.7 for a prevalence baseline (31% lower).
 
 ## 1. Data
 
-- **Records:** the organisers' processed NBN Atlas files. Osprey and Adder use files rebuilt from the raw downloads, which keep records only placed to a 10 km square and have no 100-record cap.
-- **Grid:** the contest grid (`uk_grid_5km.gpkg`). Following issue #2, Osprey (Scotland) and Adder (South East) are modelled and scored on 10 km cells: 2 × 2 blocks of contest cells counted from the grid's south-west corner. Target regions have 762 cells at 5 km (South East), and 907 (Scotland) and 227 (South East) at 10 km.
-- **Environment:** the organisers' gridded climate, land use, terrain and soil. Label year *t* uses the grid of year *t*−1, so the 2026 forecast uses `gridden_env_2025.csv`.
-- **Extra covariates:** NBN Atlas record counts per taxon group (moths, birds, mammals, bats, amphibians, reptiles), river length (OS Open Rivers), land cover (OS Open Zoomstack) and distinct recorders per cell. Sources are listed in `extra_data/SOURCES.md`.
+- **Records:** the organisers' processed NBN Atlas files. For Osprey and Adder, files rebuilt from the raw downloads keep records placed only to a 10 km square, without the 100-record cap.
+- **Grid:** the contest grid (`uk_grid_5km.gpkg`). Following issue #2, Osprey (Scotland) and Adder (South East) use 10 km cells: 2 × 2 blocks of contest cells from the grid's south-west corner. Target regions have 762 cells at 5 km, and 907 and 227 at 10 km.
+- **Environment:** the organisers' gridded climate, land use, terrain and soil; label year *t* uses the year *t*−1 grid (`gridden_env_2025.csv` for 2026).
+- **Extra covariates:** NBN Atlas record counts per taxon group, river length (OS Open Rivers), land cover (OS Open Zoomstack) and distinct recorders per cell (`extra_data/SOURCES.md`).
 
 ## 2. Target definition
 
@@ -33,24 +33,24 @@ Features for year *t* use data up to *t*−1 only (checked by scrambling year-*t
 - **Environment:** climate, land use, terrain, soil, river length, land cover.
 - **Region and species:** regional prevalence last year; a species indicator for pooled models.
 
-An ablation study (block bootstrap over 50 km blocks) showed that spatial features give the largest gain (−10% deviance), environment a smaller but real one (−3%), and that history alone beats environment alone by 11%.
+An ablation study showed that spatial features give the largest gain (−10% deviance), environment a smaller but real one (−3%), and the temporal block (regional prevalence, year, climate change) a loss (+5%); history alone beats environment alone by 11%. Unless stated otherwise, percentage changes in this report are means over species of each species' change, with 95% intervals from a bootstrap over 50 km blocks.
 
 ## 4. Models
 
-The core model is one `HistGradientBoostingClassifier` shared by the seven 5 km species, with a second one for the two 10 km species. Around it we built six variants:
+The core model is one `HistGradientBoostingClassifier` shared by the seven 5 km species, and another for the two 10 km species. Six variants:
 
-1. recent training years weighted more (half-life 8 years);
-2. a detection split: P(taxon group recorded in the cell) × P(species recorded | group recorded);
-3. own models and feature sets for Jersey tiger, Otter and Red squirrel, chosen by a greedy per-species search over feature groups;
-4. a tuned variant (random search);
+1. recent years weighted more (half-life 8 years);
+2. a detection split: P(taxon group recorded) × P(species recorded | group recorded);
+3. own models and feature sets for Jersey tiger, Otter and Red squirrel (greedy per-species search);
+4. a tuned variant;
 5. LightGBM;
-6. one random forest per species.
+6. a random forest per species.
 
-The submission is a per-species weighted average of the log-odds of all seven models. For each year, the weights are chosen on the three previous years' out-of-sample predictions; the 2026 weights use 2023–2025. Probabilities are clipped at 10⁻⁴.
+The submission is a per-species weighted average of the seven models' log-odds, with weights chosen each year on the three previous years' out-of-sample predictions (2023–2025 for 2026). Probabilities are clipped at 10⁻⁴.
 
 ## 5. Validation
 
-We use a rolling-origin backtest: for each year *T* from 2021 to 2025, models train on years up to *T*−1 and predict every target cell in *T*. The score is binomial deviance summed over target cells, averaged over years, then averaged equally over species. Feature search and tuning used only 2021–2023, so 2024–2025 is a largely independent check. The exception is the choice of which three species get their own model, which also looked at 2024–2025.
+We use a rolling-origin backtest: for each year *T* from 2021 to 2025, models train on years up to *T*−1 and predict every target cell in *T*. The score is binomial deviance summed over target cells, averaged over years, then averaged equally over species. Feature search and tuning chose on 2021–2023, but some choices also looked at 2024–2025, so these years are a validation set, not a test. A nested walk-forward check shows that choosing on the reported years overstates skill by about 3%; only 2026 is untouched.
 
 **Table 1.** Mean binomial deviance per year, 2021–2025 (lower is better). *Persistence* predicts from the species' own past records only; *single HGB* is the core model.
 
@@ -67,11 +67,11 @@ We use a rolling-origin backtest: for each year *T* from 2021 to 2025, models tr
 | Adder (South East, 10 km) | 265.7 | 126.7 | 124.0 | **123.0** | 54% |
 | **Mean (9 species)** | 401.7 | 297.4 | 281.5 | **276.3** | 31% |
 
-On 2024–2025 alone: blend 273.9, single HGB 276.5, prevalence 396.6. The blend is not measurably better than our best single model (+0.6% deviance, 95% block-bootstrap interval −5.0% to +5.8%); its value is mainly as a guard against picking the wrong model. Calibrating probabilities on recent years made every model worse, because the share of recorded cells jumps between years.
+On 2024–2025 alone: blend 273.9, single HGB 276.5, prevalence 396.6. The blend is not measurably better than our best single model, `hgb_mixed` (per-species feature sets; 277.9): +0.6%, interval −5.0% to +5.8%. Its value is mainly as a guard against picking the wrong model. Calibrating probabilities on recent years made every model worse, because the share of recorded cells jumps between years.
 
 ![Figure 1](figures/skill_by_species.png)
 
-**Figure 1.** Deviance reduction against the prevalence baseline per species, 2021–2025 (the title averages the per-species reductions).
+**Figure 1.** Deviance reduction against the prevalence baseline per species, 2021–2025. The title's 32% is the mean of per-species reductions; Table 1's 31% compares 9-species means.
 
 ## 6. 2026 forecast and limitations
 
@@ -83,7 +83,7 @@ The forecasts (Figure 2) follow the recent records: Red squirrel on the Isle of 
 
 Limitations:
 
-- **Records, not occupancy:** forecasts include where people record. A change in survey effort in 2026 will move the truth without any change in the species.
+- **Records, not occupancy:** a change in survey effort in 2026 moves the truth without any change in the species.
 - **Puffin:** almost no South East records, so no model beats a constant.
 - **Reporting lag and cap:** 2026 records still arriving, and the 100-record cap, may make the truth differ from our training labels.
 
