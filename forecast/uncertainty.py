@@ -112,10 +112,12 @@ class Grid:
 
 
 def _paired(a: pd.DataFrame, b: pd.DataFrame, years) -> pd.DataFrame:
+    """Both sources' predictions for `years` (runs may have backtested different year ranges)."""
+    a, b = a[a["year"].isin(years)], b[b["year"].isin(years)]
     m = a.merge(b, on=["cell_id", "year"], suffixes=("_a", "_b"))
     if len(m) != len(a) or len(m) != len(b) or not (m["y_a"] == m["y_b"]).all():
         raise ValueError("the two sources do not cover the same target cells and labels")
-    return m[m["year"].isin(years)]
+    return m
 
 
 def _boot(block: np.ndarray, dev_a: np.ndarray, dev_b: np.ndarray, n_boot: int, rng) -> tuple[float, np.ndarray]:
