@@ -97,8 +97,10 @@ def _from_selections(sel_dir: Path) -> list[pd.DataFrame]:
 
 
 def _from_extra(exp_dir: Path) -> list[pd.DataFrame]:
-    return [pd.read_csv(f).assign(groups=lambda x: x["groups"].map(lambda g: _key(g.split("+"))))
-            for f in sorted(exp_dir.glob("*.csv"))]
+    """Evaluation tables in outputs/experiments; other CSVs there (e.g. nested_selection.csv) are skipped."""
+    tables = (pd.read_csv(f) for f in sorted(exp_dir.glob("*.csv")))
+    return [t.assign(groups=t["groups"].map(lambda g: _key(g.split("+"))))
+            for t in tables if set(COLUMNS) <= set(t.columns)]
 
 
 def collect(output_root: str | Path) -> pd.DataFrame:
